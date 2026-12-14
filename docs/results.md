@@ -30,6 +30,26 @@ The `9c40201` result files were produced on the B0 commit, whose `app/` is ident
 
 Caveat on retrieval: the demo corpus has only 24 chunks and the app returns 7. That is close to a third of the corpus, so recall@5 tops out quickly here. B3 needs a larger corpus for retrieval numbers to mean much.
 
+## Changes since v1 (before → after)
+
+Each row compares against the v1 baseline above with the same command. Single runs; the agent runs at temperature 0.3, so differences of a few points are noise.
+
+### Fix: policy ID taken only from title lines (`fix/policy-id-attribution`)
+
+Commit `9e455b7`. Result files are stamped `acc2a31`, the same change before it was rebased; `app/` is identical.
+
+| Metric | v1 | After | Result file |
+|---|---|---|---|
+| Chunks indexed under the wrong policy ID | 3 / 24 | **0 / 24** | `audit_20261214T150400Z_acc2a31.json` |
+| Real subsections CitationVerifier cannot verify | 6 | **0** | same |
+| Hybrid retrieval recall@5 / hit@5 / MRR | 0.723 / 0.808 / 0.675 | **0.777 / 0.885 / 0.777** | `retrieval-hybrid_20261214T150555Z_acc2a31.json` |
+| Queries where the LLM sees a wrong policy label | 69.2% | **0%** | same |
+| Risk accuracy, 57 cases | 40.4% | **56.1%** | `answers_20261214T151155Z_acc2a31.json` |
+| Refusals on questions the corpus answers | 7 | **0** | same |
+| Expected-section citation recall | 0.511 | **0.643** | same |
+| Tokens / cost per query | 3,520 / $0.011 | 3,719 / $0.012 | same |
+| p50 / p95 latency | 5.1 s / 7.7 s | 5.0 s / 7.0 s | same |
+
 ## Known v1 defects found by the baseline
 
 These are measured, not fixed: B0 records the starting point. Each should get its own fix PR with a before/after row in this file.
