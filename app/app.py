@@ -36,6 +36,7 @@ from sage.core import (
 )
 from sage.rag import ingest_documents, DEMO_ORGANIZATIONS, load_demo
 from sage.prompts import build_system_prompt, detect_org_type
+from sage.escalation import disclaimer, escalation
 
 # ── Page config ───────────────────────────────────────────────────────────────
 
@@ -490,6 +491,11 @@ def render_response(result: dict):
         unsafe_allow_html=True,
     )
 
+    # ── Talk to a human before acting (Medium / High / unknown / not covered) ─
+    esc = escalation(result)
+    if esc["recommended"]:
+        st.warning(f"**Before you act:** confirm with {esc['contact']}. {esc['reason']}", icon="🧑‍⚖️")
+
     # ── Single collapsible details section ────────────────────────────────────
     citations = result.get("citations", [])
     cv        = result.get("citation_verification") or {}
@@ -940,6 +946,7 @@ if pending:
 
 # ── Chat input ────────────────────────────────────────────────────────────────
 
+st.caption(f"⚖️ {disclaimer()}")
 typed  = st.chat_input("Ask a compliance question…")
 query  = pending or (typed.strip() if typed else "")
 

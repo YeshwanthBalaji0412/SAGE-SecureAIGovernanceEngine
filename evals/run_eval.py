@@ -185,6 +185,14 @@ def eval_risk_level(response: str) -> str:
     return v if v == "N/A" else v.capitalize()
 
 
+def _configured_model(role: str) -> str:
+    try:
+        from sage import llm  # present from B1 on
+        return llm.model_for(role)
+    except ImportError:
+        return "openai/gpt-4o (hardcoded in core.py, v1)"
+
+
 def require_key() -> str:
     key = os.environ.get("OPENAI_API_KEY", "")
     if not key:
@@ -386,7 +394,7 @@ def cmd_answers(args) -> None:
     sec = [r["expected_section_recall"] for r in rows if r["expected_section_recall"] is not None]
     lat = [r["latency_s"] for r in rows]
     summary = {
-        "mode": "direct" if args.direct else "agent", "model": "gpt-4o (hardcoded in core.py)",
+        "mode": "direct" if args.direct else "agent", "model": _configured_model("direct" if args.direct else "agent"),
         "cases": n,
         "risk_accuracy_pct": pct(sum(r["risk_correct"] for r in rows), n),
         "by_category": by_cat,

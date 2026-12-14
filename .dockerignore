@@ -1,0 +1,16 @@
+# Never ship secrets or local state in an image
+**/.env
+**/.env.*
+!**/.env.example
+.git
+.venv
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/logs
+evals/results
+# Not needed at runtime
+Documentation
+Iterative_Notebooks
+*.ipynb
+app/tests

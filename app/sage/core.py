@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import re
+import threading
 import time
 from collections import Counter
 from datetime import datetime
@@ -345,13 +346,13 @@ class AuditLogger:
             self.path = Path(f"logs/sage_session_{sid}_{ts}.json")
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.entries: List[Dict] = []
+        self._lock = threading.Lock()  # one logger may serve concurrent API requests
         # Never load old entries — each instance is a fresh session log
 
 
     def log(self, session_id: str, query: str, response: str,
             latency: float, tokens: int, metadata: Dict | None = None) -> str:
         meta = metadata or {}
-        eid  = f"AUD-{len(self.entries)+1:05d}"
 
         # Extract from response text; fall back to pre-computed values in metadata
         risk  = extract_risk_level(response)
@@ -363,7 +364,6 @@ class AuditLogger:
             risk = "Low"
 
         entry = {
-            "entry_id":        eid,
             "timestamp":       datetime.now().isoformat(),
             "session_id":      session_id,
             "query":           query,
@@ -376,8 +376,11 @@ class AuditLogger:
             "tokens":          tokens,
             "metadata":        meta,
         }
-        self.entries.append(entry)
-        self.path.write_text(json.dumps(self.entries, indent=2))
+        with self._lock:
+            eid = f"AUD-{len(self.entries)+1:05d}"
+            entry = {"entry_id": eid, **entry}
+            self.entries.append(entry)
+            self.path.write_text(json.dumps(self.entries, indent=2))
         return eid
 
     def recent(self, n: int = 10) -> List[Dict]:
@@ -405,6 +408,7 @@ class FeedbackCollector:
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.entries: List[Dict] = []
+        self._lock = threading.Lock()
         if self.path.exists():
             try:
                 self.entries = json.loads(self.path.read_text())
@@ -414,19 +418,23 @@ class FeedbackCollector:
     def submit(self, audit_id: str, query: str, ratings: Dict[str, int],
                comment: str = "", recommend: bool = True) -> str:
         validated = {d: max(1, min(5, int(ratings.get(d, 3)))) for d in self.DIMS}
-        fid = f"FB-{len(self.entries)+1:04d}"
-        self.entries.append({
-            "feedback_id":   fid,
-            "audit_id":      audit_id,
-            "query_preview": query[:80],
-            "ratings":       validated,
-            "overall":       round(sum(validated.values()) / len(validated), 2),
-            "comment":       comment,
-            "recommend":     recommend,
-            "timestamp":     datetime.now().isoformat(),
-        })
-        self.path.write_text(json.dumps(self.entries, indent=2))
+        with self._lock:
+            fid = f"FB-{len(self.entries)+1:04d}"
+            self._append_and_save({
+                "feedback_id":   fid,
+                "audit_id":      audit_id,
+                "query_preview": query[:80],
+                "ratings":       validated,
+                "overall":       round(sum(validated.values()) / len(validated), 2),
+                "comment":       comment,
+                "recommend":     recommend,
+                "timestamp":     datetime.now().isoformat(),
+            })
         return fid
+
+    def _append_and_save(self, entry: Dict) -> None:
+        self.entries.append(entry)
+        self.path.write_text(json.dumps(self.entries, indent=2))
 
     def aggregate(self) -> Dict:
         if not self.entries:
