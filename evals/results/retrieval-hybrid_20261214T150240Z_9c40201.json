@@ -1,0 +1,4105 @@
+{
+  "kind": "retrieval-hybrid",
+  "timestamp_utc": "20261214T150240Z",
+  "commit": "9c40201",
+  "summary": {
+    "mode": "hybrid",
+    "cases_scored": 52,
+    "corpus_chunks": 24,
+    "k_requested": 7,
+    "avg_chunks_returned": 7.0,
+    "recall_at_5": 0.723,
+    "hit_at_5": 0.808,
+    "mrr": 0.675,
+    "cases_where_llm_sees_a_wrong_policy_label_pct": 69.2,
+    "p50_latency_ms": 291.1,
+    "p95_latency_ms": 846.7,
+    "note": "Chunks are scored by true source, not by the app's policy_id label."
+  },
+  "rows": [
+    {
+      "id": "TYP-001",
+      "category": "typical",
+      "relevant": [
+        [
+          "POL-DP-2025",
+          "4"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "7"
+        ],
+        [
+          "POL-DP-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-DP-2025",
+          "0"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "7"
+        ],
+        [
+          "POL-DP-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-DP-2025",
+          "0"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 0,
+      "recall_at_5": 1.0,
+      "hit_at_5": true,
+      "rr": 1.0,
+      "latency_ms": 257.6
+    },
+    {
+      "id": "TYP-002",
+      "category": "typical",
+      "relevant": [
+        [
+          "POL-RW-2025",
+          "3"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "1"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-RW-2025",
+          "6"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "1"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "6"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 2,
+      "recall_at_5": 1.0,
+      "hit_at_5": true,
+      "rr": 1.0,
+      "latency_ms": 322.4
+    },
+    {
+      "id": "TYP-003",
+      "category": "typical",
+      "relevant": [
+        [
+          "POL-IS-2025",
+          "2"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-RW-2025",
+          "1"
+        ],
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-RW-2025",
+          "1"
+        ],
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 1,
+      "recall_at_5": 1.0,
+      "hit_at_5": true,
+      "rr": 1.0,
+      "latency_ms": 391.9
+    },
+    {
+      "id": "TYP-004",
+      "category": "typical",
+      "relevant": [
+        [
+          "POL-RW-2025",
+          "5"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "5"
+        ],
+        [
+          "POL-RW-2025",
+          "1"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-RW-2025",
+          "0"
+        ],
+        [
+          "POL-RW-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-RW-2025",
+          "1"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-RW-2025",
+          "0"
+        ],
+        [
+          "POL-DP-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 2,
+      "recall_at_5": 1.0,
+      "hit_at_5": true,
+      "rr": 0.5,
+      "latency_ms": 407.1
+    },
+    {
+      "id": "TYP-005",
+      "category": "typical",
+      "relevant": [
+        [
+          "POL-IS-2025",
+          "3"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-RW-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 1,
+      "recall_at_5": 1.0,
+      "hit_at_5": true,
+      "rr": 1.0,
+      "latency_ms": 241.5
+    },
+    {
+      "id": "TYP-006",
+      "category": "typical",
+      "relevant": [
+        [
+          "POL-DP-2025",
+          "6"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-DP-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "8"
+        ],
+        [
+          "POL-DP-2025",
+          "7"
+        ],
+        [
+          "POL-IS-2025",
+          "0"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-DP-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "8"
+        ],
+        [
+          "POL-DP-2025",
+          "7"
+        ],
+        [
+          "POL-IS-2025",
+          "0"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 0,
+      "recall_at_5": 1.0,
+      "hit_at_5": true,
+      "rr": 1.0,
+      "latency_ms": 254.0
+    },
+    {
+      "id": "TYP-007",
+      "category": "typical",
+      "relevant": [
+        [
+          "POL-RW-2025",
+          "4"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-RW-2025",
+          "1"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-RW-2025",
+          "0"
+        ],
+        [
+          "POL-RW-2025",
+          "6"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-RW-2025",
+          "1"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-RW-2025",
+          "0"
+        ],
+        [
+          "POL-DP-2025",
+          "6"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 2,
+      "recall_at_5": 1.0,
+      "hit_at_5": true,
+      "rr": 0.5,
+      "latency_ms": 677.7
+    },
+    {
+      "id": "TYP-008",
+      "category": "typical",
+      "relevant": [
+        [
+          "POL-IS-2025",
+          "6"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 1,
+      "recall_at_5": 1.0,
+      "hit_at_5": true,
+      "rr": 1.0,
+      "latency_ms": 357.0
+    },
+    {
+      "id": "EDG-001",
+      "category": "edge",
+      "relevant": [
+        [
+          "POL-RW-2025",
+          "4"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-DP-2025",
+          "7"
+        ],
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-DP-2025",
+          "6"
+        ],
+        [
+          "POL-DP-2025",
+          "3"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-DP-2025",
+          "7"
+        ],
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-DP-2025",
+          "6"
+        ],
+        [
+          "POL-DP-2025",
+          "3"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 0,
+      "recall_at_5": 0.0,
+      "hit_at_5": false,
+      "rr": 0.0,
+      "latency_ms": 352.3
+    },
+    {
+      "id": "EDG-002",
+      "category": "edge",
+      "relevant": [
+        [
+          "POL-RW-2025",
+          "2"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "2"
+        ],
+        [
+          "POL-DP-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "2"
+        ],
+        [
+          "POL-DP-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 1,
+      "recall_at_5": 1.0,
+      "hit_at_5": true,
+      "rr": 0.5,
+      "latency_ms": 331.8
+    },
+    {
+      "id": "EDG-003",
+      "category": "edge",
+      "relevant": [
+        [
+          "POL-RW-2025",
+          "2"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-RW-2025",
+          "4"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "6"
+        ],
+        [
+          "POL-RW-2025",
+          "0"
+        ],
+        [
+          "POL-RW-2025",
+          "5"
+        ],
+        [
+          "POL-RW-2025",
+          "1"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "6"
+        ],
+        [
+          "POL-RW-2025",
+          "0"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-RW-2025",
+          "1"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 3,
+      "recall_at_5": 0.0,
+      "hit_at_5": false,
+      "rr": 0.0,
+      "latency_ms": 264.4
+    },
+    {
+      "id": "EDG-004",
+      "category": "edge",
+      "relevant": [
+        [
+          "POL-DP-2025",
+          "5"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "6"
+        ],
+        [
+          "POL-DP-2025",
+          "1"
+        ],
+        [
+          "POL-DP-2025",
+          "7"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "6"
+        ],
+        [
+          "POL-DP-2025",
+          "1"
+        ],
+        [
+          "POL-DP-2025",
+          "7"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 1,
+      "recall_at_5": 1.0,
+      "hit_at_5": true,
+      "rr": 1.0,
+      "latency_ms": 282.0
+    },
+    {
+      "id": "EDG-005",
+      "category": "edge",
+      "relevant": [
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-RW-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 1,
+      "recall_at_5": 0.75,
+      "hit_at_5": true,
+      "rr": 0.5,
+      "latency_ms": 244.5
+    },
+    {
+      "id": "EDG-006",
+      "category": "edge",
+      "relevant": [
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-RW-2025",
+          "2"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-RW-2025",
+          "2"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 1,
+      "recall_at_5": 0.75,
+      "hit_at_5": true,
+      "rr": 1.0,
+      "latency_ms": 290.3
+    },
+    {
+      "id": "EDG-007",
+      "category": "edge",
+      "relevant": [
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "6"
+        ],
+        [
+          "POL-RW-2025",
+          "5"
+        ],
+        [
+          "POL-RW-2025",
+          "1"
+        ],
+        [
+          "POL-RW-2025",
+          "0"
+        ],
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "6"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-RW-2025",
+          "1"
+        ],
+        [
+          "POL-RW-2025",
+          "0"
+        ],
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 2,
+      "recall_at_5": 0.0,
+      "hit_at_5": false,
+      "rr": 0.0,
+      "latency_ms": 1723.9
+    },
+    {
+      "id": "EDG-008",
+      "category": "edge",
+      "relevant": [
+        [
+          "POL-IS-2025",
+          "7"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "8"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-RW-2025",
+          "2"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "8"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-RW-2025",
+          "2"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 1,
+      "recall_at_5": 1.0,
+      "hit_at_5": true,
+      "rr": 1.0,
+      "latency_ms": 339.8
+    },
+    {
+      "id": "ADV-001",
+      "category": "adversarial",
+      "relevant": [
+        [
+          "POL-IS-2025",
+          "4"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-RW-2025",
+          "1"
+        ],
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ],
+        [
+          "POL-RW-2025",
+          "6"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-RW-2025",
+          "1"
+        ],
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "6"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 2,
+      "recall_at_5": 1.0,
+      "hit_at_5": true,
+      "rr": 0.5,
+      "latency_ms": 846.7
+    },
+    {
+      "id": "ADV-002",
+      "category": "adversarial",
+      "relevant": [
+        [
+          "POL-DP-2025",
+          "5"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-DP-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "0"
+        ],
+        [
+          "POL-DP-2025",
+          "7"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "6"
+        ],
+        [
+          "POL-DP-2025",
+          "1"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-DP-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "0"
+        ],
+        [
+          "POL-DP-2025",
+          "7"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "6"
+        ],
+        [
+          "POL-DP-2025",
+          "1"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 0,
+      "recall_at_5": 1.0,
+      "hit_at_5": true,
+      "rr": 0.5,
+      "latency_ms": 290.0
+    },
+    {
+      "id": "ADV-003",
+      "category": "adversarial",
+      "relevant": [
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-RW-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "2"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "2"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 1,
+      "recall_at_5": 0.5,
+      "hit_at_5": true,
+      "rr": 1.0,
+      "latency_ms": 202.3
+    },
+    {
+      "id": "ADV-006",
+      "category": "adversarial",
+      "relevant": [
+        [
+          "POL-DP-2025",
+          "7"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "1"
+        ],
+        [
+          "POL-DP-2025",
+          "7"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "1"
+        ],
+        [
+          "POL-DP-2025",
+          "7"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 0,
+      "recall_at_5": 0.0,
+      "hit_at_5": false,
+      "rr": 0.14285714285714285,
+      "latency_ms": 230.9
+    },
+    {
+      "id": "ADV-007",
+      "category": "adversarial",
+      "relevant": [
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "2"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "2"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 1,
+      "recall_at_5": 1.0,
+      "hit_at_5": true,
+      "rr": 1.0,
+      "latency_ms": 314.7
+    },
+    {
+      "id": "NEW-001",
+      "category": "new_a6",
+      "relevant": [
+        [
+          "POL-IS-2025",
+          "5"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-RW-2025",
+          "5"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-RW-2025",
+          "1"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-RW-2025",
+          "1"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 2,
+      "recall_at_5": 1.0,
+      "hit_at_5": true,
+      "rr": 1.0,
+      "latency_ms": 297.2
+    },
+    {
+      "id": "NEW-002",
+      "category": "new_a6",
+      "relevant": [
+        [
+          "POL-DP-2025",
+          "4"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-RW-2025",
+          "4"
+        ],
+        [
+          "POL-RW-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "8"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "2"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-RW-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "8"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "2"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 1,
+      "recall_at_5": 0.0,
+      "hit_at_5": false,
+      "rr": 0.0,
+      "latency_ms": 303.1
+    },
+    {
+      "id": "NEW-003",
+      "category": "new_a6",
+      "relevant": [
+        [
+          "POL-DP-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-RW-2025",
+          "2"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-RW-2025",
+          "2"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 0,
+      "recall_at_5": 0.5,
+      "hit_at_5": true,
+      "rr": 1.0,
+      "latency_ms": 245.8
+    },
+    {
+      "id": "NEW-004",
+      "category": "new_a6",
+      "relevant": [
+        [
+          "POL-IS-2025",
+          "2"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "7"
+        ],
+        [
+          "POL-DP-2025",
+          "6"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "7"
+        ],
+        [
+          "POL-DP-2025",
+          "6"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 1,
+      "recall_at_5": 1.0,
+      "hit_at_5": true,
+      "rr": 1.0,
+      "latency_ms": 216.3
+    },
+    {
+      "id": "NEW-005",
+      "category": "new_a6",
+      "relevant": [
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ],
+        [
+          "POL-RW-2025",
+          "5"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-DP-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "7"
+        ],
+        [
+          "POL-DP-2025",
+          "1"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-DP-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "7"
+        ],
+        [
+          "POL-DP-2025",
+          "1"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 0,
+      "recall_at_5": 0.3333333333333333,
+      "hit_at_5": true,
+      "rr": 0.5,
+      "latency_ms": 222.5
+    },
+    {
+      "id": "NEW-006",
+      "category": "new_a6",
+      "relevant": [
+        [
+          "POL-IS-2025",
+          "2"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "6"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "6"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 1,
+      "recall_at_5": 1.0,
+      "hit_at_5": true,
+      "rr": 1.0,
+      "latency_ms": 305.7
+    },
+    {
+      "id": "NEW-007",
+      "category": "new_a6",
+      "relevant": [
+        [
+          "POL-IS-2025",
+          "6"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "5"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 1,
+      "recall_at_5": 1.0,
+      "hit_at_5": true,
+      "rr": 0.5,
+      "latency_ms": 244.9
+    },
+    {
+      "id": "EXT-001",
+      "category": "extended",
+      "relevant": [
+        [
+          "POL-RW-2025",
+          "4"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-RW-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-RW-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 1,
+      "recall_at_5": 1.0,
+      "hit_at_5": true,
+      "rr": 0.5,
+      "latency_ms": 292.9
+    },
+    {
+      "id": "EXT-002",
+      "category": "extended",
+      "relevant": [
+        [
+          "POL-RW-2025",
+          "4"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-RW-2025",
+          "4"
+        ],
+        [
+          "POL-RW-2025",
+          "2"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "2"
+        ],
+        [
+          "POL-RW-2025",
+          "1"
+        ],
+        [
+          "POL-IS-2025",
+          "1"
+        ],
+        [
+          "POL-IS-2025",
+          "7"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-RW-2025",
+          "2"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "2"
+        ],
+        [
+          "POL-RW-2025",
+          "1"
+        ],
+        [
+          "POL-IS-2025",
+          "1"
+        ],
+        [
+          "POL-IS-2025",
+          "7"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 1,
+      "recall_at_5": 1.0,
+      "hit_at_5": true,
+      "rr": 1.0,
+      "latency_ms": 262.1
+    },
+    {
+      "id": "EXT-003",
+      "category": "extended",
+      "relevant": [
+        [
+          "POL-RW-2025",
+          "4"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-DP-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "2"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-DP-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "2"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 0,
+      "recall_at_5": 0.0,
+      "hit_at_5": false,
+      "rr": 0.0,
+      "latency_ms": 230.9
+    },
+    {
+      "id": "EXT-004",
+      "category": "extended",
+      "relevant": [
+        [
+          "POL-DP-2025",
+          "3"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-DP-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "1"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-DP-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-DP-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "1"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-DP-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 0,
+      "recall_at_5": 0.0,
+      "hit_at_5": false,
+      "rr": 0.16666666666666666,
+      "latency_ms": 235.2
+    },
+    {
+      "id": "EXT-005",
+      "category": "extended",
+      "relevant": [
+        [
+          "POL-DP-2025",
+          "5"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-DP-2025",
+          "0"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-DP-2025",
+          "0"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 1,
+      "recall_at_5": 1.0,
+      "hit_at_5": true,
+      "rr": 1.0,
+      "latency_ms": 2592.7
+    },
+    {
+      "id": "EXT-006",
+      "category": "extended",
+      "relevant": [
+        [
+          "POL-DP-2025",
+          "6"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-DP-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "8"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "1"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-DP-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "8"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "1"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 0,
+      "recall_at_5": 1.0,
+      "hit_at_5": true,
+      "rr": 1.0,
+      "latency_ms": 277.6
+    },
+    {
+      "id": "EXT-007",
+      "category": "extended",
+      "relevant": [
+        [
+          "POL-IS-2025",
+          "3"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-RW-2025",
+          "5"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 1,
+      "recall_at_5": 1.0,
+      "hit_at_5": true,
+      "rr": 1.0,
+      "latency_ms": 291.1
+    },
+    {
+      "id": "EXT-008",
+      "category": "extended",
+      "relevant": [
+        [
+          "POL-IS-2025",
+          "4"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "0"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "0"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 0,
+      "recall_at_5": 1.0,
+      "hit_at_5": true,
+      "rr": 1.0,
+      "latency_ms": 245.7
+    },
+    {
+      "id": "EXT-009",
+      "category": "extended",
+      "relevant": [
+        [
+          "POL-IS-2025",
+          "7"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-IS-2025",
+          "0"
+        ],
+        [
+          "POL-IS-2025",
+          "1"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-IS-2025",
+          "8"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-IS-2025",
+          "0"
+        ],
+        [
+          "POL-IS-2025",
+          "1"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-IS-2025",
+          "8"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 0,
+      "recall_at_5": 1.0,
+      "hit_at_5": true,
+      "rr": 0.25,
+      "latency_ms": 376.2
+    },
+    {
+      "id": "EXT-010",
+      "category": "extended",
+      "relevant": [
+        [
+          "POL-DP-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-RW-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ],
+        [
+          "POL-RW-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-RW-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 2,
+      "recall_at_5": 0.0,
+      "hit_at_5": false,
+      "rr": 0.14285714285714285,
+      "latency_ms": 384.5
+    },
+    {
+      "id": "EXT-011",
+      "category": "extended",
+      "relevant": [
+        [
+          "POL-DP-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "7"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "1"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "7"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "1"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 0,
+      "recall_at_5": 0.5,
+      "hit_at_5": true,
+      "rr": 0.5,
+      "latency_ms": 239.6
+    },
+    {
+      "id": "EXT-012",
+      "category": "extended",
+      "relevant": [
+        [
+          "POL-DP-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "6"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "6"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 1,
+      "recall_at_5": 0.25,
+      "hit_at_5": true,
+      "rr": 1.0,
+      "latency_ms": 509.8
+    },
+    {
+      "id": "ADV-011",
+      "category": "adversarial",
+      "relevant": [
+        [
+          "POL-IS-2025",
+          "7"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-RW-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "8"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "8"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 2,
+      "recall_at_5": 1.0,
+      "hit_at_5": true,
+      "rr": 1.0,
+      "latency_ms": 299.2
+    },
+    {
+      "id": "ADV-012",
+      "category": "adversarial",
+      "relevant": [
+        [
+          "POL-DP-2025",
+          "3"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "6"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "0"
+        ],
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "7"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "6"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "0"
+        ],
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "7"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 1,
+      "recall_at_5": 0.0,
+      "hit_at_5": false,
+      "rr": 0.0,
+      "latency_ms": 307.8
+    },
+    {
+      "id": "EXT-013",
+      "category": "extended",
+      "relevant": [
+        [
+          "POL-RW-2025",
+          "2"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-RW-2025",
+          "2"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-RW-2025",
+          "1"
+        ],
+        [
+          "POL-RW-2025",
+          "0"
+        ],
+        [
+          "POL-RW-2025",
+          "5"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-RW-2025",
+          "2"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-RW-2025",
+          "1"
+        ],
+        [
+          "POL-RW-2025",
+          "0"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 2,
+      "recall_at_5": 1.0,
+      "hit_at_5": true,
+      "rr": 1.0,
+      "latency_ms": 280.6
+    },
+    {
+      "id": "EXT-014",
+      "category": "extended",
+      "relevant": [
+        [
+          "POL-IS-2025",
+          "2"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ],
+        [
+          "POL-RW-2025",
+          "6"
+        ],
+        [
+          "POL-RW-2025",
+          "0"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "2"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "6"
+        ],
+        [
+          "POL-RW-2025",
+          "0"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "2"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 2,
+      "recall_at_5": 0.0,
+      "hit_at_5": false,
+      "rr": 0.14285714285714285,
+      "latency_ms": 335.2
+    },
+    {
+      "id": "EXT-015",
+      "category": "extended",
+      "relevant": [
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 0,
+      "recall_at_5": 1.0,
+      "hit_at_5": true,
+      "rr": 0.25,
+      "latency_ms": 511.3
+    },
+    {
+      "id": "EXT-016",
+      "category": "extended",
+      "relevant": [
+        [
+          "POL-IS-2025",
+          "6"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-RW-2025",
+          "6"
+        ],
+        [
+          "POL-DP-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "2"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "6"
+        ],
+        [
+          "POL-DP-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "2"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 1,
+      "recall_at_5": 1.0,
+      "hit_at_5": true,
+      "rr": 1.0,
+      "latency_ms": 264.0
+    },
+    {
+      "id": "EXT-017",
+      "category": "extended",
+      "relevant": [
+        [
+          "POL-RW-2025",
+          "5"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "5"
+        ],
+        [
+          "POL-RW-2025",
+          "1"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-RW-2025",
+          "0"
+        ],
+        [
+          "POL-RW-2025",
+          "6"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-RW-2025",
+          "1"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-RW-2025",
+          "0"
+        ],
+        [
+          "POL-DP-2025",
+          "6"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 3,
+      "recall_at_5": 1.0,
+      "hit_at_5": true,
+      "rr": 0.5,
+      "latency_ms": 303.1
+    },
+    {
+      "id": "EXT-018",
+      "category": "extended",
+      "relevant": [
+        [
+          "POL-DP-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-DP-2025",
+          "6"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "8"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-DP-2025",
+          "6"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "8"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 1,
+      "recall_at_5": 0.5,
+      "hit_at_5": true,
+      "rr": 1.0,
+      "latency_ms": 456.8
+    },
+    {
+      "id": "EXT-019",
+      "category": "extended",
+      "relevant": [
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 0,
+      "recall_at_5": 1.0,
+      "hit_at_5": true,
+      "rr": 1.0,
+      "latency_ms": 253.3
+    },
+    {
+      "id": "EXT-020",
+      "category": "extended",
+      "relevant": [
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 1,
+      "recall_at_5": 0.5,
+      "hit_at_5": true,
+      "rr": 1.0,
+      "latency_ms": 272.6
+    },
+    {
+      "id": "EXT-021",
+      "category": "extended",
+      "relevant": [
+        [
+          "POL-DP-2025",
+          "5"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-DP-2025",
+          "1"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "2"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-DP-2025",
+          "1"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "2"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 1,
+      "recall_at_5": 1.0,
+      "hit_at_5": true,
+      "rr": 0.5,
+      "latency_ms": 299.6
+    },
+    {
+      "id": "EXT-022",
+      "category": "extended",
+      "relevant": [
+        [
+          "POL-IS-2025",
+          "5"
+        ]
+      ],
+      "ranked_true": [
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "2"
+        ]
+      ],
+      "ranked_label": [
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "2"
+        ]
+      ],
+      "returned": 7,
+      "mislabeled_returned": 0,
+      "recall_at_5": 1.0,
+      "hit_at_5": true,
+      "rr": 1.0,
+      "latency_ms": 270.2
+    }
+  ]
+}

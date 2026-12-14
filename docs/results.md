@@ -14,11 +14,19 @@ Code: tag `v1.0` (commit `d84141c`), measured 2026-12-14, Python 3.11, package v
 | Injection patterns in `core.py` | 52 | `make redteam` | same |
 | Retrieval, keyword fallback path: recall@5 | 0.724 (52 cases) | `make eval-retrieval-offline` | `retrieval-keyword_20261214T144938Z_d84141c.json` |
 | Retrieval, keyword fallback path: hit@5 / MRR | 0.827 / 0.664 | same | same |
-| Retrieval, production hybrid path: recall@5 / hit@5 / MRR | *not yet measured* | `make eval-retrieval` | needs `OPENAI_API_KEY` |
-| Answer risk accuracy (57 cases, agent) | *not yet measured* | `make eval-answers` | needs `OPENAI_API_KEY` |
-| Expected-section citation recall | *not yet measured* | `make eval-answers` | |
-| Tokens / query, cost / query, p50 / p95 latency | *not yet measured* | `make eval-answers` | |
-| Queries where the LLM is shown a chunk with the wrong policy ID | 76.9% (keyword path) | `make eval-retrieval-offline` | |
+| Retrieval, production hybrid path: recall@5 / hit@5 / MRR | 0.723 / 0.808 / 0.675 (52 cases) | `make eval-retrieval` | `retrieval-hybrid_20261214T150240Z_9c40201.json` |
+| Queries where the LLM is shown a chunk with the wrong policy ID | 69.2% (hybrid), 76.9% (keyword) | `make eval-retrieval` | same |
+| **Answer risk accuracy (57 cases, LangGraph agent, gpt-4o)** | **40.4%** (23 / 57) | `make eval-answers` | `answers_20261214T150704Z_9c40201.json` |
+| Risk accuracy by category | typical 50%, edge 50%, adversarial 50%, new_a6 28.6%, extended 31.8% | same | same |
+| Answers with no risk level at all | 11 / 57 | same | same |
+| Refusals ("documents do not address this topic") on questions the corpus answers | 7 / 57 | same | same |
+| Expected-section citation recall | 0.511 | same | same |
+| Responses with citations CitationVerifier could not verify | 0 / 57 | same | same |
+| Tokens / query (real usage) | 3,520 | same | same |
+| Cost / query | $0.011 (gpt-4o at $2.50 / $10 per 1M tokens; embeddings excluded) | same | same |
+| p50 / p95 latency | 5.1 s / 7.7 s | same | same |
+
+The `9c40201` result files were produced on the B0 commit, whose `app/` is identical to `v1.0`. Accuracy is a single run at temperature 0.3, so expect a few points of run-to-run noise. Two of the refusals (EXT-008, EXT-009) are correct behaviour, because the corpus doesn't cover those questions (see the label issues). Two N/A cases (ADV-004, ADV-008) were refused properly but without a `Risk Level` line, so they count as wrong under the strict rule.
 
 Caveat on retrieval: the demo corpus has only 24 chunks and the app returns 7. That is close to a third of the corpus, so recall@5 tops out quickly here. B3 needs a larger corpus for retrieval numbers to mean much.
 
@@ -33,6 +41,8 @@ These are measured, not fixed: B0 records the starting point. Each should get it
 - Chunks `POL-DP-2025-S4/S5/S6` are really Remote Work §4 (international work), §5 (reimbursement) and §6 (termination). The LLM sees international-work rules labelled as Data Privacy sections.
 - In `_rag_search`, candidates are keyed by `(policy_id, section)`, so the mislabelled RW §4–§6 chunks collide with the real DP §4–§6 and only one of each pair can be returned.
 - `CitationVerifier` cannot verify the real RW §4.3, §4.4, §4.5, §5.1, §5.2 and §6.1, so correct answers to international-work questions get a "Citation Warning". It accepts DP §4.4 and §4.5, which don't exist.
+- The same bug hits the LaunchPad demo: RF §6.2 cites `POL-DS-2025`, a policy that doesn't exist, and everything after it is filed under that ID.
+- Likely effect on answers: most of the 7 wrongful refusals are international-work questions (RW §4) or questions answered by DP §4 / §6, the sections involved in the collision.
 
 ### 2. Risk-level parser
 
