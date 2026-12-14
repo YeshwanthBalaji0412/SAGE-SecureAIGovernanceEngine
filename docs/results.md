@@ -32,11 +32,11 @@ Caveat on retrieval: the demo corpus has only 24 chunks and the app returns 7. T
 
 ## Changes since v1 (before → after)
 
-Each row compares against the v1 baseline above with the same command. Single runs; the agent runs at temperature 0.3, so differences of a few points are noise.
+Each row compares against the v1 baseline above with the same command. Answer metrics are means of 3 runs (see the noise note above); retrieval and audit numbers are deterministic.
 
 ### Fix: policy ID taken only from title lines (`fix/policy-id-attribution`)
 
-Commit `9e455b7`. Result files are stamped `acc2a31`, the same change before it was rebased; `app/` is identical.
+Commit `9e455b7`. One result file of each kind is stamped `acc2a31`, the same change before it was rebased; `app/` is identical. The first run scored 56.1%; the two repeats scored lower, so the mean is the number to quote.
 
 | Metric | v1 | After | Result file |
 |---|---|---|---|
@@ -44,11 +44,11 @@ Commit `9e455b7`. Result files are stamped `acc2a31`, the same change before it 
 | Real subsections CitationVerifier cannot verify | 6 | **0** | same |
 | Hybrid retrieval recall@5 / hit@5 / MRR | 0.723 / 0.808 / 0.675 | **0.777 / 0.885 / 0.777** | `retrieval-hybrid_20261214T150555Z_acc2a31.json` |
 | Queries where the LLM sees a wrong policy label | 69.2% | **0%** | same |
-| Risk accuracy, 57 cases | 40.4% | **56.1%** | `answers_20261214T151155Z_acc2a31.json` |
-| Refusals on questions the corpus answers | 7 | **0** | same |
-| Expected-section citation recall | 0.511 | **0.643** | same |
-| Tokens / cost per query | 3,520 / $0.011 | 3,719 / $0.012 | same |
-| p50 / p95 latency | 5.1 s / 7.7 s | 5.0 s / 7.0 s | same |
+| **Risk accuracy, 57 cases, mean of 3 runs** | 38.0% (35.1–40.4) | **49.7%** (45.6–56.1) | `answers_*_acc2a31.json`, `answers_*_9e455b7.json` |
+| Refusals ("documents do not address this topic") per run | 9–10 | **1–3** | same |
+| Expected-section citation recall (mean of 3) | 0.501 | **0.635** | same |
+| Tokens / cost per query (mean of 3) | 3,531 / $0.011 | 3,690 / $0.012 | same |
+| p50 / p95 latency (mean of 3) | 4.7 s / 6.9 s | 4.9 s / 6.9 s | same |
 
 ## Known v1 defects found by the baseline
 
