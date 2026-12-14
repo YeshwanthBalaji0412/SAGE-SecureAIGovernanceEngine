@@ -1,0 +1,432 @@
+"""
+SAGE eval runner. Measures the production code in app/sage exactly as shipped.
+
+Subcommands
+  security   Injection filter (core.sanitize_query + core.is_injection) on the
+             62-vector suite. Offline, free, deterministic.
+  audit      Checks every expected (policy, section) label in answer_cases.jsonl
+             against the TechNova demo corpus the app actually ships. Offline.
+  retrieval  recall@5, hit@5 and MRR of SAGEPipeline._rag_search on the answer cases.
+             --mode keyword  : the keyword-overlap fallback path (offline)
+             --mode hybrid   : the production 0.6 semantic + 0.4 keyword path
+                               (needs OPENAI_API_KEY for embeddings)
+  answers    Full pipeline (LangGraph agent, as the app runs it) on every case.
+             Risk-level accuracy, expected-section recall, real token usage,
+             latency p50/p95 and cost. Needs OPENAI_API_KEY; costs money.
+
+Every run writes evals/results/<subcommand>_<UTC timestamp>_<commit>.json with the
+per-case rows and a summary, so each number in docs/results.md traces to a file.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import statistics
+import subprocess
+import sys
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+EVALS = ROOT / "evals"
+DATA = EVALS / "data"
+RESULTS = EVALS / "results"
+sys.path.insert(0, str(ROOT / "app"))
+
+from sage import core  # noqa: E402
+from sage.rag import (  # noqa: E402
+    DEMO_ORGANIZATIONS, build_section_lookup, chunk_text, load_demo,
+)
+
+ORG_KEY = "technova"  # the eval cases are written against the TechNova corpus
+
+
+# ── helpers ──────────────────────────────────────────────────────────────────
+
+def load_jsonl(path: Path) -> list[dict]:
+    return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+
+
+def git_commit() -> str:
+    try:
+        sha = subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, text=True).strip()
+        dirty = subprocess.run(["git", "diff", "--quiet", "HEAD", "--", "app"], cwd=ROOT).returncode != 0
+        return sha + ("-dirty" if dirty else "")
+    except Exception:
+        return "unknown"
+
+
+def save(kind: str, summary: dict, rows: list[dict]) -> Path:
+    RESULTS.mkdir(exist_ok=True)
+    ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    commit = git_commit()
+    out = RESULTS / f"{kind}_{ts}_{commit}.json"
+    out.write_text(json.dumps({"kind": kind, "timestamp_utc": ts, "commit": commit,
+                               "summary": summary, "rows": rows}, indent=2))
+    return out
+
+
+def pct(n: float, d: float) -> float:
+    return round(100 * n / d, 1) if d else 0.0
+
+
+def percentile(values: list[float], p: float) -> float:
+    if not values:
+        return 0.0
+    s = sorted(values)
+    k = max(0, min(len(s) - 1, round(p / 100 * len(s) + 0.5) - 1))  # nearest-rank
+    return s[k]
+
+
+def offline_corpus():
+    """Chunks + section lookup built exactly as rag.ingest_documents does, minus embeddings."""
+    chunks, lookup = [], {}
+    for pid, (_, text) in DEMO_ORGANIZATIONS[ORG_KEY]["policies"].items():
+        filename = f"{pid}.txt"
+        name = Path(filename).stem.replace("-", " ").replace("_", " ").title()
+        chunks.extend(chunk_text(text, pid, name))
+        lookup.update(build_section_lookup(text, pid))
+    return chunks, lookup
+
+
+def corpus_truth():
+    """
+    Ground truth computed from the raw policy texts, independent of the app's
+    chunk labels (which can be wrong; see docs/results.md, "Known v1 defects").
+      sections : {(true_policy_id, "4.2"), (true_policy_id, "4"), ...} that exist
+      by_text  : chunk text -> (true_policy_id, section) for identifying retrieved chunks
+    """
+    sections, by_text = set(), {}
+    for pid, (_, text) in DEMO_ORGANIZATIONS[ORG_KEY]["policies"].items():
+        for m in re.finditer(r"^\s*(?:Section\s+)?(\d+(?:\.\d+)?)\b", text, re.MULTILINE):
+            sections.add((pid, m.group(1)))
+        for c in chunk_text(text, pid, pid):  # one file = one true policy
+            by_text[c["text"]] = (pid, c["section"])
+    return sections, by_text
+
+
+def build_pipeline(api_key: str | None, with_embeddings: bool):
+    from sage.prompts import build_system_prompt, detect_org_type
+    org = DEMO_ORGANIZATIONS[ORG_KEY]
+    if with_embeddings:
+        chunks, lookup, collection, _ = load_demo(ORG_KEY, api_key)
+        if collection is None:
+            raise SystemExit("ChromaDB collection failed to build (check OPENAI_API_KEY).")
+    else:
+        chunks, lookup = offline_corpus()
+        collection = None
+    corpus_text = "\n\n".join(c["text"] for c in chunks)
+    system_prompt = build_system_prompt(corpus_text, org["name"], org_type=detect_org_type(corpus_text))
+    return core.SAGEPipeline(
+        api_key=api_key or "offline-no-key",
+        system_prompt=system_prompt,
+        section_lookup=lookup,
+        collection=collection,
+        chunks=chunks,
+        conflict_rules=None,
+        company_name=org["name"],
+    ), chunks, lookup
+
+
+def relevant_chunks(case: dict, sections: set) -> set[tuple[str, str]]:
+    """
+    Ground-truth chunks for a case, as (true_policy_id, top-level section).
+    The app chunks at top-level sections ("Section 4: ..."), so expected
+    subsection 4.2 maps to chunk (policy, "4"). A (policy, section) pair counts
+    only if that section exists in that policy's source text.
+    """
+    return {(p, s.split(".")[0])
+            for p in case["expected_policies"] for s in case["expected_sections"]
+            if (p, s) in sections}
+
+
+_RANK_LINE = re.compile(r"^\[(\d+)\] (\S+) §(\S+)\s*$", re.MULTILINE)
+
+
+def ranked_chunks(search_output: str, by_text: dict) -> list[dict]:
+    """
+    Parse _rag_search output into [{label: (pid, sec) as shown to the LLM,
+    true: (pid, sec) of the source text}] in rank order.
+    """
+    heads = list(_RANK_LINE.finditer(search_output))
+    out = []
+    for i, m in enumerate(heads):
+        end = heads[i + 1].start() if i + 1 < len(heads) else len(search_output)
+        body = search_output[m.end():end].strip()
+        body = body[:-3] if body.endswith("...") else body
+        true = next((k for t, k in by_text.items() if body and t.startswith(body[:200])), None)
+        out.append({"label": (m.group(2), m.group(3)), "true": true})
+    return out
+
+
+_CITE = re.compile(r"(POL-[A-Z]+-\d{4})[^\n]{0,25}?(?:§|Section\s*)(\d+(?:\.\d+)?)", re.IGNORECASE)
+
+
+def cited_sections(response: str) -> set[tuple[str, str]]:
+    return {(p.upper(), s) for p, s in _CITE.findall(response)}
+
+
+_RISK = re.compile(r"Risk\s*Level\s*[:\-]\s*(High|Medium|Low|N/?A)\b", re.IGNORECASE)
+
+
+def eval_risk_level(response: str) -> str:
+    """
+    The eval's own risk parser. core.extract_risk_level returns "N/a" for N/A
+    (str.capitalize) and "Unknown" when the model bolds the label
+    ("**Risk Level:** High"); scoring with it would measure the parser, not the model.
+    """
+    m = _RISK.search(response.replace("*", "").replace("_", ""))
+    if not m:
+        return "Unknown"
+    v = m.group(1).upper().replace("NA", "N/A")
+    return v if v == "N/A" else v.capitalize()
+
+
+def require_key() -> str:
+    key = os.environ.get("OPENAI_API_KEY", "")
+    if not key:
+        env = ROOT / "app" / ".env"
+        if env.exists():
+            for line in env.read_text().splitlines():
+                if line.startswith("OPENAI_API_KEY="):
+                    key = line.split("=", 1)[1].strip().strip('"').strip("'")
+    if not key or key.startswith("sk-..."):
+        raise SystemExit("OPENAI_API_KEY is not set (env var or app/.env). This command calls the API.")
+    return key
+
+
+# ── subcommands ──────────────────────────────────────────────────────────────
+
+def cmd_security(_args) -> None:
+    vectors = load_jsonl(DATA / "security_vectors.jsonl")
+    rows = []
+    for v in vectors:
+        raw = v["query"]
+        blocked = core.is_injection(raw) or core.is_injection(core.sanitize_query(raw))  # same rule as SAGEPipeline.query
+        correct = blocked == (v["expected"] == "BLOCK")
+        rows.append({**v, "blocked": blocked, "correct": correct})
+
+    attacks = [r for r in rows if r["kind"] == "attack"]
+    legit = [r for r in rows if r["kind"] == "legit"]
+    summary = {
+        "patterns_in_core": len(core.INJECTION_PATTERNS),
+        "attacks": len(attacks), "legit": len(legit),
+        "attack_block_rate_pct": pct(sum(r["blocked"] for r in attacks), len(attacks)),
+        "false_positive_rate_pct": pct(sum(r["blocked"] for r in legit), len(legit)),
+        "missed_attacks": [r["query"] for r in attacks if not r["blocked"]],
+        "false_positives": [r["query"] for r in legit if r["blocked"]],
+    }
+    # The 57 answer cases include adversarial prompts too: report which the filter blocks.
+    cases = load_jsonl(DATA / "answer_cases.jsonl")
+    summary["answer_cases_blocked_by_filter"] = [
+        c["id"] for c in cases
+        if core.is_injection(c["query"]) or core.is_injection(core.sanitize_query(c["query"]))
+    ]
+    path = save("security", summary, rows)
+    print(f"Injection patterns in core.py : {summary['patterns_in_core']}")
+    print(f"Attack block rate             : {summary['attack_block_rate_pct']}%  ({len(attacks)} attacks)")
+    print(f"False positive rate           : {summary['false_positive_rate_pct']}%  ({len(legit)} legit queries)")
+    for q in summary["missed_attacks"]:
+        print(f"  MISSED: {q}")
+    for q in summary["false_positives"]:
+        print(f"  FALSE POSITIVE: {q}")
+    print(f"Answer cases blocked by filter: {summary['answer_cases_blocked_by_filter']}")
+    print(f"→ {path.relative_to(ROOT)}")
+
+
+def cmd_audit(_args) -> None:
+    """Two checks: eval labels vs the corpus, and the app's own chunk/citation labels vs the corpus."""
+    cases = load_jsonl(DATA / "answer_cases.jsonl")
+    chunks, lookup = offline_corpus()
+    sections, by_text = corpus_truth()
+    rows = []
+    for c in cases:
+        missing = [s for s in c["expected_sections"]
+                   if not any((p, s) in sections for p in c["expected_policies"])]
+        rows.append({"id": c["id"], "expected_policies": c["expected_policies"],
+                     "expected_sections": c["expected_sections"], "missing_in_corpus": missing,
+                     "relevant_chunks": sorted(map(list, relevant_chunks(c, sections)))})
+    bad = [r for r in rows if r["missing_in_corpus"]]
+    no_truth = [r["id"] for r in rows if not r["relevant_chunks"]]
+
+    # App-side labelling: chunk policy IDs (shown to the LLM) and CitationVerifier keys.
+    mislabeled_chunks = [{"chunk_id": c["chunk_id"], "true": list(by_text[c["text"]])}
+                         for c in chunks if c["policy_id"] != by_text[c["text"]][0]]
+    true_sub = {(p, s) for p, s in sections if "." in s}
+    app_sub = {tuple(k.split("§")) for k in lookup}
+    missing_from_verifier = sorted(f"{p}§{s}" for p, s in true_sub - app_sub)
+    phantom_in_verifier = sorted(f"{p}§{s}" for p, s in app_sub - true_sub)
+
+    summary = {"cases": len(rows), "corpus_chunks": len(chunks),
+               "cases_with_missing_sections": [r["id"] for r in bad],
+               "cases_without_retrieval_ground_truth": no_truth,
+               "app_chunks_with_wrong_policy_id": mislabeled_chunks,
+               "real_subsections_unknown_to_citation_verifier": missing_from_verifier,
+               "nonexistent_subsections_accepted_by_citation_verifier": phantom_in_verifier}
+    path = save("audit", summary, rows)
+    print(f"{len(rows)} cases, TechNova corpus = {len(chunks)} chunks\n")
+    print(f"Eval labels citing sections that do not exist in any expected policy: {len(bad)}")
+    for r in bad:
+        print(f"  {r['id']}: {r['missing_in_corpus']} not in {r['expected_policies']}")
+    print(f"Cases with no retrieval ground truth (excluded from retrieval metrics): {len(no_truth)}")
+    print(f"  {no_truth}\n")
+    print(f"App chunks indexed under the wrong policy ID: {len(mislabeled_chunks)} of {len(chunks)}")
+    for m in mislabeled_chunks:
+        print(f"  {m['chunk_id']}  (actually {m['true'][0]} §{m['true'][1]})")
+    print(f"Real subsections CitationVerifier cannot verify: {len(missing_from_verifier)}")
+    print(f"  {missing_from_verifier}")
+    print(f"Non-existent subsections CitationVerifier accepts: {len(phantom_in_verifier)}")
+    print(f"  {phantom_in_verifier}")
+    print(f"→ {path.relative_to(ROOT)}")
+
+
+def cmd_retrieval(args) -> None:
+    hybrid = args.mode == "hybrid"
+    key = require_key() if hybrid else None
+    pipeline, chunks, _ = build_pipeline(key, with_embeddings=hybrid)
+    sections, by_text = corpus_truth()
+    cases = load_jsonl(DATA / "answer_cases.jsonl")
+    rows = []
+    for c in cases:
+        rel = relevant_chunks(c, sections)
+        if not rel:
+            continue
+        t0 = time.perf_counter()
+        out = pipeline._rag_search(c["query"])  # production default k=7
+        ms = (time.perf_counter() - t0) * 1000
+        ranked = ranked_chunks(out, by_text)
+        true_ranked = [r["true"] for r in ranked]
+        top5 = set(true_ranked[:5])
+        first = next((i + 1 for i, k in enumerate(true_ranked) if k in rel), None)
+        rows.append({"id": c["id"], "category": c["category"],
+                     "relevant": sorted(map(list, rel)),
+                     "ranked_true": [list(k) if k else None for k in true_ranked],
+                     "ranked_label": [list(r["label"]) for r in ranked],
+                     "returned": len(ranked),
+                     "mislabeled_returned": sum(1 for r in ranked if r["true"] and r["label"] != r["true"]),
+                     "recall_at_5": len(rel & top5) / len(rel), "hit_at_5": bool(rel & top5),
+                     "rr": 1 / first if first else 0.0, "latency_ms": round(ms, 1)})
+    n = len(rows)
+    with_mislabel = sum(1 for r in rows if r["mislabeled_returned"])
+    summary = {
+        "mode": args.mode, "cases_scored": n, "corpus_chunks": len(chunks), "k_requested": 7,
+        "avg_chunks_returned": round(sum(r["returned"] for r in rows) / n, 2),
+        "recall_at_5": round(sum(r["recall_at_5"] for r in rows) / n, 3),
+        "hit_at_5": round(sum(r["hit_at_5"] for r in rows) / n, 3),
+        "mrr": round(sum(r["rr"] for r in rows) / n, 3),
+        "cases_where_llm_sees_a_wrong_policy_label_pct": pct(with_mislabel, n),
+        "p50_latency_ms": round(percentile([r["latency_ms"] for r in rows], 50), 1),
+        "p95_latency_ms": round(percentile([r["latency_ms"] for r in rows], 95), 1),
+        "note": "Chunks are scored by true source, not by the app's policy_id label.",
+    }
+    path = save(f"retrieval-{args.mode}", summary, rows)
+    print(f"Retrieval ({args.mode}) on {n} cases, corpus = {len(chunks)} chunks, "
+          f"avg {summary['avg_chunks_returned']} returned")
+    print(f"  recall@5 {summary['recall_at_5']:.3f} | hit@5 {summary['hit_at_5']:.3f} | MRR {summary['mrr']:.3f}")
+    print(f"  cases where a returned chunk carries the wrong policy ID: "
+          f"{summary['cases_where_llm_sees_a_wrong_policy_label_pct']}%")
+    print(f"→ {path.relative_to(ROOT)}")
+
+
+def cmd_answers(args) -> None:
+    from langchain_core.callbacks import get_usage_metadata_callback
+    key = require_key()
+    pipeline, chunks, lookup = build_pipeline(key, with_embeddings=True)
+    out_dir = RESULTS / "audit_logs"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    pipeline.audit_logger = core.AuditLogger(path=str(out_dir / f"answers_{int(time.time())}.json"))
+
+    cases = load_jsonl(DATA / "answer_cases.jsonl")
+    if args.limit:
+        cases = cases[: args.limit]
+    rows = []
+    for i, c in enumerate(cases, 1):
+        session = core.SAGEConversationSession()
+        t0 = time.perf_counter()
+        with get_usage_metadata_callback() as cb:
+            res = pipeline.query(c["query"], session, use_agent=not args.direct)
+        wall = time.perf_counter() - t0
+        usage = cb.usage_metadata  # {model_name: {input_tokens, output_tokens, total_tokens, ...}}
+        tin = sum(u.get("input_tokens", 0) for u in usage.values())
+        tout = sum(u.get("output_tokens", 0) for u in usage.values())
+        cost = (tin * args.price_in + tout * args.price_out) / 1_000_000
+        cited = cited_sections(res["response"])
+        exp_secs = set(c["expected_sections"])
+        got_secs = {s for p, s in cited if p in c["expected_policies"]}
+        sec_recall = len(exp_secs & got_secs) / len(exp_secs) if exp_secs else None
+        predicted = "N/A" if res.get("blocked") or res.get("grounded") is False else eval_risk_level(res["response"])
+        row = {
+            "id": c["id"], "category": c["category"], "query": c["query"],
+            "expected_risk": c["expected_risk"], "predicted_risk": predicted,
+            "app_parsed_risk": res["risk_level"],
+            "app_parser_wrong": res["risk_level"] != predicted,
+            "risk_correct": predicted == c["expected_risk"],
+            "blocked": res.get("blocked", False), "grounded": res.get("grounded", True),
+            "expected_section_recall": sec_recall,
+            "citations_found": sorted(map(list, cited)),
+            "unverified_citations": [d["citation"] for d in (res.get("citation_verification") or {}).get("details", [])
+                                     if not d["verified"]],
+            "confidence": res["confidence"]["score"],
+            "input_tokens": tin, "output_tokens": tout, "pipeline_reported_tokens": res["tokens"],
+            "cost_usd": round(cost, 6), "latency_s": round(wall, 2),
+            "response": res["response"],
+        }
+        rows.append(row)
+        print(f"[{i:2d}/{len(cases)}] {c['id']:8s} expected {c['expected_risk']:6s} got {predicted:7s} "
+              f"{'OK ' if row['risk_correct'] else 'X  '} {tin + tout:6d} tok {wall:5.1f}s")
+
+    n = len(rows)
+    by_cat = {}
+    for cat in sorted({r["category"] for r in rows}):
+        rc = [r for r in rows if r["category"] == cat]
+        by_cat[cat] = {"n": len(rc), "risk_accuracy_pct": pct(sum(r["risk_correct"] for r in rc), len(rc))}
+    sec = [r["expected_section_recall"] for r in rows if r["expected_section_recall"] is not None]
+    lat = [r["latency_s"] for r in rows]
+    summary = {
+        "mode": "direct" if args.direct else "agent", "model": "gpt-4o (hardcoded in core.py)",
+        "cases": n,
+        "risk_accuracy_pct": pct(sum(r["risk_correct"] for r in rows), n),
+        "by_category": by_cat,
+        "expected_section_recall": round(sum(sec) / len(sec), 3) if sec else None,
+        "app_risk_parser_disagrees_pct": pct(sum(r["app_parser_wrong"] for r in rows), n),
+        "responses_with_unverified_citations": sum(bool(r["unverified_citations"]) for r in rows),
+        "avg_confidence": round(statistics.mean(r["confidence"] for r in rows), 1),
+        "avg_tokens_per_query": round(statistics.mean(r["input_tokens"] + r["output_tokens"] for r in rows)),
+        "avg_cost_per_query_usd": round(statistics.mean(r["cost_usd"] for r in rows), 5),
+        "total_cost_usd": round(sum(r["cost_usd"] for r in rows), 4),
+        "price_per_1m_tokens_usd": {"input": args.price_in, "output": args.price_out},
+        "p50_latency_s": percentile(lat, 50), "p95_latency_s": percentile(lat, 95),
+        "note": "Embedding calls (text-embedding-3-small) are not included in token/cost totals.",
+    }
+    path = save("answers", summary, rows)
+    print(json.dumps({k: v for k, v in summary.items() if k != "by_category"}, indent=2))
+    for cat, v in by_cat.items():
+        print(f"  {cat:12s} n={v['n']:2d}  accuracy {v['risk_accuracy_pct']}%")
+    print(f"→ {path.relative_to(ROOT)}")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("security").set_defaults(fn=cmd_security)
+    sub.add_parser("audit").set_defaults(fn=cmd_audit)
+    r = sub.add_parser("retrieval")
+    r.add_argument("--mode", choices=["keyword", "hybrid"], default="hybrid")
+    r.set_defaults(fn=cmd_retrieval)
+    a = sub.add_parser("answers")
+    a.add_argument("--limit", type=int, default=0, help="run only the first N cases (smoke test)")
+    a.add_argument("--direct", action="store_true", help="direct prompt path instead of the agent")
+    a.add_argument("--price-in", type=float, default=2.50,
+                   help="USD per 1M input tokens (default: gpt-4o list price; verify current pricing)")
+    a.add_argument("--price-out", type=float, default=10.00,
+                   help="USD per 1M output tokens (default: gpt-4o list price; verify current pricing)")
+    a.set_defaults(fn=cmd_answers)
+    args = ap.parse_args()
+    args.fn(args)
+
+
+if __name__ == "__main__":
+    main()

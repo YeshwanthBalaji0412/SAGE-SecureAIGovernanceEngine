@@ -219,3 +219,6 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+# SAGE eval artifacts
+evals/results/audit_logs/
