@@ -73,7 +73,7 @@ SAGE-SecureAIGovernanceEngine/
 │   │   ├── rag.py                    # Document ingestion, chunking, ChromaDB
 │   │   └── prompts.py                # Dynamic system prompt builder (per org-type)
 │   └── tests/
-│       └── test_components.py        # 28 unit + integration tests (no API key needed)
+│       └── test_*.py                 # 68 tests, no API key needed (make test)
 │
 ├── SAGE_Complete.ipynb               # Master notebook — all 5 phases, 116 cells
 │
@@ -472,13 +472,36 @@ The app opens at **http://localhost:8501**
 
 ## Running with Docker
 
+Build from the repository root. `.dockerignore` keeps `app/.env` out of the image, so the key is only ever passed at run time.
+
 ```bash
-cd app
-docker build -t sage-compliance .
-docker run -p 8501:8501 -e OPENAI_API_KEY=sk-... sage-compliance
+docker build -t sage .
+docker run -p 8501:8501 --env-file app/.env sage                    # Streamlit UI
+docker run -p 8000:8000 --env-file app/.env -e SAGE_MODE=api sage   # HTTP API
 ```
 
-Open **http://localhost:8501**
+Open **http://localhost:8501** for the UI, or **http://localhost:8000/docs** for the API.
+
+---
+
+## HTTP API
+
+`app/api.py` serves the same pipeline over HTTP (`cd app && uvicorn api:app --port 8000`).
+
+| Endpoint | Notes |
+|---|---|
+| `GET /healthz` | Liveness and configuration; no auth, no model call |
+| `POST /v1/query` | `{"question": "...", "session_id": "optional"}`; returns answer, risk level, citations, confidence, escalation advice and a disclaimer |
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `OPENAI_API_KEY` | | Key for `openai/*` models (server-side only) |
+| `SAGE_MODEL_AGENT`, `SAGE_MODEL_DIRECT`, `SAGE_MODEL_EMBEDDING` | `openai/gpt-4o`, `openai/gpt-4o`, `openai/text-embedding-3-small` | Model per role, any LiteLLM model name |
+| `SAGE_INVITE_CODES` | unset (open) | Comma-separated codes required in the `X-Invite-Code` header |
+| `SAGE_RATE_LIMIT` | `10/minute;200/day` | Per invite code, or per IP without one |
+| `SAGE_CORPUS` | `technova` | Built-in demo corpus served by the API |
+| `SAGE_ESCALATION_CONTACT` | `your compliance team` | Who to confirm with on Medium/High-risk answers |
+| `SAGE_DISCLAIMER` | "not legal advice" text | Shown with every answer (API and UI) |
 
 ---
 
@@ -488,10 +511,10 @@ Tests validate all component logic against mock responses — no OpenAI API key 
 
 ```bash
 cd app
-python -m pytest tests/test_components.py -v
+python -m pytest tests -v
 ```
 
-Expected: **28 passed**
+Expected: **68 passed** (component, LiteLLM layer, API and headless UI tests). Or from the repo root: `make test`.
 
 ---
 
