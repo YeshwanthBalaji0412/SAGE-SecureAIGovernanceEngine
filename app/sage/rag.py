@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Dict, List, Tuple
 
 import chromadb
-from chromadb.utils import embedding_functions
+from sage.llm import LiteLLMEmbeddingFunction
 
 # Optional PDF support
 try:
@@ -237,10 +237,7 @@ def build_chromadb_collection(
     """
     try:
         cc = chromadb.Client()
-        ef = embedding_functions.OpenAIEmbeddingFunction(
-            api_key=api_key,
-            model_name="text-embedding-3-small",
-        )
+        ef = LiteLLMEmbeddingFunction(api_key=api_key)  # model: SAGE_MODEL_EMBEDDING
         # Delete existing collection if it exists
         try:
             cc.delete_collection(collection_name)

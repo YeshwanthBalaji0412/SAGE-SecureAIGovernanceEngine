@@ -12,8 +12,9 @@ from datetime import datetime
 from pathlib import Path
 from typing import Annotated, Dict, List, Optional, Sequence, TypedDict
 
-from openai import OpenAI
-from langchain_openai import ChatOpenAI
+from langchain_core.language_models.chat_models import BaseChatModel
+
+from sage import llm as llm_layer
 from langchain.tools import tool
 from langchain_core.messages import HumanMessage, SystemMessage, AIMessage
 from langgraph.graph import StateGraph
@@ -556,7 +557,7 @@ class AgentState(TypedDict):
     messages: Annotated[Sequence, lambda x, y: x + y]
 
 
-def build_langgraph_agent(llm: ChatOpenAI, tools_list: list, system_prompt: str = ""):
+def build_langgraph_agent(llm: BaseChatModel, tools_list: list, system_prompt: str = ""):
     """Build the LangGraph ReAct agent with given tools."""
     llm_tools = llm.bind_tools(tools_list)
     prompt = system_prompt or _AGENT_WORKFLOW_BASE.format(company_name="your organization")
@@ -598,8 +599,8 @@ class SAGEPipeline:
         self.chunks         = chunks
         self.company_name   = company_name
 
-        self.client = OpenAI(api_key=api_key)
-        self.llm    = ChatOpenAI(model="gpt-4o", temperature=0.3, api_key=api_key)
+        # All model calls go through sage.llm (LiteLLM); models are set by env vars
+        self.llm    = llm_layer.chat_model("agent", api_key)
 
         self.conflict_detector  = PolicyConflictDetector(conflict_rules)
         self.confidence_scorer  = ConfidenceScorer()
@@ -1013,10 +1014,10 @@ class SAGEPipeline:
                     {"recursion_limit": 15},
                 )
                 raw_response = result["messages"][-1].content
+                # Real usage reported by the model on each AI message (was words × 2)
                 tokens = sum(
-                    len(m.content.split()) * 2
+                    (getattr(m, "usage_metadata", None) or {}).get("total_tokens", 0)
                     for m in result["messages"]
-                    if hasattr(m, "content") and isinstance(m.content, str)
                 )
             except Exception as e:
                 raw_response = f"[Agent error: {e}]"
@@ -1031,12 +1032,9 @@ class SAGEPipeline:
             messages.extend(session.get_context())
             messages.append({"role": "user", "content": user_query})
             try:
-                resp   = self.client.chat.completions.create(
-                    model="gpt-4o", temperature=0.3, max_tokens=2000,
-                    messages=messages
-                )
-                raw_response = resp.choices[0].message.content
-                tokens       = resp.usage.total_tokens
+                resp = llm_layer.complete("direct", messages, self.api_key, max_tokens=2000)
+                raw_response = resp.text
+                tokens       = resp.total_tokens
             except Exception as e:
                 raw_response = f"[API error: {e}]"
                 tokens       = 0
