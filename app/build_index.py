@@ -22,14 +22,16 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 from sage import llm  # noqa: E402
 from sage.rag import DEMO_ORGANIZATIONS, chunk_documents, demo_files, load_demo  # noqa: E402
+from sage.retrieval import index_text  # noqa: E402
 
 
 def uncovered(cache: llm.EmbeddingCache, model: str) -> dict:
-    """Demo chunks (same chunking as a real load) that have no cached embedding, per org."""
+    """Demo chunks (same chunking and context as a real load, so SAGE_CHUNKING and
+    SAGE_CONTEXT must match at build and run time) that have no cached embedding, per org."""
     missing = {}
     for org_key in DEMO_ORGANIZATIONS:
         chunks, _, _ = chunk_documents(demo_files(org_key))
-        n = sum(cache.get(model, c["text"]) is None for c in chunks)
+        n = sum(cache.get(model, index_text(c)) is None for c in chunks)
         if n:
             missing[org_key] = n
     return missing

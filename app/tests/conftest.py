@@ -1,5 +1,5 @@
 """Every test starts with no caps, no invite codes, a private ledger, no prebuilt embeddings,
-no query log and no tracing."""
+no query log, no tracing, and a retriever with no reranker model or LLM step (no downloads)."""
 import os
 import sys
 
@@ -16,8 +16,11 @@ from sage import store
 @pytest.fixture(autouse=True)
 def isolated_settings(monkeypatch, tmp_path):
     for k in ("SAGE_MAX_DAILY_USD", "SAGE_MAX_MONTHLY_USD", "SAGE_INVITE_CODES", "SAGE_RATE_LIMIT",
-              "SAGE_DATABASE_URL", "LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY", "LANGFUSE_BASE_URL"):
+              "SAGE_DATABASE_URL", "LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY", "LANGFUSE_BASE_URL",
+              "SAGE_CHUNKING", "SAGE_CONTEXT", "SAGE_RETRIEVAL_RERANK", "SAGE_RETRIEVAL_EXPAND",
+              "SAGE_RETRIEVAL_LEXICAL", "SAGE_RETRIEVAL_FUSION", "SAGE_RETRIEVAL_CANDIDATES"):
         monkeypatch.delenv(k, raising=False)
+    monkeypatch.setenv("SAGE_RETRIEVAL", "hybrid")
     monkeypatch.setenv("SAGE_SPEND_LEDGER", str(tmp_path / "spend_ledger.json"))
     monkeypatch.setenv("SAGE_EMBED_CACHE", str(tmp_path / "no_such_cache.npz"))
     monkeypatch.setattr(access, "UI_LIMITER", access.RateLimiter())

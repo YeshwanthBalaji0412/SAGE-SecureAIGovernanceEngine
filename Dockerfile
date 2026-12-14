@@ -31,10 +31,21 @@ ENV PATH=/opt/venv/bin:$PATH \
     ANONYMIZED_TELEMETRY=False \
     SAGE_MODE=ui \
     SAGE_MAX_DAILY_USD=2 \
-    SAGE_MAX_MONTHLY_USD=15
+    SAGE_MAX_MONTHLY_USD=15 \
+    SAGE_MODEL_DIR=/home/user/models
 WORKDIR /home/user/app
-COPY --chown=user:user app/ .
 USER user
+# The production reranker (sage/retrieval.py PRESETS["production"]), downloaded now at its
+# pinned revision so a cold start fetches nothing. Only these two files are copied first,
+# so this layer is rebuilt only when the retrieval settings change.
+RUN mkdir -p /home/user/prefetch/sage /home/user/models
+COPY --chown=user:user app/sage/retrieval.py app/sage/rerank.py /home/user/prefetch/sage/
+RUN cd /home/user/prefetch && touch sage/__init__.py \
+    && python -c "from sage import retrieval, rerank; m = retrieval.PRESETS['production'].rerank; print('reranker:', m); m == 'none' or rerank.download_all([m])" \
+    && rm -rf /home/user/prefetch
+# From here on, never reach the Hugging Face Hub at run time
+ENV HF_HUB_OFFLINE=1
+COPY --chown=user:user app/ .
 # Embed the built-in demo corpora now, so a cold start makes no embedding call.
 # Without the build secret this is skipped and demos are embedded at first load.
 RUN --mount=type=secret,id=OPENAI_API_KEY,uid=1000,mode=0400 \

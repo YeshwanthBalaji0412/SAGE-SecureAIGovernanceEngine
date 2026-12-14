@@ -8,6 +8,8 @@ behaviour is unchanged until a model is changed deliberately.
     SAGE_MODEL_AGENT      LangGraph ReAct agent            (default openai/gpt-4o)
     SAGE_MODEL_DIRECT     direct, non-agent answer path    (default openai/gpt-4o)
     SAGE_MODEL_EMBEDDING  ChromaDB embeddings              (default openai/text-embedding-3-small)
+    SAGE_MODEL_REWRITE    query rewriting (retrieval)      (default openai/gpt-4o-mini)
+    SAGE_MODEL_CONTEXT    contextual chunk summaries       (default openai/gpt-4o-mini)
     SAGE_TEMPERATURE      sampling temperature for chat    (default 0.3)
     SAGE_EMBED_CACHE      prebuilt embeddings file         (default app/index_cache/embeddings.npz)
 
@@ -51,11 +53,22 @@ DEFAULT_MODELS: Dict[str, str] = {
     "agent":     "openai/gpt-4o",
     "direct":    "openai/gpt-4o",
     "embedding": "openai/text-embedding-3-small",
+    "rewrite":   "openai/gpt-4o-mini",
+    "context":   "openai/gpt-4o-mini",
 }
+
+# Embedding requests: OpenAI accepts at most 2,048 inputs and 300k tokens per
+# request, and 8,192 tokens per input. Texts are sent in batches under both
+# limits, and a text longer than EMBED_MAX_CHARS is embedded from its start
+# (the full text is still stored and shown). One oversized uploaded section
+# used to fail the whole collection build and silently drop to keyword search.
+EMBED_BATCH = 256
+EMBED_BATCH_CHARS = 400_000      # ~100k tokens at ~4 chars/token
+EMBED_MAX_CHARS = 24_000         # ~6k tokens: under the 8,192-token input limit
 
 
 def model_for(role: str) -> str:
-    """Configured LiteLLM model name for a role ("agent", "direct", "embedding")."""
+    """Configured LiteLLM model name for a role (see DEFAULT_MODELS)."""
     return os.environ.get(f"SAGE_MODEL_{role.upper()}", DEFAULT_MODELS[role])
 
 
@@ -99,13 +112,14 @@ class Completion:
 
 
 def complete(role: str, messages: List[Dict[str, Any]], api_key: Optional[str] = None,
-             max_tokens: int = 2000) -> Completion:
+             max_tokens: int = 2000, temperature_: Optional[float] = None) -> Completion:
     """One chat completion with real token usage and LiteLLM's cost estimate."""
     model = model_for(role)
     reason = budget.check(api_key)
     if reason:
         raise budget.BudgetExceeded(reason)
-    resp = litellm.completion(model=model, messages=messages, temperature=temperature(),
+    resp = litellm.completion(model=model, messages=messages,
+                              temperature=temperature() if temperature_ is None else temperature_,
                               max_tokens=max_tokens, api_key=_key_for(model, api_key))
     usage = getattr(resp, "usage", None)
     try:
@@ -122,6 +136,21 @@ def complete(role: str, messages: List[Dict[str, Any]], api_key: Optional[str] =
     )
 
 
+def _batches(indices: List[int], texts: List[str]) -> Iterator[List[int]]:
+    """Split indices into requests under EMBED_BATCH inputs and EMBED_BATCH_CHARS characters."""
+    batch: List[int] = []
+    size = 0
+    for i in indices:
+        n = min(len(texts[i]), EMBED_MAX_CHARS)
+        if batch and (len(batch) >= EMBED_BATCH or size + n > EMBED_BATCH_CHARS):
+            yield batch
+            batch, size = [], 0
+        batch.append(i)
+        size += n
+    if batch:
+        yield batch
+
+
 @register_embedding_function
 class LiteLLMEmbeddingFunction(EmbeddingFunction[Documents]):
     """ChromaDB embedding function backed by litellm.embedding."""
@@ -136,15 +165,15 @@ class LiteLLMEmbeddingFunction(EmbeddingFunction[Documents]):
         cache = embedding_cache()
         out: List[Optional[List[float]]] = [cache.get(self.model, t) for t in texts]
         missing = [i for i, v in enumerate(out) if v is None]
-        if missing:
+        for batch in _batches(missing, texts):
             reason = budget.check(self._user_key)
             if reason:
                 raise budget.BudgetExceeded(reason)
-            resp = litellm.embedding(model=self.model, input=[texts[i] for i in missing],
+            resp = litellm.embedding(model=self.model, input=[texts[i][:EMBED_MAX_CHARS] for i in batch],
                                      api_key=self._api_key)
             usage = getattr(resp, "usage", None)
             budget.record(self._user_key, cost_usd(self.model, getattr(usage, "prompt_tokens", 0) or 0))
-            for i, item in zip(missing, sorted(resp.data, key=lambda d: d["index"])):
+            for i, item in zip(batch, sorted(resp.data, key=lambda d: d["index"])):
                 out[i] = item["embedding"]
                 cache.remember(self.model, texts[i], item["embedding"])
         return out
@@ -179,31 +208,40 @@ class EmbeddingCache:
     save them; otherwise nothing is added at run time, so memory stays bounded.
     """
 
-    def __init__(self, path: Optional[Path] = None):
+    def __init__(self, path: Optional[Path] = None, dtype: str = "float64"):
         self.path = Path(path) if path else None
-        self._vectors: Dict[str, List[float]] = {}
+        self.dtype = dtype
+        self._index: Dict[str, int] = {}     # key -> row of _matrix (loaded from the file)
+        self._matrix = None
+        self._new: Dict[str, List[float]] = {}  # recorded since load
         self._recording = False
         self._lock = threading.Lock()
         if self.path and self.path.exists():
             import numpy as np
             with np.load(self.path, allow_pickle=False) as data:
-                self._vectors = {k: v.tolist() for k, v in zip(data["keys"].tolist(), data["vectors"])}
-            log.info("loaded %d prebuilt embeddings from %s", len(self._vectors), self.path)
+                self._matrix = data["vectors"]
+                self._index = {k: i for i, k in enumerate(data["keys"].tolist())}
+            log.info("loaded %d prebuilt embeddings from %s", len(self._index), self.path)
 
     @staticmethod
     def key(model: str, text: str) -> str:
         return hashlib.sha256(f"{model}\0{text}".encode("utf-8")).hexdigest()
 
     def __len__(self) -> int:
-        return len(self._vectors)
+        return len(self._index.keys() | self._new.keys())
 
     def get(self, model: str, text: str) -> Optional[List[float]]:
-        return self._vectors.get(self.key(model, text))
+        k = self.key(model, text)
+        v = self._new.get(k)
+        if v is not None:
+            return v
+        row = self._index.get(k)
+        return None if row is None else self._matrix[row].tolist()
 
     def remember(self, model: str, text: str, vector: List[float]) -> None:
         if self._recording:
             with self._lock:
-                self._vectors[self.key(model, text)] = list(vector)
+                self._new[self.key(model, text)] = list(vector)
 
     @contextmanager
     def recording(self) -> Iterator["EmbeddingCache"]:
@@ -217,9 +255,9 @@ class EmbeddingCache:
         import numpy as np
         path = Path(path or self.path or DEFAULT_EMBED_CACHE)
         path.parent.mkdir(parents=True, exist_ok=True)
-        keys = sorted(self._vectors)
-        np.savez_compressed(path, keys=np.array(keys),
-                            vectors=np.array([self._vectors[k] for k in keys], dtype=np.float64))
+        keys = sorted(self._index.keys() | self._new.keys())
+        rows = [self._new[k] if k in self._new else self._matrix[self._index[k]] for k in keys]
+        np.savez_compressed(path, keys=np.array(keys), vectors=np.array(rows, dtype=self.dtype))
         return path
 
 

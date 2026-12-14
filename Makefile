@@ -6,7 +6,7 @@
 
 PY ?= .venv/bin/python
 
-.PHONY: setup lock index test redteam audit eval-retrieval-offline eval-retrieval eval-answers eval-offline eval \
+.PHONY: setup lock index test redteam audit eval-retrieval-offline eval-retrieval ablation eval-answers eval-offline eval \
 	obs-init obs-up obs-down obs-status ui api report
 
 # ── Local observability (B2): Langfuse + the SAGE query log, all on this machine ──
@@ -61,11 +61,19 @@ redteam:
 audit:
 	$(PY) evals/run_eval.py audit
 
+# Retrieval (B3). Offline = BM25 only: no key, no model download (what CI runs).
 eval-retrieval-offline:
-	$(PY) evals/run_eval.py retrieval --mode keyword
+	$(PY) evals/run_eval.py retrieval --offline --preset bm25
 
+# The production retriever on the TechNova cases (needs OPENAI_API_KEY for embeddings, cents)
 eval-retrieval:
-	$(PY) evals/run_eval.py retrieval --mode hybrid
+	$(PY) evals/run_eval.py retrieval
+
+# The B3 ablation tables in docs/results.md. ObliQA is downloaded (pinned, checksummed)
+# on first use; the rerankers run locally. OFFLINE=1 skips everything that needs a key.
+ablation:
+	$(PY) evals/run_eval.py ablation --dataset technova $(if $(OFFLINE),--offline)
+	$(PY) evals/run_eval.py ablation --dataset obliqa $(if $(OFFLINE),--offline)
 
 # Answer metrics vary run to run (temperature 0.3): quote the mean of RUNS=3.
 RUNS ?= 1

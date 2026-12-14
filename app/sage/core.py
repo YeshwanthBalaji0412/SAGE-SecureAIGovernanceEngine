@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import contextvars
 import json
+import logging
 import re
 import threading
 import time
@@ -20,11 +21,14 @@ from sage import budget
 from sage import llm as llm_layer
 from sage import observability as obs
 from sage import prompt_versions
+from sage import retrieval
 from sage import store as store_mod
 from langchain.tools import tool
 from langchain_core.messages import HumanMessage, SystemMessage, AIMessage
 from langgraph.graph import StateGraph
 from langgraph.prebuilt import ToolNode, tools_condition
+
+log = logging.getLogger("sage.core")
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -633,6 +637,7 @@ class SAGEPipeline:
         self.audit_logger       = AuditLogger()
         self.feedback_collector = FeedbackCollector()
         self.collection         = collection
+        self._retriever = None
         self._agent     = None
 
     def new_session_logger(self, session_id: str) -> "AuditLogger":
@@ -640,244 +645,37 @@ class SAGEPipeline:
         self.audit_logger = AuditLogger(session_id=session_id)
         return self.audit_logger
 
-    NO_CONTEXT_SIGNAL = "<<NO_RELEVANT_POLICY_CONTENT_FOUND>>"
+    NO_CONTEXT_SIGNAL = retrieval.NO_CONTEXT_SIGNAL
 
-    # ── Query Expansion Synonyms ──────────────────────────────────────────────
-    # Maps common user phrasings to canonical policy vocabulary so ChromaDB
-    # retrieval finds the right sections even when wording differs from the policy.
-    _QUERY_SYNONYMS: Dict[str, List[str]] = {
-        "work abroad":         ["international remote work", "work outside home country"],
-        "work overseas":       ["international remote work", "work outside home country"],
-        "work from another country": ["international remote work", "extended abroad"],
-        "ssn":                 ["sensitive personal data", "social security number"],
-        "personal info":       ["personally identifiable information", "PII", "personal data"],
-        "fired":               ["termination", "employee departure", "offboarding"],
-        "quit":                ["resignation", "termination", "offboarding"],
-        "let go":              ["termination", "employee departure", "offboarding"],
-        "home office":         ["remote work", "work from home", "WFH"],
-        "wfh":                 ["remote work", "work from home", "telecommute"],
-        "laptop":              ["company device", "endpoint", "workstation"],
-        "personal phone":      ["mobile device", "BYOD", "personal device"],
-        "my phone":            ["mobile device", "BYOD", "personal device"],
-        "own device":          ["BYOD", "personal device", "bring your own device"],
-        "hacked":              ["security incident", "data breach", "unauthorized access"],
-        "password":            ["authentication", "credentials", "access control"],
-        "2fa":                 ["MFA", "multi-factor authentication", "two-factor"],
-        "two factor":          ["MFA", "multi-factor authentication"],
-        "vpn":                 ["VPN", "virtual private network", "secure connection"],
-        "gdpr":                ["GDPR", "data protection regulation", "EEA", "EU data"],
-        "europe":              ["EEA", "European Economic Area", "GDPR", "international"],
-        "data breach":         ["security incident", "unauthorized disclosure", "breach notification"],
-        "probation":           ["probationary period", "new hire", "first 90 days"],
-        "contractor":          ["third-party contractor", "external staff", "vendor"],
-        "intern":              ["temporary worker", "non-permanent", "probationary"],
-        "health insurance":    ["benefits", "international coverage", "employee benefits"],
-        "encrypt":             ["AES-256", "encryption", "encrypted storage"],
-        "cloud":               ["cloud storage", "SaaS", "cloud service"],
-        "usb":                 ["removable media", "external drive", "portable storage"],
-        # ── Data handling / disclosure ────────────────────────────────────────
-        "sell data":           ["confidentiality", "disclose data", "unauthorized disclosure",
-                                "client data", "proprietary information", "data protection"],
-        "selling data":        ["confidentiality", "disclose data", "unauthorized disclosure",
-                                "client data", "proprietary information", "data protection"],
-        "sell company data":   ["confidentiality", "disclose data", "unauthorized disclosure",
-                                "client data", "proprietary information"],
-        "selling company data": ["confidentiality", "disclose data", "unauthorized disclosure",
-                                 "client data", "proprietary information"],
-        "monetize data":       ["confidentiality", "data protection", "unauthorized disclosure",
-                                "client data"],
-        "share data":          ["confidentiality", "data disclosure", "third party", "client data",
-                                "unauthorized disclosure"],
-        "transfer data":       ["confidentiality", "data disclosure", "unauthorized access",
-                                "client data", "data protection"],
-        "leak data":           ["data breach", "unauthorized disclosure", "confidentiality",
-                                "security incident"],
-        # ── Contact / location lookups ────────────────────────────────────────
-        "phone number":        ["contact information", "contact details", "office phone", "telephone"],
-        "office located":      ["contact information", "office address", "headquarters", "location"],
-        "where is the":        ["contact information", "address", "location", "office"],
-        "email address":       ["contact information", "contact details", "email"],
-        "how to contact":      ["contact information", "reporting", "reach out"],
-        # ── Anonymous / confidential reporting ───────────────────────────────
-        "anonymous":           ["anonymous reporting", "ethics hotline", "confidential report", "hotline"],
-        "hotline":             ["anonymous reporting", "ethics hotline", "confidential reporting"],
-        "confidential":        ["anonymous reporting", "confidential report", "protected activity"],
-        # ── Protected characteristics (for nondiscrimination policies) ────────
-        "shared ancestry":     ["protected characteristics", "ancestry", "national origin", "ethnicity"],
-        "pregnancy":           ["protected characteristics", "sex", "pregnancy-related conditions",
-                                "sex stereotypes", "sex characteristics"],
-        "religion":            ["protected characteristics", "religious creed", "faith", "belief"],
-        "disability":          ["protected characteristics", "disability status", "accommodation"],
-        "veteran":             ["protected characteristics", "military status", "veteran status"],
-        "gender identity":     ["protected characteristics", "gender expression", "sex", "gender"],
-        "sexual orientation":  ["protected characteristics", "gender", "sex"],
-        # ── Reporting / investigation ─────────────────────────────────────────
-        "retaliation":         ["adverse action", "retaliation", "protected activity", "good faith report"],
-        "cooperate":           ["investigation", "cooperation", "disciplinary action", "separation"],
-        "investigation":       ["complaint procedure", "reporting", "ouec", "investigation process"],
-        "file a complaint":    ["reporting", "ouec", "complaint procedure", "discrimination report"],
-        "report discrimination": ["ouec", "contact information", "reporting procedure", "complaint"],
-    }
+    @property
+    def retriever(self) -> "retrieval.Retriever":
+        if self._retriever is None:
+            self._retriever = retrieval.Retriever(self.chunks, self.collection, api_key=self.api_key)
+        return self._retriever
 
-    def _expand_query(self, query: str) -> str:
-        """
-        Append compliance synonyms for phrases in the query so ChromaDB retrieves
-        policy sections even when user wording diverges from policy vocabulary.
-        """
-        ql = query.lower()
-        additions: List[str] = []
-        for phrase, synonyms in self._QUERY_SYNONYMS.items():
-            if phrase in ql:
-                additions.extend(synonyms)
-        if additions:
-            return query + " " + " ".join(dict.fromkeys(additions))  # dedupe, order-preserve
-        return query
-
-    def _keyword_search(self, query: str, k: int = 7) -> str:
-        expanded = self._expand_query(query)
-        ql = query.lower()
-        query_words = [w for w in expanded.lower().split() if len(w) > 2]
-        is_contact_query = any(sig in ql for sig in self._CONTACT_SIGNALS)
-        char_limit = 1000 if is_contact_query else 300
-        if is_contact_query:
-            k = max(k, 10)
-        scored = sorted(
-            [(sum(1 for w in query_words if w in c["text"].lower()), c)
-             for c in self.chunks],
-            key=lambda x: x[0], reverse=True
-        )
-        results = [
-            f"[{i+1}] {c['policy_id']} §{c['section']}\n{c['text'][:char_limit]}..."
-            for i, (score, c) in enumerate(scored[:k]) if score > 0
-        ]
-        return "\n\n".join(results) if results else self.NO_CONTEXT_SIGNAL
-
-    # Phrases that signal a factual contact/location lookup.
-    # Covers both user phrasings ("phone number") and agent sub-queries
-    # ("OUEC contact information", "where is the office", etc.)
-    # NOTE: avoid single-word signals like "phone" — they conflict with
-    # _QUERY_SYNONYMS entries (e.g. "phone" → BYOD expansion).
-    _CONTACT_SIGNALS = {
-        "phone number", "phone num",
-        "office located", "office location",
-        "where is the", "where is ",
-        "email address",
-        "how to contact", "contact number",
-        "contact information", "contact details",
-        "address of", "mailing address", "office address",
-        "hotline number",
-        "fax number", "zip code", "postal code",
-        "reach the", "reach out", "get in touch",
-    }
-
-    def _rag_search(self, query: str, k: int = 7) -> str:
-        """Hybrid retrieval (see _rag_search_impl); records the returned section IDs for the query log."""
-        context = self._rag_search_impl(query, k)
+    def _rag_search(self, query: str, k: int = 7, rerank: bool = True) -> str:
+        """Retrieval (see sage/retrieval.py); records the returned section IDs for the query log."""
+        context = self._rag_search_impl(query, k, rerank)
         retrieved = _RETRIEVED.get()
         if retrieved is not None:
             retrieved.extend(i for i in context_ids(context) if i not in retrieved)
         return context
 
-    def _rag_search_impl(self, query: str, k: int = 7) -> str:
+    def _rag_search_impl(self, query: str, k: int = 7, rerank: bool = True) -> str:
         """
-        Hybrid retrieval with query expansion + combined re-ranking.
-
-        Pipeline:
-          1. Expand query with compliance synonyms for better semantic recall.
-          2. Fetch 2k candidates from ChromaDB (semantic).
-          3. Score every corpus chunk by keyword overlap (keyword signal).
-          4. Re-rank: combined_score = semantic_score(0–1) * 0.6 + kw_norm * 0.4
-          5. Deduplicate by (policy_id, section), return top-k.
-
-        This ensures factual queries (phone numbers, exact clause values) are
-        never lost to pure cosine distance, while semantic relevance still leads.
+        The context string for a query: the top-k chunks from the configured
+        retriever (SAGE_RETRIEVAL; hybrid BM25 + vector with RRF and a
+        cross-encoder reranker by default). If a stage fails (vector store,
+        reranker model), it falls back to BM25 alone rather than answering
+        without documents.
         """
-        if self.collection is None:
-            return self._keyword_search(query, k)
         try:
-            expanded = self._expand_query(query)
-
-            # Boost k for contact/factual lookups so short contact chunks
-            # are not crowded out by larger high-scoring sections
-            ql = query.lower()
-            is_contact_query = any(sig in ql for sig in self._CONTACT_SIGNALS)
-            if is_contact_query:
-                k = max(k, 10)
-
-            # ── Step 1: Semantic retrieval ────────────────────────────────────
-            fetch_n = min(k * 3 if is_contact_query else k * 2, 20)
-            res = self.collection.query(query_texts=[expanded], n_results=fetch_n)
-            docs      = res["documents"][0]
-            metas     = res["metadatas"][0]
-            distances = res.get("distances", [[]])[0] or [0.0] * len(docs)
-
-            # Convert L2/cosine distance → similarity score (0–1; lower dist = higher sim)
-            # Clamp to [0, 2] before inversion to prevent negatives
-            semantic_pool = {
-                (meta.get("policy_id", ""), meta.get("section", "")): {
-                    "doc": doc, "meta": meta,
-                    "sem_score": max(0.0, 1.0 - min(dist, 2.0) / 2.0)
-                }
-                for doc, meta, dist in zip(docs, metas, distances)
-                if dist < 1.9   # slightly relaxed from 1.8 — expansion query may shift distances
-            }
-
-            # ── Step 2: Keyword scoring across all chunks ─────────────────────
-            query_words = [w for w in expanded.lower().split() if len(w) > 2]
-            kw_raw = [
-                (sum(1 for w in query_words if w in c["text"].lower()), c)
-                for c in self.chunks
-            ]
-            max_kw = max((s for s, _ in kw_raw), default=1) or 1
-            # Normalise keyword scores to [0, 1]
-            kw_norm_map: Dict[tuple, float] = {
-                (c["policy_id"], c["section"]): score / max_kw
-                for score, c in kw_raw if score > 0
-            }
-
-            # ── Step 3: Build unified candidate set ───────────────────────────
-            # Start with all semantic hits; fill in kw_norm; add kw-only entries
-            candidates: Dict[tuple, Dict] = {}
-            for key, item in semantic_pool.items():
-                kw = kw_norm_map.get(key, 0.0)
-                candidates[key] = {**item, "kw_score": kw,
-                                   "combined": item["sem_score"] * 0.6 + kw * 0.4}
-
-            # Add keyword-only chunks not already in semantic pool
-            for score, c in kw_raw:
-                if score == 0:
-                    continue
-                key = (c["policy_id"], c["section"])
-                if key not in candidates:
-                    kw = score / max_kw
-                    candidates[key] = {
-                        "doc": c["text"], "meta": {"policy_id": c["policy_id"], "section": c["section"]},
-                        "sem_score": 0.0, "kw_score": kw, "combined": kw * 0.4
-                    }
-
-            # Last-resort fallback: no candidates at all
-            if not candidates and self.chunks:
-                for _, c in sorted(kw_raw, key=lambda x: x[0], reverse=True)[:3]:
-                    key = (c["policy_id"], c["section"])
-                    candidates[key] = {
-                        "doc": c["text"], "meta": {"policy_id": c["policy_id"], "section": c["section"]},
-                        "sem_score": 0.0, "kw_score": 0.0, "combined": 0.0
-                    }
-
-            if not candidates:
-                return self.NO_CONTEXT_SIGNAL
-
-            # ── Step 4: Re-rank by combined score, return top-k ───────────────
-            ranked = sorted(candidates.values(), key=lambda x: x["combined"], reverse=True)[:k]
-            # Contact/factual queries need more chars — phone numbers and addresses
-            # are often past position 450 in the contact section chunk
-            char_limit = 1000 if is_contact_query else 450
-            return "\n\n".join(
-                f"[{i+1}] {item['meta']['policy_id']} §{item['meta']['section']}\n{item['doc'][:char_limit]}"
-                for i, item in enumerate(ranked)
-            )
-        except Exception:
-            return self._keyword_search(query, k)
+            result = self.retriever.search(query, k, rerank=rerank)
+        except Exception as e:
+            log.warning("retrieval failed (%s: %s); falling back to BM25 only", type(e).__name__, e)
+            fallback = retrieval.Retriever(self.chunks, None, retrieval.PRESETS["bm25"])
+            result = fallback.search(query, k)
+        return retrieval.format_context(self.chunks, result)
 
     def _build_tools(self) -> list:
         pipeline = self  # capture for closures
@@ -1080,9 +878,11 @@ class SAGEPipeline:
                 "audit_id":              None,
             }
 
-        # L2: Grounding gate — check if documents contain anything relevant
+        # L2: Grounding gate — check if documents contain anything relevant. On the agent
+        # path this context is only a gate (the agent runs its own searches), so it skips
+        # the reranker: same yes/no answer, ~1.7 s less (docs/results.md, B3).
         with trace.span("retrieval", as_type="retriever", input=user_query) as span:
-            context = self._rag_search(user_query)
+            context = self._rag_search(user_query, rerank=not use_agent)
             if span is not None:
                 span.update(output=context_ids(context))
         if context == self.NO_CONTEXT_SIGNAL:

@@ -6,10 +6,12 @@ Subcommands
              62-vector suite. Offline, free, deterministic.
   audit      Checks every expected (policy, section) label in answer_cases.jsonl
              against the TechNova demo corpus the app actually ships. Offline.
-  retrieval  recall@5, hit@5 and MRR of SAGEPipeline._rag_search on the answer cases.
-             --mode keyword  : the keyword-overlap fallback path (offline)
-             --mode hybrid   : the production 0.6 semantic + 0.4 keyword path
-                               (needs OPENAI_API_KEY for embeddings)
+  retrieval  recall@5/@10, hit@5, MRR@10, MAP@10 (and, on TechNova, evidence
+             recall@5) of one retrieval setting, through sage.retrieval.Retriever.
+             --dataset technova | obliqa, --preset, --chunking, --context.
+             --offline: no key, lexical side only. See evals/retrieval_bench.py.
+  ablation   The B3 ablation: each retrieval step added in turn, with paired
+             bootstrap 95% intervals, as a markdown table.
   answers    Full pipeline (LangGraph agent, as the app runs it) on every case.
              Risk-level accuracy, expected-section recall, real token usage,
              latency p50/p95 and cost. Needs OPENAI_API_KEY; costs money.
@@ -341,52 +343,158 @@ def cmd_audit(args) -> None:
     print(f"→ {path.relative_to(ROOT)}")
 
 
+def _bench(args):
+    import retrieval_bench as rb
+    offline = args.offline or getattr(args, "mode", None) == "keyword"
+    key = None if offline else require_key()
+    return rb, rb.Bench(key, offline=offline)
+
+
+def _cases(rb, dataset: str, args):
+    if dataset == "obliqa":
+        return rb.obliqa_cases(args.sample, seed=args.seed)
+    return rb.technova_cases(Path(args.cases))
+
+
 def cmd_retrieval(args) -> None:
-    hybrid = args.mode == "hybrid"
-    key = require_key() if hybrid else None
-    pipeline, chunks, _ = build_pipeline(key, with_embeddings=hybrid)
-    sections, by_text = corpus_truth()
-    cases = load_jsonl(Path(args.cases))
-    rows = []
-    for c in cases:
-        rel = relevant_chunks(c, sections)
-        if not rel:
-            continue
-        t0 = time.perf_counter()
-        out = pipeline._rag_search(c["query"])  # production default k=7
-        ms = (time.perf_counter() - t0) * 1000
-        ranked = ranked_chunks(out, by_text)
-        true_ranked = [r["true"] for r in ranked]
-        top5 = set(true_ranked[:5])
-        first = next((i + 1 for i, k in enumerate(true_ranked) if k in rel), None)
-        rows.append({"id": c["id"], "category": c["category"],
-                     "relevant": sorted(map(list, rel)),
-                     "ranked_true": [list(k) if k else None for k in true_ranked],
-                     "ranked_label": [list(r["label"]) for r in ranked],
-                     "returned": len(ranked),
-                     "mislabeled_returned": sum(1 for r in ranked if r["true"] and r["label"] != r["true"]),
-                     "recall_at_5": len(rel & top5) / len(rel), "hit_at_5": bool(rel & top5),
-                     "rr": 1 / first if first else 0.0, "latency_ms": round(ms, 1)})
-    n = len(rows)
-    with_mislabel = sum(1 for r in rows if r["mislabeled_returned"])
-    summary = {
-        "mode": args.mode, "cases_scored": n, "corpus_chunks": len(chunks), "k_requested": 7,
-        "avg_chunks_returned": round(sum(r["returned"] for r in rows) / n, 2),
-        "recall_at_5": round(sum(r["recall_at_5"] for r in rows) / n, 3),
-        "hit_at_5": round(sum(r["hit_at_5"] for r in rows) / n, 3),
-        "mrr": round(sum(r["rr"] for r in rows) / n, 3),
-        "cases_where_llm_sees_a_wrong_policy_label_pct": pct(with_mislabel, n),
-        "p50_latency_ms": round(percentile([r["latency_ms"] for r in rows], 50), 1),
-        "p95_latency_ms": round(percentile([r["latency_ms"] for r in rows], 95), 1),
-        "note": "Chunks are scored by true source, not by the app's policy_id label.",
-    }
-    path = save(f"retrieval-{args.mode}", summary, rows)
-    print(f"Retrieval ({args.mode}) on {n} cases, corpus = {len(chunks)} chunks, "
-          f"avg {summary['avg_chunks_returned']} returned")
-    print(f"  recall@5 {summary['recall_at_5']:.3f} | hit@5 {summary['hit_at_5']:.3f} | MRR {summary['mrr']:.3f}")
-    print(f"  cases where a returned chunk carries the wrong policy ID: "
-          f"{summary['cases_where_llm_sees_a_wrong_policy_label_pct']}%")
+    """One retrieval setting on one dataset (see evals/retrieval_bench.py)."""
+    from sage import rag
+    rb, bench = _bench(args)
+    chunking = args.chunking or rag.chunking_mode()
+    context = args.context or rag.context_mode()
+    cases = _cases(rb, args.dataset, args)
+    out = bench.run(args.dataset, cases, args.preset, chunking, context, k=args.k)
+    s = out["summary"]
+    s["offline"] = bench.offline
+    path = save(f"retrieval-{args.dataset}-{args.preset}{'-offline' if bench.offline else ''}", s, out["rows"])
+    print(f"Retrieval on {args.dataset} ({s['cases']} cases, {s['corpus_chunks']} chunks): {s['label']}, "
+          f"chunking={chunking}, context={context}")
+    line = (f"  recall@5 {s['recall_at_5']:.3f} | recall@10 {s['recall_at_10']:.3f} | hit@5 {s['hit_at_5']:.3f}"
+            f" | MRR@10 {s['mrr_at_10']:.3f} | MAP@10 {s['map_at_10']:.3f} | p50 {s['p50_latency_ms']:.0f} ms")
+    if "evidence_recall_at_5" in s:
+        line += f" | evidence recall@5 {s['evidence_recall_at_5']:.3f}"
+    print(line)
     print(f"→ {path.relative_to(ROOT)}")
+
+
+# Ablation rows: (label, preset, chunking, context, overrides, row compared against).
+# A step is kept only if it helps; later rows build on the best setting so far, and
+# each row's interval is against the row it changes (see docs/results.md, B3).
+ABLATION = {
+    "technova": [
+        ("v1 (0.6 cosine + 0.4 word overlap, synonyms)", "v1", "section", "none", {}, 0),
+        ("vector only", "vector", "section", "none", {}, 0),
+        ("BM25 only", "bm25", "section", "none", {}, 0),
+        ("vector + BM25, RRF", "hybrid", "section", "none", {}, 0),
+        ("RRF + subsection chunks", "hybrid", "subsection", "none", {}, 3),
+        ("RRF + adaptive chunks (split sections > 450 chars)", "hybrid", "adaptive", "none", {}, 3),
+        ("RRF + adaptive + title context", "hybrid", "adaptive", "title", {}, 5),
+        ("RRF + adaptive + rerank MiniLM", "hybrid", "adaptive", "none", {"rerank": "minilm"}, 5),
+        ("RRF + adaptive + rerank bge-m3", "hybrid-rerank", "adaptive", "none", {}, 5),
+        ("RRF + adaptive + rerank bge-m3 + LLM query rewrite", "hybrid-rewrite-rerank", "adaptive", "none", {}, 8),
+        ("RRF + adaptive + rerank bge-m3 + v1 synonyms", "hybrid-rerank", "adaptive", "none", {"expand": "synonyms"}, 8),
+    ],
+    "obliqa": [
+        ("v1 (0.6 cosine + 0.4 word overlap, synonyms)", "v1", "section", "none", {}, 0),
+        ("vector only", "vector", "section", "none", {}, 0),
+        ("BM25 only", "bm25", "section", "none", {}, 0),
+        ("vector + BM25, RRF", "hybrid", "section", "none", {}, 0),
+        ("RRF + title context (document > headings)", "hybrid", "section", "title", {}, 3),
+        ("RRF + rerank MiniLM", "hybrid", "section", "none", {"rerank": "minilm"}, 3),
+        ("RRF + rerank bge-m3", "hybrid-rerank", "section", "none", {}, 3),
+        ("RRF + rerank bge-m3 + LLM query rewrite", "hybrid-rewrite-rerank", "section", "none", {}, 6),
+    ],
+}
+
+
+# Without an API key: the lexical side only (no embeddings, no query rewriting).
+ABLATION_OFFLINE = {
+    "technova": [
+        ("v1 keyword path (word overlap, synonyms)", "v1", "section", "none", {}, 0),
+        ("BM25", "bm25", "section", "none", {}, 0),
+        ("BM25 + subsection chunks", "bm25", "subsection", "none", {}, 1),
+        ("BM25 + adaptive chunks", "bm25", "adaptive", "none", {}, 1),
+        ("BM25 + adaptive + rerank MiniLM", "bm25", "adaptive", "none", {"rerank": "minilm"}, 3),
+        ("BM25 + adaptive + rerank bge-m3", "bm25", "adaptive", "none", {"rerank": "bge-m3"}, 3),
+    ],
+    "obliqa": [
+        ("v1 keyword path (word overlap, synonyms)", "v1", "section", "none", {}, 0),
+        ("BM25", "bm25", "section", "none", {}, 0),
+        ("BM25 + rerank MiniLM", "bm25", "section", "none", {"rerank": "minilm"}, 1),
+        ("BM25 + rerank bge-m3", "bm25", "section", "none", {"rerank": "bge-m3"}, 1),
+    ],
+}
+
+
+def cmd_ablation(args) -> None:
+    """Every ablation row on one dataset; one result file with all rows, plus a markdown table."""
+    rb, bench = _bench(args)
+    cases = _cases(rb, args.dataset, args)
+    rows_spec = (ABLATION_OFFLINE if bench.offline else ABLATION)[args.dataset]
+    if args.only:
+        keep = set(args.only.split(","))
+        rows_spec = [r for i, r in enumerate(rows_spec) if str(i) in keep]
+    results, metric = [], ("evidence_recall_at_5" if args.dataset == "technova" else "recall_at_10")
+    for label, preset, chunking, context, over, _vs in rows_spec:
+        t0 = time.time()
+        out = bench.run(args.dataset, cases, preset, chunking, context, k=args.k, label=label, **over)
+        out["summary"]["wall_s"] = round(time.time() - t0, 1)
+        results.append(out)
+        s = out["summary"]
+        print(f"  {label:45s} R@5 {s['recall_at_5']:.3f} R@10 {s['recall_at_10']:.3f} "
+              f"MRR {s['mrr_at_10']:.3f} {metric} {s[metric]:.3f} p50 {s['p50_latency_ms']:.0f}ms", flush=True)
+    # paired bootstrap 95% CI of each row vs the row it changes, and vs v1, on the headline
+    # metric and on MRR (the reranker's job is ordering)
+    per_case = "evidence_recall_at_5" if args.dataset == "technova" else "recall_at_10"
+    vs_index = {spec[0]: spec[5] for spec in rows_spec}
+    by_label = {o["summary"]["label"]: o for o in results}
+    order = [spec[0] for spec in (ABLATION_OFFLINE if bench.offline else ABLATION)[args.dataset]]
+    for out in results:
+        ref_label = order[vs_index[out["summary"]["label"]]]
+        ref = by_label.get(ref_label, out)
+        for m, key in ((per_case, "ci95_vs_previous"), ("rr_at_10", "mrr_ci95_vs_previous")):
+            out["summary"][key] = rb.bootstrap_diff([r[m] for r in ref["rows"]], [r[m] for r in out["rows"]])
+        out["summary"]["compared_with"] = ref_label if ref is not out else None
+        v1 = by_label.get(order[0])
+        if v1:
+            out["summary"]["ci95_vs_v1"] = rb.bootstrap_diff([r[per_case] for r in v1["rows"]],
+                                                             [r[per_case] for r in out["rows"]])
+    table = ablation_table(args.dataset, [o["summary"] for o in results])
+    print("\n" + table)
+    summary = {"dataset": args.dataset, "cases": len(cases), "sample_seed": args.seed if args.dataset == "obliqa" else None,
+               "rows": [o["summary"] for o in results], "table_md": table}
+    summary["offline"] = bench.offline
+    path = save(f"ablation-{args.dataset}{'-offline' if bench.offline else ''}", summary,
+                [{"label": o["summary"]["label"], "rows": o["rows"]} for o in results])
+    print(f"→ {path.relative_to(ROOT)}")
+
+
+def ablation_table(dataset: str, rows: list[dict]) -> str:
+    if dataset == "technova":
+        head = ("| Step | recall@5 | hit@5 | MRR (95% CI of change) | evidence recall@5 (95% CI of change) | chars shown (top 5) "
+                "| evidence recall @1,500 chars | p50 ms |\n|---|---|---|---|---|---|---|---|")
+        body = [f"| {r['label']} | {r['recall_at_5']:.3f} | {r['hit_at_5']:.3f} | {r['mrr_at_10']:.3f} "
+                f"({r['mrr_ci95_vs_previous'][0]:+.3f} to {r['mrr_ci95_vs_previous'][1]:+.3f}) | "
+                f"{r['evidence_recall_at_5']:.3f} ({r['ci95_vs_previous'][0]:+.3f} to {r['ci95_vs_previous'][1]:+.3f}) | "
+                f"{r['avg_context_chars_top5']} | {r['evidence_recall_at_1500_chars']:.3f} | "
+                f"{r['p50_latency_ms']:.0f} |" for r in rows]
+    else:
+        head = ("| Step | recall@5 | recall@10 (95% CI of change) | MRR@10 (95% CI of change) | MAP@10 | p50 ms |"
+                "\n|---|---|---|---|---|---|")
+        body = [f"| {r['label']} | {r['recall_at_5']:.3f} | {r['recall_at_10']:.3f} "
+                f"({r['ci95_vs_previous'][0]:+.3f} to {r['ci95_vs_previous'][1]:+.3f}) | {r['mrr_at_10']:.3f} "
+                f"({r['mrr_ci95_vs_previous'][0]:+.3f} to {r['mrr_ci95_vs_previous'][1]:+.3f}) | "
+                f"{r['map_at_10']:.3f} | {r['p50_latency_ms']:.0f} |" for r in rows]
+    note = "\n\nEach interval is a paired bootstrap 95% CI of the change against the row that step modifies (first row: v1)."
+    return "\n".join([head] + body) + note
+
+
+def _retrieval_settings() -> dict:
+    """The retrieval configuration a run used (SAGE_RETRIEVAL*, SAGE_CHUNKING, SAGE_CONTEXT)."""
+    from sage import rag, retrieval
+    return {"retrieval": {"preset": os.environ.get("SAGE_RETRIEVAL", "production"),
+                          "config": retrieval.config_from_env().__dict__,
+                          "chunking": rag.chunking_mode(), "context": rag.context_mode()}}
 
 
 def cmd_answers(args) -> None:
@@ -442,6 +550,7 @@ def cmd_answers(args) -> None:
         **summarize_answers(rows),
         "price_per_1m_tokens_usd": {"input": args.price_in, "output": args.price_out},
         "note": "Embedding calls (text-embedding-3-small) are not included in token/cost totals.",
+        **_retrieval_settings(),
     }
     by_cat = summary["by_category"]
     path = save("answers", summary, rows)
@@ -613,10 +722,23 @@ def main() -> None:
     au = sub.add_parser("audit")
     au.add_argument("--cases", default=str(DEFAULT_CASES), help=cases_help)
     au.set_defaults(fn=cmd_audit)
-    r = sub.add_parser("retrieval")
-    r.add_argument("--mode", choices=["keyword", "hybrid"], default="hybrid")
-    r.add_argument("--cases", default=str(DEFAULT_CASES), help=cases_help)
-    r.set_defaults(fn=cmd_retrieval)
+    for name, fn in (("retrieval", cmd_retrieval), ("ablation", cmd_ablation)):
+        r = sub.add_parser(name)
+        r.add_argument("--dataset", choices=["technova", "obliqa"], default="technova")
+        r.add_argument("--cases", default=str(DEFAULT_CASES), help=cases_help + " (technova)")
+        r.add_argument("--sample", type=int, default=500, help="obliqa: test questions sampled (0 = all 2,786)")
+        r.add_argument("--seed", type=int, default=0, help="obliqa: sample seed")
+        r.add_argument("--k", type=int, default=10, help="results scored per query")
+        r.add_argument("--offline", action="store_true", help="no API key: lexical side only")
+        if name == "retrieval":
+            r.add_argument("--preset", default="production", help="see app/sage/retrieval.py PRESETS")
+            r.add_argument("--chunking", choices=["section", "subsection", "adaptive"], default=None)
+            r.add_argument("--context", choices=["none", "title"], default=None)
+            r.add_argument("--mode", choices=["keyword", "hybrid"], default=None,
+                           help="deprecated: keyword = --offline")
+        else:
+            r.add_argument("--only", default="", help="comma-separated row numbers to run")
+        r.set_defaults(fn=fn)
     rs = sub.add_parser("rescore")
     rs.add_argument("--cases", default=str(DEFAULT_CASES), help=cases_help)
     rs.add_argument("--rule", choices=["abstain", "strict"], default="abstain")

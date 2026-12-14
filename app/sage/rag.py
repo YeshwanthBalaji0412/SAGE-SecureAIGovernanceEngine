@@ -10,11 +10,13 @@ import re
 import threading
 import uuid
 from collections import deque
+from html.parser import HTMLParser
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 import chromadb
 from sage.llm import LiteLLMEmbeddingFunction
+from sage.retrieval import index_text
 
 # Optional PDF support
 try:
@@ -27,8 +29,13 @@ except ImportError:
 # ── Text extraction ───────────────────────────────────────────────────────────
 
 def extract_text_from_pdf(file_bytes: bytes) -> str:
+    """Text of a PDF, pages separated by a blank line (see extract_pdf_pages)."""
+    return "\n\n".join(extract_pdf_pages(file_bytes))
+
+
+def extract_pdf_pages(file_bytes: bytes) -> List[str]:
     """
-    Extract raw text from a PDF file (bytes).
+    Extract raw text from a PDF file (bytes), one string per page with text.
 
     Strategy (most PDFs, including formatted web-style docs):
     1. Try pdfplumber's layout-aware extraction with relaxed tolerances.
@@ -65,13 +72,89 @@ def extract_text_from_pdf(file_bytes: bytes) -> str:
             if page_content:
                 text_parts.append(page_content)
 
-    return "\n\n".join(text_parts)
+    return text_parts
+
+
+class _HTMLText(HTMLParser):
+    """HTML -> text that keeps the structure chunking needs: headings and list
+    items on their own lines, table rows as tab-separated lines; scripts,
+    styles and page furniture (nav, header, footer, aside, forms) dropped."""
+
+    SKIP = {"script", "style", "noscript", "nav", "header", "footer", "aside", "form", "svg", "template"}
+    BLOCK = {"p", "div", "section", "article", "main", "br", "tr", "table", "ul", "ol", "dl", "dt", "dd",
+             "blockquote", "pre", "h1", "h2", "h3", "h4", "h5", "h6", "li", "hr"}
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.lines: List[str] = []
+        self.cur: List[str] = []
+        self.skip = 0
+        self.cells: Optional[List[str]] = None
+
+    def _flush(self):
+        line = re.sub(r"\s+", " ", "".join(self.cur)).strip()
+        if line:
+            self.lines.append(line)
+        self.cur = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag in self.SKIP:
+            self.skip += 1
+        elif self.skip:
+            return
+        elif tag == "tr":
+            self._flush()
+            self.cells = []
+        elif tag in ("td", "th") and self.cells is not None:
+            self._flush_cell()
+        elif tag in self.BLOCK:
+            self._flush()
+            if tag == "li":
+                self.cur.append("- ")
+
+    def _flush_cell(self):
+        if self.cells is not None and self.cur:
+            self.cells.append(re.sub(r"\s+", " ", "".join(self.cur)).strip())
+            self.cur = []
+
+    def handle_endtag(self, tag):
+        if tag in self.SKIP:
+            self.skip = max(0, self.skip - 1)
+        elif self.skip:
+            return
+        elif tag in ("td", "th"):
+            self._flush_cell()
+        elif tag == "tr" and self.cells is not None:
+            self._flush_cell()
+            if any(self.cells):
+                self.lines.append("\t".join(self.cells))
+            self.cells = None
+        elif tag in self.BLOCK:
+            self._flush()
+
+    def handle_data(self, data):
+        if not self.skip:
+            self.cur.append(data)
+
+    def text(self) -> str:
+        self._flush()
+        return "\n".join(self.lines)
+
+
+def extract_text_from_html(file_bytes: bytes) -> str:
+    parser = _HTMLText()
+    parser.feed(file_bytes.decode("utf-8", errors="replace"))
+    parser.close()
+    return parser.text()
 
 
 def extract_text_from_file(file_bytes: bytes, filename: str) -> str:
-    """Dispatch to PDF or plain-text extractor based on filename."""
-    if filename.lower().endswith(".pdf"):
+    """Dispatch to the PDF, HTML or plain-text extractor based on filename."""
+    name = filename.lower()
+    if name.endswith(".pdf"):
         return extract_text_from_pdf(file_bytes)
+    if name.endswith((".html", ".htm")):
+        return extract_text_from_html(file_bytes)
     return file_bytes.decode("utf-8", errors="replace")
 
 
@@ -199,6 +282,97 @@ def chunk_text(text: str, policy_id: str, policy_name: str) -> List[Dict]:
     return chunks
 
 
+_SUBSECTION_RE = re.compile(r'^\s*(\d+\.\d+(?:\.\d+)*)\s+\S')
+
+
+SHOWN_CHARS = 450  # characters of a chunk the answering model sees (retrieval.Retriever)
+
+
+def split_subsections(chunks: List[Dict], min_chars: int = 0) -> List[Dict]:
+    """
+    Structure-aware chunking: split each section chunk at its numbered
+    subsection lines (4.1, 4.2, ...), so one chunk holds one rule. Each piece
+    starts with its section's heading line ("Section 4: International Remote
+    Work") so it reads on its own. Text between the heading and the first
+    subsection becomes a chunk labelled with the section number. Paragraph
+    chunks and sections without numbered subsections are kept as they are.
+
+    Why: the model is shown the first 450 characters of each retrieved chunk,
+    so with whole-section chunks a rule deep in a long section was cut off.
+    min_chars: split only sections longer than this ("adaptive" chunking
+    passes SHOWN_CHARS, so a section the model sees whole stays whole).
+    """
+    out: List[Dict] = []
+    for c in chunks:
+        lines = c["text"].split("\n")
+        starts = [i for i, line in enumerate(lines) if i > 0 and _SUBSECTION_RE.match(line)]
+        if "-P" in c["chunk_id"] or not starts or len(c["text"]) <= min_chars:
+            out.append(c)
+            continue
+        header = lines[0].strip()
+        intro = "\n".join(lines[1:starts[0]]).strip()
+        if intro:
+            out.append({**c, "text": f"{header}\n{intro}", "chunk_id": f"{c['chunk_id']}.0"})
+        for a, b in zip(starts, starts[1:] + [len(lines)]):
+            sub = _SUBSECTION_RE.match(lines[a]).group(1)
+            body = "\n".join(lines[a:b]).strip()
+            out.append({**c, "text": f"{header}\n{body}", "section": sub,
+                        "chunk_id": f"{c['chunk_id']}.{sub}"})
+    return out
+
+
+def policy_titles(text: str) -> Dict[str, str]:
+    """{policy_id: the line that declares it}, e.g. "REMOTE WORK POLICY (POL-RW-2025)"."""
+    titles: Dict[str, str] = {}
+    for line in text.split("\n"):
+        pid = _declared_policy_id(line)
+        if pid and pid not in titles:
+            titles[pid] = line.strip()
+    return titles
+
+
+def contextualize(chunks: List[Dict], mode: str) -> List[Dict]:
+    """
+    Set each chunk's "context": text put in front of it for embedding, BM25 and
+    reranking only (see retrieval.index_text), never shown to the answering model.
+      none  : no context (v1)
+      title : the document's title line, so a chunk that never names its policy
+              ("Requires prior written manager approval") can still match a
+              question that does (a cheap, deterministic form of contextual retrieval)
+    """
+    if mode == "none":
+        return chunks
+    if mode != "title":
+        raise ValueError(f"unknown context mode {mode!r}")
+    return [{**c, "context": c.get("doc_title") or c.get("policy_name", "")} for c in chunks]
+
+
+CHUNKING_MODES = ("section", "subsection", "adaptive")
+
+
+def chunking_mode() -> str:
+    """
+    SAGE_CHUNKING: "section" (v1: one chunk per top-level section),
+    "subsection" (one per numbered subsection), or "adaptive" (split only
+    sections longer than the SHOWN_CHARS the model sees).
+    """
+    mode = os.environ.get("SAGE_CHUNKING", "adaptive")
+    if mode not in CHUNKING_MODES:
+        raise ValueError(f"SAGE_CHUNKING={mode!r}: choose one of {CHUNKING_MODES}")
+    return mode
+
+
+def context_mode() -> str:
+    """
+    SAGE_CONTEXT: "none" (default) or "title". Title context helped within noise on
+    TechNova and cost 0.03 recall@10 on ObliQA (docs/results.md, B3), so it is off.
+    """
+    mode = os.environ.get("SAGE_CONTEXT", "none")
+    if mode not in ("none", "title"):
+        raise ValueError(f"SAGE_CONTEXT={mode!r}: choose none or title")
+    return mode
+
+
 # ── Section index (for CitationVerifier) ─────────────────────────────────────
 
 def build_section_lookup(text: str, policy_id: str) -> Dict[str, str]:
@@ -262,11 +436,19 @@ def build_chromadb_collection(
             pass
 
         col = cc.create_collection(name, embedding_function=ef)
-        col.add(
-            documents=[c["text"] for c in chunks],
-            metadatas=[{k: v for k, v in c.items() if k != "text"} for c in chunks],
-            ids=[f"chunk_{i:05d}" for i in range(len(chunks))],  # guaranteed unique
-        )
+        # ChromaDB rejects an add() larger than its max batch size (5,461 in-memory)
+        try:
+            step = int(cc.get_max_batch_size())
+        except Exception:
+            step = 5000
+        for start in range(0, len(chunks), step):
+            part = chunks[start:start + step]
+            col.add(
+                documents=[index_text(c) for c in part],
+                metadatas=[{k: v for k, v in c.items() if k not in ("text", "context") and v is not None}
+                           for c in part],
+                ids=[f"chunk_{i:05d}" for i in range(start, start + len(part))],  # position = chunk index
+            )
         with _COLLECTIONS_LOCK:
             _COLLECTIONS.append(name)
             while len(_COLLECTIONS) > _max_collections():
@@ -312,17 +494,24 @@ def validate_policy_document(text: str) -> dict:
 
 def chunk_documents(
     files: List[Tuple[bytes, str]],   # [(file_bytes, filename), ...]
+    chunking: Optional[str] = None,   # default: SAGE_CHUNKING
+    context: Optional[str] = None,    # default: SAGE_CONTEXT
 ) -> Tuple[List[Dict], Dict[str, str], List[dict]]:
     """
     Extract, validate and chunk documents. No model call.
+    Each chunk carries its source filename, its document title and, for PDFs,
+    the page it starts on.
     Returns (chunks, section_lookup, validations).
     """
+    chunking = chunking or chunking_mode()
+    context = context or context_mode()
     all_chunks: List[Dict] = []
     section_lookup: Dict[str, str] = {}
     validations: List[dict] = []
 
     for file_bytes, filename in files:
-        text        = extract_text_from_file(file_bytes, filename)
+        pages = extract_pdf_pages(file_bytes) if filename.lower().endswith(".pdf") else None
+        text = "\n\n".join(pages) if pages is not None else extract_text_from_file(file_bytes, filename)
         validation  = validate_policy_document(text)
         validation["filename"] = filename
         validations.append(validation)
@@ -331,7 +520,25 @@ def chunk_documents(
         policy_name = Path(filename).stem.replace("-", " ").replace("_", " ").title()
 
         doc_chunks = chunk_text(text, policy_id, policy_name)
-        all_chunks.extend(doc_chunks)
+        if chunking == "subsection":
+            doc_chunks = split_subsections(doc_chunks)
+        elif chunking == "adaptive":
+            doc_chunks = split_subsections(doc_chunks, min_chars=SHOWN_CHARS)
+        titles = policy_titles(text)
+        first_line = next((ln.strip() for ln in text.split("\n") if ln.strip()), policy_name)
+        page_starts = []
+        if pages is not None:
+            pos = 0
+            for p in pages:
+                page_starts.append(pos)
+                pos += len(p) + 2
+        for c in doc_chunks:
+            c["source"] = filename
+            c["doc_title"] = titles.get(c["policy_id"], first_line)[:200]
+            if page_starts:
+                at = text.find(c["text"].split("\n", 1)[0][:80])
+                c["page"] = sum(1 for s0 in page_starts if s0 <= at) if at >= 0 else 1
+        all_chunks.extend(contextualize(doc_chunks, context))
         section_lookup.update(build_section_lookup(text, policy_id))
 
     return all_chunks, section_lookup, validations
@@ -340,12 +547,14 @@ def chunk_documents(
 def ingest_documents(
     files: List[Tuple[bytes, str]],   # [(file_bytes, filename), ...]
     api_key: str,
+    chunking: Optional[str] = None,
+    context: Optional[str] = None,
 ) -> Tuple[List[Dict], Dict[str, str], object, List[dict]]:
     """
     Chunk documents and index them in a new ChromaDB collection.
     Returns (chunks, section_lookup, chromadb_collection, validations).
     """
-    all_chunks, section_lookup, validations = chunk_documents(files)
+    all_chunks, section_lookup, validations = chunk_documents(files, chunking, context)
     collection = build_chromadb_collection(all_chunks, api_key)
     return all_chunks, section_lookup, collection, validations
 
@@ -1033,9 +1242,10 @@ def demo_files(org_key: str) -> List[Tuple[bytes, str]]:
     return [(text.encode("utf-8"), f"{pid}.txt") for pid, (_, text) in org["policies"].items()]
 
 
-def load_demo(org_key: str, api_key: str) -> Tuple[List[Dict], Dict[str, str], object, List[dict]]:
+def load_demo(org_key: str, api_key: str, chunking: Optional[str] = None,
+              context: Optional[str] = None) -> Tuple[List[Dict], Dict[str, str], object, List[dict]]:
     """Load a built-in demo policy corpus by organization key."""
-    return ingest_documents(demo_files(org_key), api_key)
+    return ingest_documents(demo_files(org_key), api_key, chunking, context)
 
 
 def load_technova_demo(api_key: str) -> Tuple[List[Dict], Dict[str, str], object, List[dict]]:

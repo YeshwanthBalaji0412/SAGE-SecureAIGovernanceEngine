@@ -225,3 +225,7 @@ __marimo__/
 
 # SAGE eval artifacts
 evals/results/audit_logs/
+
+# Retrieval benchmark (B3): downloaded dataset and embedding/rewrite caches
+evals/cache/
+evals/data/obliqa/
