@@ -80,6 +80,29 @@ All model calls now go through LiteLLM (`app/sage/llm.py`), so the provider and 
 | API: model failure | n/a | 502, no internal detail in the body | same |
 | Docker image | single stage, root, `docker build` copied `app/.env` into the image | multi-stage, non-root, `.env` excluded, health checks healthy in UI and API mode | local `docker build` / `docker run` |
 
+### B1 gaps closed (`fix/b1-gaps`)
+
+A check against the B1 checklist found three items missing: the UI had none of the API's rails, the demo index was built at startup, and there was no spending cap. It also found that the UI pre-filled its key field with the server's key, which would have sent the key to every visitor's browser on a public link. Commit `b224286`. Nothing is deployed.
+
+| Check | Before | After | Evidence |
+|---|---|---|---|
+| Server key in the UI | pre-filled into the sidebar's password field (sent to the browser) | **never leaves the server**; visitors may enter their own key | `test_server_key_never_reaches_the_browser`, live headless run |
+| Invite codes and rate limit on the UI | API only | **UI and API share `sage/access.py`**: no loading or questions without a valid code; `SAGE_RATE_LIMIT` per code (or client) | `test_ui.py`, `test_rails.py`, live headless run |
+| Spending cap on the server key | none | **daily and monthly caps** (image defaults $2 and $15), checked before every chat, agent and embedding call | `test_rails.py`, local Docker run below |
+| Live cap check: API container, $0.001 daily cap | n/a | question 1 answered (Medium, RW §4.1–4.4, **$0.0141 recorded**); question 2 **503**; no invite code **401** | local `docker run` |
+| Demo corpus load, median of 15 (5 orgs × 3) | 0.520 s, 15 embedding calls | **0.007 s, 0 embedding calls**, no key needed | `coldstart_20261214T163431Z_b224286.json` |
+| API `/healthz` with no key: `vector_index` | false | **true** (demo index comes from the image) | local `docker run` |
+| Hybrid retrieval with prebuilt vectors: recall@5 / hit@5 / MRR | 0.768 / 0.880 / 0.779 | **0.768 / 0.880 / 0.779** (identical) | `retrieval-hybrid_20261214T163420Z_b224286.json` |
+| Key in the image built with the key as a build secret | n/a | **0 matches** in layer history, image config and filesystem | local `docker history` / `docker export` scan |
+| Non-ASCII invite code | crash (UI) / 500 (API): `compare_digest` TypeError | rejected (401) | `test_non_ascii_*` |
+| Injection filter, wrong policy IDs, keyword retrieval (v1.1 labels) | 37/37 · 0/25, 0/24, 0.733 | unchanged | `security_…163357Z_b224286.json`, `audit_…163359Z_b224286.json`, `retrieval-keyword_…163401Z_b224286.json` |
+| Tests (no network) | 79 | **106** | `make test` |
+
+The cold-start gain is about half a second per demo. It matters less for speed than for reliability: a demo now loads without any model call. Limits that remain:
+- The cap is soft. A question that starts under the limit finishes, so it can overshoot by one answer per concurrent user.
+- The ledger is a local file, so a container restart without persistent storage resets it. A hard monthly limit in the OpenAI billing settings is still the backstop.
+- Behind a shared proxy, users without an invite code may share one rate-limit bucket.
+
 ## Known v1 defects found by the baseline
 
 These are measured, not fixed: B0 records the starting point. Each should get its own fix PR with a before/after row in this file.

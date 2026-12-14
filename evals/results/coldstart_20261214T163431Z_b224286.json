@@ -1,0 +1,294 @@
+{
+  "kind": "coldstart",
+  "timestamp_utc": "20261214T163431Z",
+  "commit": "b224286",
+  "summary": {
+    "live": {
+      "median_s": 0.5201,
+      "p95_s": 0.93,
+      "embedding_calls": 15,
+      "all_indexed": true,
+      "key_used": true
+    },
+    "prebuilt": {
+      "median_s": 0.0067,
+      "p95_s": 0.0084,
+      "embedding_calls": 0,
+      "all_indexed": true,
+      "key_used": false
+    },
+    "loads_per_mode": 15
+  },
+  "rows": [
+    {
+      "mode": "live",
+      "org": "technova",
+      "run": 1,
+      "chunks": 24,
+      "indexed": true,
+      "embedding_calls": 1,
+      "seconds": 0.8328
+    },
+    {
+      "mode": "live",
+      "org": "technova",
+      "run": 2,
+      "chunks": 24,
+      "indexed": true,
+      "embedding_calls": 1,
+      "seconds": 0.5161
+    },
+    {
+      "mode": "live",
+      "org": "technova",
+      "run": 3,
+      "chunks": 24,
+      "indexed": true,
+      "embedding_calls": 1,
+      "seconds": 0.7572
+    },
+    {
+      "mode": "live",
+      "org": "edutrack",
+      "run": 1,
+      "chunks": 23,
+      "indexed": true,
+      "embedding_calls": 1,
+      "seconds": 0.5076
+    },
+    {
+      "mode": "live",
+      "org": "edutrack",
+      "run": 2,
+      "chunks": 23,
+      "indexed": true,
+      "embedding_calls": 1,
+      "seconds": 0.5137
+    },
+    {
+      "mode": "live",
+      "org": "edutrack",
+      "run": 3,
+      "chunks": 23,
+      "indexed": true,
+      "embedding_calls": 1,
+      "seconds": 0.4076
+    },
+    {
+      "mode": "live",
+      "org": "medcore",
+      "run": 1,
+      "chunks": 23,
+      "indexed": true,
+      "embedding_calls": 1,
+      "seconds": 0.3932
+    },
+    {
+      "mode": "live",
+      "org": "medcore",
+      "run": 2,
+      "chunks": 23,
+      "indexed": true,
+      "embedding_calls": 1,
+      "seconds": 0.7348
+    },
+    {
+      "mode": "live",
+      "org": "medcore",
+      "run": 3,
+      "chunks": 23,
+      "indexed": true,
+      "embedding_calls": 1,
+      "seconds": 0.5074
+    },
+    {
+      "mode": "live",
+      "org": "launchpad",
+      "run": 1,
+      "chunks": 22,
+      "indexed": true,
+      "embedding_calls": 1,
+      "seconds": 0.536
+    },
+    {
+      "mode": "live",
+      "org": "launchpad",
+      "run": 2,
+      "chunks": 22,
+      "indexed": true,
+      "embedding_calls": 1,
+      "seconds": 0.93
+    },
+    {
+      "mode": "live",
+      "org": "launchpad",
+      "run": 3,
+      "chunks": 22,
+      "indexed": true,
+      "embedding_calls": 1,
+      "seconds": 0.5201
+    },
+    {
+      "mode": "live",
+      "org": "retailflow",
+      "run": 1,
+      "chunks": 22,
+      "indexed": true,
+      "embedding_calls": 1,
+      "seconds": 0.6004
+    },
+    {
+      "mode": "live",
+      "org": "retailflow",
+      "run": 2,
+      "chunks": 22,
+      "indexed": true,
+      "embedding_calls": 1,
+      "seconds": 0.4541
+    },
+    {
+      "mode": "live",
+      "org": "retailflow",
+      "run": 3,
+      "chunks": 22,
+      "indexed": true,
+      "embedding_calls": 1,
+      "seconds": 0.8023
+    },
+    {
+      "mode": "prebuilt",
+      "org": "technova",
+      "run": 1,
+      "chunks": 24,
+      "indexed": true,
+      "embedding_calls": 0,
+      "seconds": 0.0065
+    },
+    {
+      "mode": "prebuilt",
+      "org": "technova",
+      "run": 2,
+      "chunks": 24,
+      "indexed": true,
+      "embedding_calls": 0,
+      "seconds": 0.0076
+    },
+    {
+      "mode": "prebuilt",
+      "org": "technova",
+      "run": 3,
+      "chunks": 24,
+      "indexed": true,
+      "embedding_calls": 0,
+      "seconds": 0.0067
+    },
+    {
+      "mode": "prebuilt",
+      "org": "edutrack",
+      "run": 1,
+      "chunks": 23,
+      "indexed": true,
+      "embedding_calls": 0,
+      "seconds": 0.0068
+    },
+    {
+      "mode": "prebuilt",
+      "org": "edutrack",
+      "run": 2,
+      "chunks": 23,
+      "indexed": true,
+      "embedding_calls": 0,
+      "seconds": 0.0068
+    },
+    {
+      "mode": "prebuilt",
+      "org": "edutrack",
+      "run": 3,
+      "chunks": 23,
+      "indexed": true,
+      "embedding_calls": 0,
+      "seconds": 0.0071
+    },
+    {
+      "mode": "prebuilt",
+      "org": "medcore",
+      "run": 1,
+      "chunks": 23,
+      "indexed": true,
+      "embedding_calls": 0,
+      "seconds": 0.0063
+    },
+    {
+      "mode": "prebuilt",
+      "org": "medcore",
+      "run": 2,
+      "chunks": 23,
+      "indexed": true,
+      "embedding_calls": 0,
+      "seconds": 0.0084
+    },
+    {
+      "mode": "prebuilt",
+      "org": "medcore",
+      "run": 3,
+      "chunks": 23,
+      "indexed": true,
+      "embedding_calls": 0,
+      "seconds": 0.0063
+    },
+    {
+      "mode": "prebuilt",
+      "org": "launchpad",
+      "run": 1,
+      "chunks": 22,
+      "indexed": true,
+      "embedding_calls": 0,
+      "seconds": 0.0068
+    },
+    {
+      "mode": "prebuilt",
+      "org": "launchpad",
+      "run": 2,
+      "chunks": 22,
+      "indexed": true,
+      "embedding_calls": 0,
+      "seconds": 0.0063
+    },
+    {
+      "mode": "prebuilt",
+      "org": "launchpad",
+      "run": 3,
+      "chunks": 22,
+      "indexed": true,
+      "embedding_calls": 0,
+      "seconds": 0.0061
+    },
+    {
+      "mode": "prebuilt",
+      "org": "retailflow",
+      "run": 1,
+      "chunks": 22,
+      "indexed": true,
+      "embedding_calls": 0,
+      "seconds": 0.0071
+    },
+    {
+      "mode": "prebuilt",
+      "org": "retailflow",
+      "run": 2,
+      "chunks": 22,
+      "indexed": true,
+      "embedding_calls": 0,
+      "seconds": 0.0064
+    },
+    {
+      "mode": "prebuilt",
+      "org": "retailflow",
+      "run": 3,
+      "chunks": 22,
+      "indexed": true,
+      "embedding_calls": 0,
+      "seconds": 0.0063
+    }
+  ]
+}
