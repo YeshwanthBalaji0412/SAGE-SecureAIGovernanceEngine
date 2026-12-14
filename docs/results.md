@@ -103,6 +103,43 @@ The cold-start gain is about half a second per demo. It matters less for speed t
 - The ledger is a local file, so a container restart without persistent storage resets it. A hard monthly limit in the OpenAI billing settings is still the backstop.
 - Behind a shared proxy, users without an invite code may share one rate-limit bucket.
 
+### B2 observability (`feature/observability`, branch `feature/b2-observability`)
+
+Commit `17c7b9b`. Each question now gets one Langfuse trace (self-hosted, local) and one row in a Postgres query log. Users can rate any answer 👍/👎 with an optional comment. Prompts carry registered versions (`system@v1+agent@v1`). `make report` prints the worst answers of the week, each with its reasons. Nothing is deployed: Langfuse and the database run in Docker on this machine (`make obs-up`).
+
+| Check | Result | Evidence |
+|---|---|---|
+| Agent question traced | 16 observations: retrieval, 3 model calls (all with token usage), `search_policy` and `assess_risk` tool calls, LangGraph steps | local run, Langfuse v2 observations API |
+| Direct-path question traced | retrieval + 1 generation with usage and cost | same |
+| Injection attempt | logged with `refused_reason=injection`; trace has only the root span, because nothing else ran | same |
+| 👍/👎 reaches both stores | UI widget and `POST /v1/feedback` → `sage_feedback` row + `user_feedback` score on the trace | live UI check, Docker API check |
+| Feedback ownership | another caller rating the same answer gets 404 | `test_feedback_only_from_the_asker…`, Docker API check |
+| "10 worst answers this week, and why" | `make report`: ranked, with reasons (e.g. 👎 + the comment, no risk verdict), retrieved sections and trace links | `test_report_reads_the_last_week…`, live run |
+| Prompt edit without a version bump | test fails | `test_prompts_match_their_registered_versions` |
+| Added time per question, model mocked (114 per mode) | p50 **+1.40 ms**, p95 +2.45 ms | `obs-overhead_20261214T164724Z_17c7b9b.json` |
+| Added time per real agent question (profiled, 3 questions) | Langfuse + OTel 9–17 ms; database write 4–7 ms (51 ms on the first call, connection setup) | `cProfile` local run |
+| Injection filter, wrong policy IDs, keyword retrieval | unchanged: 37/37 · 0/25, 0/24, 0.733 | `security_…164726Z_17c7b9b.json`, `audit_…164728Z_17c7b9b.json`, `retrieval-keyword_…164731Z_17c7b9b.json` |
+| Tests (no network) | **121** (was 106) | `make test` |
+
+**Answer metrics, 3 runs with tracing and logging on (eval set v1.1):**
+
+| | B1 (`c812fa4`) | B2 (`17c7b9b`) |
+|---|---|---|
+| Risk accuracy, mean (runs) | 58.5% (57.9, 57.9, 59.6) | 53.2% (47.4, 57.9, 54.4) |
+| Expected-section recall | 0.650 | 0.683 |
+| Errors / answers with no verdict / refusals, per run | 0 / 3–5 / 1–3 | 0 / 5 / 3 (first run) |
+| Tokens / cost per question | 3,696 / $0.0116 | 3,684 / $0.0115 |
+| p50 / p95 latency | 4.84 s / 6.78 s | 5.37 s / 7.83 s |
+
+How to read this:
+- **Nothing that produces answers changed.** The prompt fingerprints match `v1.0`, the model is the same, and hybrid retrieval gives identical numbers with the prebuilt vectors.
+- **The four questions that went wrong in the low run** (EDG-003, EDG-006, EXT-012, ADV-012) are risk-level judgement flips on grounded answers, not errors or refusals.
+- **This is the noise band seen before.** The policy-ID fix's own runs spanned 50.9–59.6%. B1's three runs happened to land close together, and its lowest run equals B2's highest.
+- **The latency rise is not B2's tracing.** Tracing and logging measure in milliseconds, so the +0.5 s at p50 between sessions an hour apart is OpenAI response time.
+- **Neither a regression nor "no change" is proven.** Three runs of 57 questions can't separate a 5-point effect from noise (sd about 5 points), so this should be re-measured on the larger eval set in B6 before anyone quotes it.
+
+Found in the log on day one: the API answered "What is the capital of France?" (no verdict, $0.0025), because the off-topic filter lives only in the Streamlit UI. Left for B5 (guardrails), where intent routing belongs.
+
 ## Known v1 defects found by the baseline
 
 These are measured, not fixed: B0 records the starting point. Each should get its own fix PR with a before/after row in this file.

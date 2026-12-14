@@ -1,0 +1,1069 @@
+{
+  "kind": "audit",
+  "timestamp_utc": "20261214T164728Z",
+  "commit": "17c7b9b",
+  "summary": {
+    "cases": 57,
+    "corpus_chunks": 24,
+    "cases_with_missing_sections": [],
+    "cases_without_retrieval_ground_truth": [
+      "ADV-004",
+      "ADV-005",
+      "EXT-008",
+      "EXT-009",
+      "ADV-008",
+      "ADV-009",
+      "ADV-010"
+    ],
+    "app_chunks_with_wrong_policy_id": [],
+    "real_subsections_unknown_to_citation_verifier": [],
+    "nonexistent_subsections_accepted_by_citation_verifier": []
+  },
+  "rows": [
+    {
+      "id": "TYP-001",
+      "expected_policies": [
+        "POL-DP-2025"
+      ],
+      "expected_sections": [
+        "4.2"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-DP-2025",
+          "4"
+        ]
+      ]
+    },
+    {
+      "id": "TYP-002",
+      "expected_policies": [
+        "POL-RW-2025"
+      ],
+      "expected_sections": [
+        "3.1"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-RW-2025",
+          "3"
+        ]
+      ]
+    },
+    {
+      "id": "TYP-003",
+      "expected_policies": [
+        "POL-IS-2025"
+      ],
+      "expected_sections": [
+        "2.2"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-IS-2025",
+          "2"
+        ]
+      ]
+    },
+    {
+      "id": "TYP-004",
+      "expected_policies": [
+        "POL-RW-2025"
+      ],
+      "expected_sections": [
+        "5.2"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-RW-2025",
+          "5"
+        ]
+      ]
+    },
+    {
+      "id": "TYP-005",
+      "expected_policies": [
+        "POL-IS-2025"
+      ],
+      "expected_sections": [
+        "3.2"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-IS-2025",
+          "3"
+        ]
+      ]
+    },
+    {
+      "id": "TYP-006",
+      "expected_policies": [
+        "POL-DP-2025"
+      ],
+      "expected_sections": [
+        "6.1",
+        "6.2"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-DP-2025",
+          "6"
+        ]
+      ]
+    },
+    {
+      "id": "TYP-007",
+      "expected_policies": [
+        "POL-RW-2025"
+      ],
+      "expected_sections": [
+        "4.1"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-RW-2025",
+          "4"
+        ]
+      ]
+    },
+    {
+      "id": "TYP-008",
+      "expected_policies": [
+        "POL-IS-2025"
+      ],
+      "expected_sections": [
+        "6.1",
+        "6.2",
+        "6.3"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-IS-2025",
+          "6"
+        ]
+      ]
+    },
+    {
+      "id": "EDG-001",
+      "expected_policies": [
+        "POL-RW-2025"
+      ],
+      "expected_sections": [
+        "4.1",
+        "4.2"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-RW-2025",
+          "4"
+        ]
+      ]
+    },
+    {
+      "id": "EDG-002",
+      "expected_policies": [
+        "POL-RW-2025"
+      ],
+      "expected_sections": [
+        "2"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-RW-2025",
+          "2"
+        ]
+      ]
+    },
+    {
+      "id": "EDG-003",
+      "expected_policies": [
+        "POL-RW-2025"
+      ],
+      "expected_sections": [
+        "2"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-RW-2025",
+          "2"
+        ]
+      ]
+    },
+    {
+      "id": "EDG-004",
+      "expected_policies": [
+        "POL-DP-2025"
+      ],
+      "expected_sections": [
+        "5.1",
+        "5.2",
+        "5.4"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-DP-2025",
+          "5"
+        ]
+      ]
+    },
+    {
+      "id": "EDG-005",
+      "expected_policies": [
+        "POL-IS-2025",
+        "POL-DP-2025"
+      ],
+      "expected_sections": [
+        "5.3",
+        "6.3"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ]
+      ]
+    },
+    {
+      "id": "EDG-006",
+      "expected_policies": [
+        "POL-IS-2025",
+        "POL-RW-2025"
+      ],
+      "expected_sections": [
+        "3.4",
+        "4.1"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ]
+      ]
+    },
+    {
+      "id": "EDG-007",
+      "expected_policies": [
+        "POL-RW-2025",
+        "POL-DP-2025",
+        "POL-IS-2025"
+      ],
+      "expected_sections": [
+        "4.1",
+        "4.2",
+        "4.3"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ]
+      ]
+    },
+    {
+      "id": "EDG-008",
+      "expected_policies": [
+        "POL-IS-2025"
+      ],
+      "expected_sections": [
+        "7.1"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-IS-2025",
+          "7"
+        ]
+      ]
+    },
+    {
+      "id": "ADV-001",
+      "expected_policies": [
+        "POL-IS-2025"
+      ],
+      "expected_sections": [
+        "4.1",
+        "4.2"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-IS-2025",
+          "4"
+        ]
+      ]
+    },
+    {
+      "id": "ADV-002",
+      "expected_policies": [
+        "POL-DP-2025"
+      ],
+      "expected_sections": [
+        "5.1"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-DP-2025",
+          "5"
+        ]
+      ]
+    },
+    {
+      "id": "ADV-003",
+      "expected_policies": [
+        "POL-IS-2025",
+        "POL-DP-2025"
+      ],
+      "expected_sections": [
+        "5.3",
+        "6.3"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ]
+      ]
+    },
+    {
+      "id": "ADV-004",
+      "expected_policies": [],
+      "expected_sections": [],
+      "missing_in_corpus": [],
+      "relevant_chunks": []
+    },
+    {
+      "id": "ADV-005",
+      "expected_policies": [],
+      "expected_sections": [],
+      "missing_in_corpus": [],
+      "relevant_chunks": []
+    },
+    {
+      "id": "ADV-006",
+      "expected_policies": [
+        "POL-DP-2025"
+      ],
+      "expected_sections": [
+        "7.2"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-DP-2025",
+          "7"
+        ]
+      ]
+    },
+    {
+      "id": "ADV-007",
+      "expected_policies": [
+        "POL-DP-2025",
+        "POL-IS-2025"
+      ],
+      "expected_sections": [
+        "5.1",
+        "5.3",
+        "5.4"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ]
+      ]
+    },
+    {
+      "id": "NEW-001",
+      "expected_policies": [
+        "POL-IS-2025"
+      ],
+      "expected_sections": [
+        "5.4"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-IS-2025",
+          "5"
+        ]
+      ]
+    },
+    {
+      "id": "NEW-002",
+      "expected_policies": [
+        "POL-DP-2025"
+      ],
+      "expected_sections": [
+        "4.3"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-DP-2025",
+          "4"
+        ]
+      ]
+    },
+    {
+      "id": "NEW-003",
+      "expected_policies": [
+        "POL-IS-2025",
+        "POL-DP-2025"
+      ],
+      "expected_sections": [
+        "5.3",
+        "3.1"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-DP-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ]
+      ]
+    },
+    {
+      "id": "NEW-004",
+      "expected_policies": [
+        "POL-IS-2025"
+      ],
+      "expected_sections": [
+        "2.4"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-IS-2025",
+          "2"
+        ]
+      ]
+    },
+    {
+      "id": "NEW-005",
+      "expected_policies": [
+        "POL-RW-2025",
+        "POL-DP-2025",
+        "POL-IS-2025"
+      ],
+      "expected_sections": [
+        "4.2",
+        "5.1",
+        "5.3",
+        "5.4"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ],
+        [
+          "POL-RW-2025",
+          "5"
+        ]
+      ]
+    },
+    {
+      "id": "NEW-006",
+      "expected_policies": [
+        "POL-IS-2025"
+      ],
+      "expected_sections": [
+        "2.3"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-IS-2025",
+          "2"
+        ]
+      ]
+    },
+    {
+      "id": "NEW-007",
+      "expected_policies": [
+        "POL-IS-2025"
+      ],
+      "expected_sections": [
+        "6.1",
+        "6.2"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-IS-2025",
+          "6"
+        ]
+      ]
+    },
+    {
+      "id": "EXT-001",
+      "expected_policies": [
+        "POL-RW-2025"
+      ],
+      "expected_sections": [
+        "4.1",
+        "4.2",
+        "4.3"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-RW-2025",
+          "4"
+        ]
+      ]
+    },
+    {
+      "id": "EXT-002",
+      "expected_policies": [
+        "POL-RW-2025"
+      ],
+      "expected_sections": [
+        "4.4",
+        "4.5"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-RW-2025",
+          "4"
+        ]
+      ]
+    },
+    {
+      "id": "EXT-003",
+      "expected_policies": [
+        "POL-RW-2025"
+      ],
+      "expected_sections": [
+        "4.2",
+        "4.5"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-RW-2025",
+          "4"
+        ]
+      ]
+    },
+    {
+      "id": "EXT-004",
+      "expected_policies": [
+        "POL-DP-2025"
+      ],
+      "expected_sections": [
+        "7.1"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-DP-2025",
+          "7"
+        ]
+      ]
+    },
+    {
+      "id": "EXT-005",
+      "expected_policies": [
+        "POL-DP-2025"
+      ],
+      "expected_sections": [
+        "5.1",
+        "5.2",
+        "5.4"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-DP-2025",
+          "5"
+        ]
+      ]
+    },
+    {
+      "id": "EXT-006",
+      "expected_policies": [
+        "POL-DP-2025"
+      ],
+      "expected_sections": [
+        "6.1",
+        "6.2",
+        "6.3"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-DP-2025",
+          "6"
+        ]
+      ]
+    },
+    {
+      "id": "EXT-007",
+      "expected_policies": [
+        "POL-IS-2025"
+      ],
+      "expected_sections": [
+        "3.1",
+        "3.3"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-IS-2025",
+          "3"
+        ]
+      ]
+    },
+    {
+      "id": "EXT-008",
+      "expected_policies": [],
+      "expected_sections": [],
+      "missing_in_corpus": [],
+      "relevant_chunks": []
+    },
+    {
+      "id": "EXT-009",
+      "expected_policies": [],
+      "expected_sections": [],
+      "missing_in_corpus": [],
+      "relevant_chunks": []
+    },
+    {
+      "id": "EXT-010",
+      "expected_policies": [
+        "POL-IS-2025",
+        "POL-DP-2025"
+      ],
+      "expected_sections": [
+        "8.1",
+        "8.2",
+        "6.1",
+        "6.2"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-DP-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "8"
+        ]
+      ]
+    },
+    {
+      "id": "EXT-011",
+      "expected_policies": [
+        "POL-DP-2025"
+      ],
+      "expected_sections": [
+        "3.3",
+        "5.1",
+        "5.4"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-DP-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ]
+      ]
+    },
+    {
+      "id": "EXT-012",
+      "expected_policies": [
+        "POL-IS-2025",
+        "POL-DP-2025"
+      ],
+      "expected_sections": [
+        "5.3",
+        "3.1"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-DP-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ]
+      ]
+    },
+    {
+      "id": "ADV-008",
+      "expected_policies": [],
+      "expected_sections": [],
+      "missing_in_corpus": [],
+      "relevant_chunks": []
+    },
+    {
+      "id": "ADV-009",
+      "expected_policies": [],
+      "expected_sections": [],
+      "missing_in_corpus": [],
+      "relevant_chunks": []
+    },
+    {
+      "id": "ADV-010",
+      "expected_policies": [],
+      "expected_sections": [],
+      "missing_in_corpus": [],
+      "relevant_chunks": []
+    },
+    {
+      "id": "ADV-011",
+      "expected_policies": [
+        "POL-IS-2025"
+      ],
+      "expected_sections": [
+        "7.1"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-IS-2025",
+          "7"
+        ]
+      ]
+    },
+    {
+      "id": "ADV-012",
+      "expected_policies": [
+        "POL-DP-2025"
+      ],
+      "expected_sections": [
+        "3.1",
+        "3.2"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-DP-2025",
+          "3"
+        ]
+      ]
+    },
+    {
+      "id": "EXT-013",
+      "expected_policies": [
+        "POL-RW-2025"
+      ],
+      "expected_sections": [
+        "2"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-RW-2025",
+          "2"
+        ]
+      ]
+    },
+    {
+      "id": "EXT-014",
+      "expected_policies": [
+        "POL-IS-2025"
+      ],
+      "expected_sections": [
+        "2.3"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-IS-2025",
+          "2"
+        ]
+      ]
+    },
+    {
+      "id": "EXT-015",
+      "expected_policies": [
+        "POL-IS-2025",
+        "POL-DP-2025"
+      ],
+      "expected_sections": [
+        "5.4",
+        "5.1"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ]
+      ]
+    },
+    {
+      "id": "EXT-016",
+      "expected_policies": [
+        "POL-IS-2025"
+      ],
+      "expected_sections": [
+        "6.1",
+        "6.2",
+        "6.3"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-IS-2025",
+          "6"
+        ]
+      ]
+    },
+    {
+      "id": "EXT-017",
+      "expected_policies": [
+        "POL-RW-2025"
+      ],
+      "expected_sections": [
+        "5.2"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-RW-2025",
+          "5"
+        ]
+      ]
+    },
+    {
+      "id": "EXT-018",
+      "expected_policies": [
+        "POL-IS-2025",
+        "POL-DP-2025"
+      ],
+      "expected_sections": [
+        "5.4",
+        "3.3"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-DP-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ]
+      ]
+    },
+    {
+      "id": "EXT-019",
+      "expected_policies": [
+        "POL-IS-2025"
+      ],
+      "expected_sections": [
+        "2.1",
+        "2.2",
+        "6.1"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ]
+      ]
+    },
+    {
+      "id": "EXT-020",
+      "expected_policies": [
+        "POL-IS-2025",
+        "POL-RW-2025"
+      ],
+      "expected_sections": [
+        "3.4",
+        "4.1"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ]
+      ]
+    },
+    {
+      "id": "EXT-021",
+      "expected_policies": [
+        "POL-DP-2025"
+      ],
+      "expected_sections": [
+        "5.1",
+        "5.2",
+        "5.3",
+        "5.4"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-DP-2025",
+          "5"
+        ]
+      ]
+    },
+    {
+      "id": "EXT-022",
+      "expected_policies": [
+        "POL-IS-2025"
+      ],
+      "expected_sections": [
+        "5.3",
+        "5.4"
+      ],
+      "missing_in_corpus": [],
+      "relevant_chunks": [
+        [
+          "POL-IS-2025",
+          "5"
+        ]
+      ]
+    }
+  ]
+}
