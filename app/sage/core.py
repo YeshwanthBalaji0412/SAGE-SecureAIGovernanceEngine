@@ -21,9 +21,17 @@ from langgraph.prebuilt import ToolNode, tools_condition
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
 
+def _strip_md(text: str) -> str:
+    """Drop Markdown bold markers so "**Risk Level:** High" parses like "Risk Level: High"."""
+    return re.sub(r'\*\*|__', '', text)
+
 def extract_risk_level(text: str) -> str:
-    m = re.search(r'Risk\s*Level\s*[:\-]\s*(High|Medium|Low|N/A)', text, re.IGNORECASE)
-    return m.group(1).capitalize() if m else "Unknown"
+    """Return "High", "Medium", "Low", "N/A" or "Unknown"."""
+    m = re.search(r'Risk\s*Level\s*[:\-]\s*(High|Medium|Low|N/?A)\b', _strip_md(text), re.IGNORECASE)
+    if not m:
+        return "Unknown"
+    level = m.group(1).upper()
+    return "N/A" if level in ("N/A", "NA") else level.capitalize()
 
 def extract_citation_count(text: str) -> int:
     """
@@ -51,14 +59,17 @@ def extract_citation_count(text: str) -> int:
     return len(matches)
 
 def extract_score(text: str, label: str) -> Optional[int]:
-    m = re.search(rf'{label}\s*Score\s*[:\-]\s*(\d{{1,3}})', text, re.IGNORECASE)
+    m = re.search(rf'{label}\s*Score\s*[:\-]\s*(\d{{1,3}})', _strip_md(text), re.IGNORECASE)
     return int(m.group(1)) if m else None
 
 def extract_field(text: str, label: str) -> str:
-    """Extract a labelled field (Answer:, Citations:, etc.) from response."""
+    """
+    Extract a labelled field (Answer:, Citations:, etc.) from response.
+    Accepts the label in bold or as a Markdown heading ("**Answer:**", "### Answer:").
+    """
     m = re.search(
-        rf'^{label}\s*[:\-]\s*(.+?)(?=\n[A-Z][a-zA-Z ]+\s*[:\-]|\Z)',
-        text, re.MULTILINE | re.DOTALL | re.IGNORECASE
+        rf'^[ \t]*(?:#{{1,6}}[ \t]*)?{label}\s*[:\-]\s*(.+?)(?=\n(?:#{{1,6}}[ \t]*)?[A-Z][a-zA-Z ]+\s*[:\-]|\Z)',
+        _strip_md(text), re.MULTILINE | re.DOTALL | re.IGNORECASE
     )
     return m.group(1).strip() if m else ""
 
