@@ -37,6 +37,7 @@ from sage.core import (
 from sage.rag import ingest_documents, DEMO_ORGANIZATIONS, load_demo
 from sage.prompts import build_system_prompt, detect_org_type
 from sage.escalation import disclaimer, escalation
+from sage import access
 
 # ── Page config ───────────────────────────────────────────────────────────────
 
@@ -309,7 +310,10 @@ QUICK_QUESTIONS = [
 
 def _init():
     defaults = {
-        "api_key":             os.environ.get("OPENAI_API_KEY", ""),
+        "api_key":             "",   # the user's own key only; the server key never reaches the browser
+        "invite_ok":           False,
+        "invite_code":         "",
+        "client_id":           os.urandom(8).hex(),
         "company_name":        "",
         "corpus_loaded":       False,
         "pipeline":            None,
@@ -326,6 +330,32 @@ def _init():
             st.session_state[k] = v
 
 _init()
+
+
+def _server_key() -> str:
+    return os.environ.get("OPENAI_API_KEY", "")
+
+
+def _access_granted() -> bool:
+    return not access.invites_required() or st.session_state.invite_ok
+
+
+def _effective_key() -> str:
+    """Key for model calls: the user's own, else the server's. Nothing until the invite check passes."""
+    if not _access_granted():
+        return ""
+    return st.session_state.api_key or _server_key()
+
+
+def _client_key() -> str:
+    """Rate-limit identity, same rule as the API: invite code, else client IP, else this browser session."""
+    if st.session_state.invite_ok and st.session_state.invite_code:
+        return f"invite:{st.session_state.invite_code}"
+    try:
+        ip = st.context.ip_address
+    except Exception:
+        ip = None
+    return f"ip:{ip}" if isinstance(ip, str) and ip else f"session:{st.session_state.client_id}"
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
@@ -460,6 +490,9 @@ def _is_out_of_scope(q: str) -> bool:
 def render_response(result: dict):
     if result.get("blocked"):
         st.error(result["response"])
+        return
+    if result.get("budget_exceeded") or result.get("rate_limited"):
+        st.warning(result["response"])
         return
 
     risk = result.get("risk_level", "Unknown")
@@ -681,15 +714,31 @@ with st.sidebar:
     st.markdown("<div style='margin-top:14px;'></div>", unsafe_allow_html=True)
 
     # ── API Key ───────────────────────────────────────────────────────────────
+    if access.invites_required():
+        st.markdown('<div class="sb-section"><div class="sb-label">🎟️ Invite Code</div>', unsafe_allow_html=True)
+        if st.session_state.invite_ok:
+            st.caption("✅ Invite code accepted")
+        else:
+            code = st.text_input("invite_code", type="password", placeholder="Enter your invite code",
+                                 label_visibility="collapsed")
+            if code:
+                if access.valid_invite(code.strip()):
+                    st.session_state.invite_ok = True
+                    st.session_state.invite_code = code.strip()
+                    st.rerun()
+                else:
+                    st.error("That invite code isn't valid.")
+        st.markdown("</div>", unsafe_allow_html=True)
+
     st.markdown('<div class="sb-section"><div class="sb-label">🔑 OpenAI API Key</div>', unsafe_allow_html=True)
     api_key_input = st.text_input(
         "api_key", type="password",
         value=st.session_state.api_key,
-        placeholder="sk-…",
+        placeholder="Optional: SAGE's key is used" if _server_key() else "sk-…",
         label_visibility="collapsed",
+        disabled=not _access_granted(),
     )
-    if api_key_input:
-        st.session_state.api_key = api_key_input
+    st.session_state.api_key = api_key_input.strip()
     st.markdown("</div>", unsafe_allow_html=True)
 
     # ── Policy Documents ──────────────────────────────────────────────────────
@@ -707,10 +756,10 @@ with st.sidebar:
 
     if uploaded_files:
         if st.button("🚀 Load & Index", use_container_width=True, type="primary",
-                     disabled=not st.session_state.api_key):
+                     disabled=not _effective_key()):
             try:
                 nc, ns, _ = load_pipeline(
-                    st.session_state.api_key,
+                    _effective_key(),
                     uploaded_files=uploaded_files,
                     company_name=company_name_input,
                 )
@@ -729,18 +778,18 @@ with st.sidebar:
         )
         if selected_demo:
             if st.button("🎯 Load Demo", use_container_width=True, type="primary",
-                         disabled=not st.session_state.api_key):
+                         disabled=not _effective_key()):
                 try:
                     org = DEMO_ORGANIZATIONS[selected_demo]
                     with st.spinner(f"Loading {org['name']}…"):
-                        chunks, lookup, collection, _ = load_demo(selected_demo, st.session_state.api_key)
+                        chunks, lookup, collection, _ = load_demo(selected_demo, _effective_key())
                         corpus_text   = "\n\n".join(c["text"] for c in chunks)
                         org_type      = detect_org_type(corpus_text)
                         system_prompt = build_system_prompt(
                             corpus_text, org["name"], org_type=org_type
                         )
                         pipeline = SAGEPipeline(
-                            api_key=st.session_state.api_key,
+                            api_key=_effective_key(),
                             system_prompt=system_prompt,
                             section_lookup=lookup,
                             collection=collection,
@@ -986,13 +1035,23 @@ if query:
             st.warning(msg)
             st.session_state.chat_history.append({"role": "assistant", "content": msg})
 
+        elif not _access_granted():
+            msg = "Enter a valid invite code in the sidebar to ask questions."
+            st.warning(msg)
+            st.session_state.chat_history.append({"role": "assistant", "content": msg})
+
         else:
-            with st.spinner("Analyzing your policy documents…"):
-                result = pipeline.query(
-                    user_query=q,
-                    session=session,
-                    use_agent=st.session_state.use_agent,
-                )
+            limited = access.UI_LIMITER.hit(_client_key())
+            if limited:
+                msg = f"You've reached the question limit ({limited}). Please wait a little and try again."
+                result = {"rate_limited": True, "response": msg}
+            else:
+                with st.spinner("Analyzing your policy documents…"):
+                    result = pipeline.query(
+                        user_query=q,
+                        session=session,
+                        use_agent=st.session_state.use_agent,
+                    )
             render_response(result)
             st.session_state.chat_history.append({
                 "role":    "assistant",

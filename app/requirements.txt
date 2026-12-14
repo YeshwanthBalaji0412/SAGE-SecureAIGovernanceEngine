@@ -10,3 +10,5 @@ pdfplumber>=0.11.0
 fastapi>=0.110
 uvicorn>=0.29
 slowapi>=0.1.9
+limits>=3.0          # rate limits shared by the UI and API (sage/access.py)
+numpy>=1.24          # prebuilt embedding cache (sage/llm.py)

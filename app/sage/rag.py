@@ -310,13 +310,12 @@ def validate_policy_document(text: str) -> dict:
 
 # ── High-level ingestion ──────────────────────────────────────────────────────
 
-def ingest_documents(
+def chunk_documents(
     files: List[Tuple[bytes, str]],   # [(file_bytes, filename), ...]
-    api_key: str,
-) -> Tuple[List[Dict], Dict[str, str], object, List[dict]]:
+) -> Tuple[List[Dict], Dict[str, str], List[dict]]:
     """
-    Ingest a list of (file_bytes, filename) tuples.
-    Returns (chunks, section_lookup, chromadb_collection, validation_results).
+    Extract, validate and chunk documents. No model call.
+    Returns (chunks, section_lookup, validations).
     """
     all_chunks: List[Dict] = []
     section_lookup: Dict[str, str] = {}
@@ -335,6 +334,18 @@ def ingest_documents(
         all_chunks.extend(doc_chunks)
         section_lookup.update(build_section_lookup(text, policy_id))
 
+    return all_chunks, section_lookup, validations
+
+
+def ingest_documents(
+    files: List[Tuple[bytes, str]],   # [(file_bytes, filename), ...]
+    api_key: str,
+) -> Tuple[List[Dict], Dict[str, str], object, List[dict]]:
+    """
+    Chunk documents and index them in a new ChromaDB collection.
+    Returns (chunks, section_lookup, chromadb_collection, validations).
+    """
+    all_chunks, section_lookup, validations = chunk_documents(files)
     collection = build_chromadb_collection(all_chunks, api_key)
     return all_chunks, section_lookup, collection, validations
 
@@ -1016,14 +1027,15 @@ DEMO_ORGANIZATIONS = {
 }
 
 
+def demo_files(org_key: str) -> List[Tuple[bytes, str]]:
+    """A built-in demo corpus as (file_bytes, filename) pairs, as if uploaded."""
+    org = DEMO_ORGANIZATIONS[org_key]
+    return [(text.encode("utf-8"), f"{pid}.txt") for pid, (_, text) in org["policies"].items()]
+
+
 def load_demo(org_key: str, api_key: str) -> Tuple[List[Dict], Dict[str, str], object, List[dict]]:
     """Load a built-in demo policy corpus by organization key."""
-    org = DEMO_ORGANIZATIONS[org_key]
-    files = [
-        (text.encode("utf-8"), f"{pid}.txt")
-        for pid, (_, text) in org["policies"].items()
-    ]
-    return ingest_documents(files, api_key)
+    return ingest_documents(demo_files(org_key), api_key)
 
 
 def load_technova_demo(api_key: str) -> Tuple[List[Dict], Dict[str, str], object, List[dict]]:

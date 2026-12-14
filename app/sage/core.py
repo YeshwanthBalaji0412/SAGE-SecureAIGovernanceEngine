@@ -15,6 +15,7 @@ from typing import Annotated, Dict, List, Optional, Sequence, TypedDict
 
 from langchain_core.language_models.chat_models import BaseChatModel
 
+from sage import budget
 from sage import llm as llm_layer
 from langchain.tools import tool
 from langchain_core.messages import HumanMessage, SystemMessage, AIMessage
@@ -981,6 +982,27 @@ class SAGEPipeline:
                 "audit_id": None,
             }
 
+        # Spending cap on the server's key: refuse before any model call is made
+        over_budget = budget.check(self.api_key)
+        if over_budget:
+            return {
+                "blocked":               False,
+                "budget_exceeded":       True,
+                "grounded":              False,
+                "response":              over_budget,
+                "answer":                over_budget,
+                "citations":             [],
+                "risk_level":            "N/A",
+                "severity":              {"score": 0, "band": "N/A", "components": {}},
+                "confidence":            {"score": 0, "band": "N/A", "components": {}},
+                "conflicts":             [],
+                "citation_verification": None,
+                "latency":               round(time.time() - t0, 3),
+                "tokens":                0,
+                "cost_usd":              0.0,
+                "audit_id":              None,
+            }
+
         # L2: Grounding gate — check if documents contain anything relevant
         context = self._rag_search(user_query)
         if context == self.NO_CONTEXT_SIGNAL:
@@ -1009,6 +1031,7 @@ class SAGEPipeline:
 
         # L3–L4: Agent or direct call
         usage = {"input_tokens": 0, "output_tokens": 0}
+        cost = None
         if use_agent:
             try:
                 agent = self._get_agent()
@@ -1032,6 +1055,11 @@ class SAGEPipeline:
             except Exception as e:
                 raw_response = f"[Agent error: {e}]"
                 tokens = 0
+            if tokens:
+                # LangGraph makes the calls, so the cost is recorded here from real usage
+                cost = llm_layer.cost_usd(llm_layer.model_for("agent"),
+                                          usage["input_tokens"], usage["output_tokens"])
+                budget.record(self.api_key, cost)
         else:
             # Direct call — inject retrieved context alongside conversation history
             grounded_prompt = (
@@ -1046,6 +1074,7 @@ class SAGEPipeline:
                 raw_response = resp.text
                 usage        = {"input_tokens": resp.input_tokens, "output_tokens": resp.output_tokens}
                 tokens       = resp.total_tokens
+                cost         = resp.cost_usd  # complete() already recorded it against the cap
             except Exception as e:
                 raw_response = f"[API error: {e}]"
                 tokens       = 0
@@ -1108,5 +1137,6 @@ class SAGEPipeline:
             "latency":              latency,
             "tokens":               tokens,
             "usage":                usage,
+            "cost_usd":             round(cost, 6) if cost is not None else None,
             "audit_id":             audit_id,
         }

@@ -14,3 +14,5 @@ Documentation
 Iterative_Notebooks
 *.ipynb
 app/tests
+# Demo embeddings are built inside the image (build_index.py), never copied from a laptop
+**/index_cache

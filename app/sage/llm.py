@@ -9,22 +9,40 @@ behaviour is unchanged until a model is changed deliberately.
     SAGE_MODEL_DIRECT     direct, non-agent answer path    (default openai/gpt-4o)
     SAGE_MODEL_EMBEDDING  ChromaDB embeddings              (default openai/text-embedding-3-small)
     SAGE_TEMPERATURE      sampling temperature for chat    (default 0.3)
+    SAGE_EMBED_CACHE      prebuilt embeddings file         (default app/index_cache/embeddings.npz)
 
 Model names use LiteLLM's "<provider>/<model>" form, e.g. "anthropic/<model>".
 The api_key argument is the key the user entered (or OPENAI_API_KEY). It is
 passed only to OpenAI models; other providers read their own key from the
 environment (ANTHROPIC_API_KEY, ...) as LiteLLM does by default.
+
+Calls paid by the server's key count against the spending cap (sage/budget.py):
+complete() and embeddings check it first and record the cost after; the agent
+path is checked and recorded by SAGEPipeline.query from its token usage.
+
+Embeddings of the built-in demo corpora are computed once at image build time
+(build_index.py) and served from SAGE_EMBED_CACHE, so loading a demo needs no
+model call. Uploaded documents and questions are always embedded live.
 """
 from __future__ import annotations
 
+import hashlib
+import logging
 import os
+import threading
+from contextlib import contextmanager
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional
+from pathlib import Path
+from typing import Any, Dict, Iterator, List, Optional
 
 import litellm
 from chromadb.api.types import Documents, EmbeddingFunction, Embeddings
 from chromadb.utils.embedding_functions import register_embedding_function
 from langchain_litellm import ChatLiteLLM
+
+from sage import budget
+
+log = logging.getLogger("sage.llm")
 
 litellm.telemetry = False
 litellm.suppress_debug_info = True
@@ -56,6 +74,17 @@ def chat_model(role: str, api_key: Optional[str] = None) -> ChatLiteLLM:
     return ChatLiteLLM(model=model, temperature=temperature(), api_key=_key_for(model, api_key))
 
 
+def cost_usd(model: str, input_tokens: int, output_tokens: int = 0) -> Optional[float]:
+    """LiteLLM's list-price estimate for a call; None if the model has no price entry."""
+    try:
+        cin, cout = litellm.cost_per_token(model=model, prompt_tokens=input_tokens,
+                                           completion_tokens=output_tokens)
+        return float(cin + cout)
+    except Exception:
+        log.warning("no price for %s; this call is not counted against the spending cap", model)
+        return None
+
+
 @dataclass
 class Completion:
     text: str
@@ -73,6 +102,9 @@ def complete(role: str, messages: List[Dict[str, Any]], api_key: Optional[str] =
              max_tokens: int = 2000) -> Completion:
     """One chat completion with real token usage and LiteLLM's cost estimate."""
     model = model_for(role)
+    reason = budget.check(api_key)
+    if reason:
+        raise budget.BudgetExceeded(reason)
     resp = litellm.completion(model=model, messages=messages, temperature=temperature(),
                               max_tokens=max_tokens, api_key=_key_for(model, api_key))
     usage = getattr(resp, "usage", None)
@@ -80,6 +112,7 @@ def complete(role: str, messages: List[Dict[str, Any]], api_key: Optional[str] =
         cost = litellm.completion_cost(completion_response=resp)
     except Exception:
         cost = None  # model not in LiteLLM's price map
+    budget.record(api_key, cost)
     return Completion(
         text=resp.choices[0].message.content or "",
         input_tokens=getattr(usage, "prompt_tokens", 0) or 0,
@@ -95,11 +128,26 @@ class LiteLLMEmbeddingFunction(EmbeddingFunction[Documents]):
 
     def __init__(self, model: Optional[str] = None, api_key: Optional[str] = None):
         self.model = model or model_for("embedding")
+        self._user_key = api_key  # for the spending cap: is the server paying?
         self._api_key = _key_for(self.model, api_key)
 
     def __call__(self, input: Documents) -> Embeddings:
-        resp = litellm.embedding(model=self.model, input=list(input), api_key=self._api_key)
-        return [item["embedding"] for item in sorted(resp.data, key=lambda d: d["index"])]
+        texts = list(input)
+        cache = embedding_cache()
+        out: List[Optional[List[float]]] = [cache.get(self.model, t) for t in texts]
+        missing = [i for i, v in enumerate(out) if v is None]
+        if missing:
+            reason = budget.check(self._user_key)
+            if reason:
+                raise budget.BudgetExceeded(reason)
+            resp = litellm.embedding(model=self.model, input=[texts[i] for i in missing],
+                                     api_key=self._api_key)
+            usage = getattr(resp, "usage", None)
+            budget.record(self._user_key, cost_usd(self.model, getattr(usage, "prompt_tokens", 0) or 0))
+            for i, item in zip(missing, sorted(resp.data, key=lambda d: d["index"])):
+                out[i] = item["embedding"]
+                cache.remember(self.model, texts[i], item["embedding"])
+        return out
 
     @staticmethod
     def name() -> str:
@@ -117,3 +165,79 @@ class LiteLLMEmbeddingFunction(EmbeddingFunction[Documents]):
     @staticmethod
     def build_from_config(config: Dict[str, Any]) -> "LiteLLMEmbeddingFunction":
         return LiteLLMEmbeddingFunction(model=config.get("model"))
+
+
+# ── prebuilt embeddings ───────────────────────────────────────────────────────
+
+DEFAULT_EMBED_CACHE = Path(__file__).resolve().parent.parent / "index_cache" / "embeddings.npz"
+
+
+class EmbeddingCache:
+    """
+    Read-only map (model, text) -> embedding, loaded from an .npz file. While
+    recording() is active, live embeddings are also kept so build_index.py can
+    save them; otherwise nothing is added at run time, so memory stays bounded.
+    """
+
+    def __init__(self, path: Optional[Path] = None):
+        self.path = Path(path) if path else None
+        self._vectors: Dict[str, List[float]] = {}
+        self._recording = False
+        self._lock = threading.Lock()
+        if self.path and self.path.exists():
+            import numpy as np
+            with np.load(self.path, allow_pickle=False) as data:
+                self._vectors = {k: v.tolist() for k, v in zip(data["keys"].tolist(), data["vectors"])}
+            log.info("loaded %d prebuilt embeddings from %s", len(self._vectors), self.path)
+
+    @staticmethod
+    def key(model: str, text: str) -> str:
+        return hashlib.sha256(f"{model}\0{text}".encode("utf-8")).hexdigest()
+
+    def __len__(self) -> int:
+        return len(self._vectors)
+
+    def get(self, model: str, text: str) -> Optional[List[float]]:
+        return self._vectors.get(self.key(model, text))
+
+    def remember(self, model: str, text: str, vector: List[float]) -> None:
+        if self._recording:
+            with self._lock:
+                self._vectors[self.key(model, text)] = list(vector)
+
+    @contextmanager
+    def recording(self) -> Iterator["EmbeddingCache"]:
+        self._recording = True
+        try:
+            yield self
+        finally:
+            self._recording = False
+
+    def save(self, path: Optional[Path] = None) -> Path:
+        import numpy as np
+        path = Path(path or self.path or DEFAULT_EMBED_CACHE)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        keys = sorted(self._vectors)
+        np.savez_compressed(path, keys=np.array(keys),
+                            vectors=np.array([self._vectors[k] for k in keys], dtype=np.float64))
+        return path
+
+
+_CACHE: Optional[EmbeddingCache] = None
+_CACHE_LOCK = threading.Lock()
+
+
+def embedding_cache() -> EmbeddingCache:
+    """Process-wide cache, loaded once from SAGE_EMBED_CACHE (or the default path)."""
+    global _CACHE
+    with _CACHE_LOCK:
+        if _CACHE is None:
+            _CACHE = EmbeddingCache(Path(os.environ.get("SAGE_EMBED_CACHE", DEFAULT_EMBED_CACHE)))
+        return _CACHE
+
+
+def reset_embedding_cache(cache: Optional[EmbeddingCache] = None) -> None:
+    """Replace the process-wide cache (tests, build_index.py)."""
+    global _CACHE
+    with _CACHE_LOCK:
+        _CACHE = cache

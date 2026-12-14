@@ -9,12 +9,14 @@ Configuration (environment variables):
     SAGE_CORPUS             built-in demo corpus to serve (default: technova)
     SAGE_INVITE_CODES       comma-separated invite codes; if unset, the API is open (local dev only)
     SAGE_RATE_LIMIT         slowapi limit per invite code, or per IP without one (default: 10/minute;200/day)
+    SAGE_MAX_DAILY_USD, SAGE_MAX_MONTHLY_USD   spending cap on the server key, see sage/budget.py
     SAGE_ESCALATION_CONTACT, SAGE_DISCLAIMER   see sage/escalation.py
     SAGE_MAX_SESSIONS       conversation sessions kept in memory, least recent dropped (default: 500)
 
 Endpoints:
     GET  /healthz    liveness + configuration summary (no auth, no model call)
     POST /v1/query   ask a question; header X-Invite-Code required when invite codes are set
+                     (429 when rate limited, 503 when the spending cap is reached)
 """
 from __future__ import annotations
 
@@ -35,6 +37,7 @@ from slowapi.middleware import SlowAPIMiddleware
 from slowapi.util import get_remote_address
 from starlette.responses import JSONResponse
 
+from sage import access, budget
 from sage import escalation as esc
 from sage import llm
 from sage.core import SAGEConversationSession, SAGEPipeline
@@ -47,16 +50,10 @@ MAX_QUESTION_CHARS = 1200  # same cap as core.sanitize_query
 
 # ── settings ──────────────────────────────────────────────────────────────────
 
-def _invite_codes() -> List[str]:
-    return [c.strip() for c in os.environ.get("SAGE_INVITE_CODES", "").split(",") if c.strip()]
-
-
-def _rate_limit() -> str:
-    return os.environ.get("SAGE_RATE_LIMIT", "10/minute;200/day")
-
-
-def _valid_invite(code: Optional[str]) -> bool:
-    return bool(code) and any(secrets.compare_digest(code, c) for c in _invite_codes())
+# Same rules as the UI (sage/access.py)
+_invite_codes = access.invite_codes
+_rate_limit = access.rate_limit
+_valid_invite = access.valid_invite
 
 
 def _rate_key(request: Request) -> str:
@@ -103,7 +100,7 @@ class SessionStore:
     def get(self, session_id: Optional[str], owner: str = "") -> SAGEConversationSession:
         with self._lock:
             entry = self._sessions.get(session_id) if session_id else None
-            if entry and secrets.compare_digest(entry[0], owner):
+            if entry and secrets.compare_digest(entry[0].encode(), owner.encode()):
                 self._sessions.move_to_end(session_id)
                 return entry[1]
             sess = SAGEConversationSession(session_id=uuid.uuid4().hex)
@@ -156,6 +153,8 @@ def create_app(pipeline_factory: Callable[[], SAGEPipeline] = build_default_pipe
         app.state.sessions = SessionStore(int(os.environ.get("SAGE_MAX_SESSIONS", "500")))
         if not _invite_codes():
             log.warning("SAGE_INVITE_CODES is not set: the API is open. Use this for local development only.")
+        if not budget.enabled():
+            log.warning("No spending cap (SAGE_MAX_DAILY_USD / SAGE_MAX_MONTHLY_USD). Use this for local development only.")
         yield
 
     app = FastAPI(title="SAGE API", version=API_VERSION, lifespan=lifespan,
@@ -182,6 +181,7 @@ def create_app(pipeline_factory: Callable[[], SAGEPipeline] = build_default_pipe
             "vector_index": getattr(pipeline, "collection", None) is not None,
             "models": {role: llm.model_for(role) for role in llm.DEFAULT_MODELS},
             "auth": "invite" if _invite_codes() else "open",
+            "spending_cap": budget.caps() if budget.enabled() else None,
         }
 
     @app.post("/v1/query", response_model=QueryResponse, dependencies=[Depends(require_invite)])
@@ -193,6 +193,8 @@ def create_app(pipeline_factory: Callable[[], SAGEPipeline] = build_default_pipe
         except Exception:
             log.exception("pipeline failure")
             raise HTTPException(status_code=502, detail="SAGE could not answer right now. Try again later.")
+        if result.get("budget_exceeded"):
+            raise HTTPException(status_code=503, detail=result.get("response", "Spending limit reached."))
         text = result.get("response", "")
         if text.startswith(("[Agent error", "[API error")):
             log.error("model call failed: %s", text[:500])  # server log only; never echoed to clients

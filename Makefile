@@ -6,7 +6,7 @@
 
 PY ?= .venv/bin/python
 
-.PHONY: setup lock test redteam audit eval-retrieval-offline eval-retrieval eval-answers eval-offline eval
+.PHONY: setup lock index test redteam audit eval-retrieval-offline eval-retrieval eval-answers eval-offline eval
 
 setup:
 	uv venv --python 3.11 .venv
@@ -15,6 +15,11 @@ setup:
 # Regenerate the lock after changing app/requirements.txt
 lock:
 	uv pip compile app/requirements.txt --universal --python-version 3.11 --generate-hashes -o app/requirements.lock
+
+# Prebuilt demo-corpus embeddings for a fast cold start (needs OPENAI_API_KEY; costs < $0.001).
+# The Docker build does this itself when given the key as a build secret.
+index:
+	cd app && ../$(PY) build_index.py
 
 test:
 	cd app && ../$(PY) -m pytest tests -q

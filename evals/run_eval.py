@@ -13,6 +13,9 @@ Subcommands
   answers    Full pipeline (LangGraph agent, as the app runs it) on every case.
              Risk-level accuracy, expected-section recall, real token usage,
              latency p50/p95 and cost. Needs OPENAI_API_KEY; costs money.
+  rescore    Re-scores saved answer runs against a label set, no model calls.
+  coldstart  Load time of every demo corpus with live embeddings vs the prebuilt
+             cache from `make index`. Needs OPENAI_API_KEY (< $0.001).
 
 Every run writes evals/results/<subcommand>_<UTC timestamp>_<commit>.json with the
 per-case rows and a summary, so each number in docs/results.md traces to a file.
@@ -496,6 +499,56 @@ def cmd_rescore(args) -> None:
     print(f"→ {path.relative_to(ROOT)}")
 
 
+def cmd_coldstart(args) -> None:
+    """Demo-corpus load time: live embeddings vs the prebuilt cache (make index)."""
+    from sage import llm
+    from sage.rag import DEMO_ORGANIZATIONS, load_demo
+
+    key = require_key()
+    cache_path = Path(os.environ.get("SAGE_EMBED_CACHE", llm.DEFAULT_EMBED_CACHE))
+    if not cache_path.exists():
+        raise SystemExit(f"No prebuilt cache at {cache_path}: run `make index` first.")
+    calls = {"n": 0}
+    real_embedding = llm.litellm.embedding
+
+    def counting_embedding(*a, **kw):
+        calls["n"] += 1
+        return real_embedding(*a, **kw)
+
+    llm.litellm.embedding = counting_embedding
+    rows = []
+    try:
+        for mode, cache, api_key in (("live", None, key), ("prebuilt", cache_path, "")):
+            for org in DEMO_ORGANIZATIONS:
+                for i in range(args.repeats):
+                    llm.reset_embedding_cache(llm.EmbeddingCache(cache))
+                    before = calls["n"]
+                    t0 = time.perf_counter()
+                    chunks, _, col, _ = load_demo(org, api_key)
+                    wall = time.perf_counter() - t0
+                    rows.append({"mode": mode, "org": org, "run": i + 1, "chunks": len(chunks),
+                                 "indexed": col is not None and col.count() == len(chunks),
+                                 "embedding_calls": calls["n"] - before, "seconds": round(wall, 4)})
+    finally:
+        llm.litellm.embedding = real_embedding
+        llm.reset_embedding_cache(None)
+    summary = {}
+    for mode in ("live", "prebuilt"):
+        r = [x for x in rows if x["mode"] == mode]
+        summary[mode] = {"median_s": round(statistics.median(x["seconds"] for x in r), 4),
+                         "p95_s": percentile([x["seconds"] for x in r], 95),
+                         "embedding_calls": sum(x["embedding_calls"] for x in r),
+                         "all_indexed": all(x["indexed"] for x in r),
+                         "key_used": mode == "live"}
+    summary["loads_per_mode"] = len(DEMO_ORGANIZATIONS) * args.repeats
+    print(f"Demo corpus load ({summary['loads_per_mode']} loads per mode, 5 demo orgs)")
+    for mode in ("live", "prebuilt"):
+        m = summary[mode]
+        print(f"  {mode:8s} median {m['median_s']:.3f}s | p95 {m['p95_s']:.3f}s | "
+              f"embedding calls {m['embedding_calls']} | all indexed {m['all_indexed']}")
+    print(f"→ {save('coldstart', summary, rows).relative_to(ROOT)}")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -523,6 +576,9 @@ def main() -> None:
     a.add_argument("--price-out", type=float, default=10.00,
                    help="USD per 1M output tokens (default: gpt-4o list price; verify current pricing)")
     a.set_defaults(fn=cmd_answers)
+    cs = sub.add_parser("coldstart", help="demo load time, live embeddings vs prebuilt cache (needs key + make index)")
+    cs.add_argument("--repeats", type=int, default=3)
+    cs.set_defaults(fn=cmd_coldstart)
     args = ap.parse_args()
     args.fn(args)
 

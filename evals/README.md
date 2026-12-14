@@ -10,12 +10,14 @@ make eval           # adds hybrid retrieval and the full agent run (needs OPENAI
 
 | Command | What it measures | Needs key |
 |---|---|---|
-| `make test` | 33 unit tests in `app/tests` | no |
+| `make test` | 106 tests: `app/tests` (99) and the eval scoring in `evals/tests` (7) | no |
 | `make redteam` | `core.is_injection` + `core.sanitize_query` on 62 vectors (37 attacks, 25 legit): block rate and false positive rate | no |
 | `make audit` | Eval labels vs the TechNova corpus, and the app's own chunk / citation labels vs the corpus | no |
 | `make eval-retrieval-offline` | recall@5, hit@5, MRR of `SAGEPipeline._rag_search` on its keyword fallback path | no |
 | `make eval-retrieval` | Same metrics on the production hybrid path (0.6 semantic + 0.4 keyword) | yes (embeddings only, cents) |
 | `make eval-answers` | Full LangGraph agent on all 57 cases: risk accuracy by category, expected-section recall, real token usage, cost, p50/p95 latency | yes (roughly a few dollars on gpt-4o) |
+
+| `make index` then `python evals/run_eval.py coldstart` | Load time of the 5 demo corpora with live embeddings vs the prebuilt cache, and the embedding calls each makes | yes (< $0.001) |
 
 `python evals/run_eval.py answers --limit 3` runs a 3-case smoke test first.
 

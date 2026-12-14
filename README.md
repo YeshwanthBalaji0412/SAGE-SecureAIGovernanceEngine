@@ -371,7 +371,8 @@ Measured with the commands in the [Makefile](Makefile); method, result files and
 | Chunks indexed under the wrong policy | **0 / 24** | 3 / 24 | `make audit` |
 | Injection filter: attacks blocked / normal questions blocked | **37 / 37** · **0 / 25** | same | `make redteam` |
 | Cost / p95 latency per question | **$0.012 / 6.8 s** | $0.011 / 6.9 s | `make eval-answers` |
-| Tests (no API key) | **79** | 33 | `make test` |
+| Demo corpus load (median, 15 loads) | **0.006 s**, no model call | 0.45 s | `run_eval.py coldstart` |
+| Tests (no API key) | **106** | 33 | `make test` |
 
 | Built | |
 |---|---|
@@ -477,15 +478,24 @@ The app opens at **http://localhost:8501**
 
 ## Running with Docker
 
-Build from the repository root. `.dockerignore` keeps `app/.env` out of the image, so the key is only ever passed at run time.
+Build from the repository root. `.dockerignore` keeps `app/.env` out of the image.
 
 ```bash
-docker build -t sage .
+# Optional build secret: embeds the 5 demo corpora into the image, so loading a demo
+# makes no model call. The secret is mounted for one step only and never stored in a layer.
+docker build --secret id=OPENAI_API_KEY,env=OPENAI_API_KEY -t sage .   # or: docker build -t sage .
 docker run -p 8501:8501 --env-file app/.env sage                    # Streamlit UI
 docker run -p 8000:8000 --env-file app/.env -e SAGE_MODE=api sage   # HTTP API
 ```
 
 Open **http://localhost:8501** for the UI, or **http://localhost:8000/docs** for the API.
+
+The same safety rails apply to the UI and the API:
+
+- **Invite codes and rate limits.** With `SAGE_INVITE_CODES` set, the UI asks for a code before loading documents or answering, and the API requires the `X-Invite-Code` header. Each code (or client, without one) gets `SAGE_RATE_LIMIT` questions.
+- **The server key stays on the server.** The UI never puts it in a form field. Visitors may enter their own key instead.
+- **Spending cap.** Every model call on the server key is priced and added to a ledger. Past `SAGE_MAX_DAILY_USD` or `SAGE_MAX_MONTHLY_USD`, SAGE stops answering until the next day or month (UI notice, API 503). The image defaults are $2 a day and $15 a month. This is a soft cap that resets if the container restarts without persistent storage, so also set a hard monthly limit in your OpenAI billing settings.
+- **Uploads** are limited to `SAGE_MAX_UPLOAD_MB` (default 10).
 
 ---
 
@@ -503,7 +513,8 @@ Open **http://localhost:8501** for the UI, or **http://localhost:8000/docs** for
 | `OPENAI_API_KEY` | | Key for `openai/*` models (server-side only) |
 | `SAGE_MODEL_AGENT`, `SAGE_MODEL_DIRECT`, `SAGE_MODEL_EMBEDDING` | `openai/gpt-4o`, `openai/gpt-4o`, `openai/text-embedding-3-small` | Model per role, any LiteLLM model name |
 | `SAGE_INVITE_CODES` | unset (open) | Comma-separated codes required in the `X-Invite-Code` header |
-| `SAGE_RATE_LIMIT` | `10/minute;200/day` | Per invite code, or per IP without one |
+| `SAGE_RATE_LIMIT` | `10/minute;200/day` | Per invite code, or per IP without one (UI and API) |
+| `SAGE_MAX_DAILY_USD`, `SAGE_MAX_MONTHLY_USD` | unset (no cap); image: `2`, `15` | Spending cap on the server key; `/v1/query` returns 503 once reached |
 | `SAGE_CORPUS` | `technova` | Built-in demo corpus served by the API |
 | `SAGE_ESCALATION_CONTACT` | `your compliance team` | Who to confirm with on Medium/High-risk answers |
 | `SAGE_DISCLAIMER` | "not legal advice" text | Shown with every answer (API and UI) |
@@ -519,7 +530,7 @@ cd app
 python -m pytest tests -v
 ```
 
-Expected: **68 passed** (component, LiteLLM layer, API and headless UI tests). Or from the repo root: `make test`.
+Expected: **99 passed** (component, LiteLLM layer, safety rails, API and headless UI tests). From the repo root, `make test` also runs the 7 eval-scoring tests (106 in all).
 
 ---
 

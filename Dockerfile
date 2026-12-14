@@ -1,8 +1,12 @@
+# syntax=docker/dockerfile:1
 # SAGE image. Multi-stage: compilers stay in the builder, runtime is slim and non-root.
-#   docker build -t sage .
+#   docker build -t sage .                                                  # demo index built at first load
+#   docker build --secret id=OPENAI_API_KEY,env=OPENAI_API_KEY -t sage .    # demo index built into the image
 #   docker run -p 8501:8501 --env-file app/.env sage                       # Streamlit UI
 #   docker run -p 8000:8000 --env-file app/.env -e SAGE_MODE=api sage      # FastAPI
-# Secrets are passed at run time only; .dockerignore keeps app/.env out of the build.
+# Secrets: the key is passed at run time, or as a BuildKit build secret (mounted for one
+# RUN step only, never stored in a layer). .dockerignore keeps app/.env out of the build.
+# Hugging Face Spaces mounts Space secrets the same way, under the secret's name.
 
 FROM python:3.11-slim AS builder
 RUN apt-get update && apt-get install -y --no-install-recommends build-essential \
@@ -20,14 +24,25 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl \
     && useradd -m -u 1000 user \
     && mkdir -p /home/user/app/logs && chown -R user:user /home/user/app
 COPY --from=builder /opt/venv /opt/venv
+# Spending caps on the server key (sage/budget.py); override at run time.
 ENV PATH=/opt/venv/bin:$PATH \
     HOME=/home/user \
     PYTHONUNBUFFERED=1 \
     ANONYMIZED_TELEMETRY=False \
-    SAGE_MODE=ui
+    SAGE_MODE=ui \
+    SAGE_MAX_DAILY_USD=2 \
+    SAGE_MAX_MONTHLY_USD=15
 WORKDIR /home/user/app
 COPY --chown=user:user app/ .
 USER user
+# Embed the built-in demo corpora now, so a cold start makes no embedding call.
+# Without the build secret this is skipped and demos are embedded at first load.
+RUN --mount=type=secret,id=OPENAI_API_KEY,uid=1000,mode=0400 \
+    if [ -s /run/secrets/OPENAI_API_KEY ]; then \
+      OPENAI_API_KEY="$(cat /run/secrets/OPENAI_API_KEY)" python build_index.py; \
+    else \
+      echo "No OPENAI_API_KEY build secret: demo embeddings will be computed at first load."; \
+    fi
 EXPOSE 8501 8000
 HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
   CMD sh -c 'if [ "$SAGE_MODE" = api ]; then curl -fs "http://localhost:${PORT:-8000}/healthz"; else curl -fs http://localhost:8501/_stcore/health; fi' || exit 1

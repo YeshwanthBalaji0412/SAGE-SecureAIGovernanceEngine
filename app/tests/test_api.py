@@ -157,3 +157,31 @@ def test_other_callers_cannot_join_a_session(monkeypatch):
                    headers={"X-Invite-Code": "bob"})
         assert r.json()["session_id"] != sid
         assert c.app.state.sessions.get(sid, "invite:alice").turn_count == 1
+
+
+def test_spending_cap_returns_503(monkeypatch):
+    class OverBudget(FakePipeline):
+        def query(self, question, session, use_agent=True):
+            return {"blocked": False, "budget_exceeded": True,
+                    "response": "SAGE has reached its spending limit for today."}
+    with client(OverBudget())[0] as c:
+        r = ask(c)
+    assert r.status_code == 503 and "spending limit" in r.json()["detail"]
+
+
+def test_healthz_reports_caps(monkeypatch):
+    monkeypatch.setenv("SAGE_MAX_MONTHLY_USD", "15")
+    with client()[0] as c:
+        body = c.get("/healthz").json()
+    assert body["spending_cap"] == {"daily": 0.0, "monthly": 15.0}
+    monkeypatch.delenv("SAGE_MAX_MONTHLY_USD")
+    with client()[0] as c:
+        assert c.get("/healthz").json()["spending_cap"] is None
+
+
+def test_non_ascii_invite_code_is_401_not_500(monkeypatch):
+    monkeypatch.setenv("SAGE_INVITE_CODES", "alpha")
+    with client()[0] as c:
+        r = c.post("/v1/query", json={"question": "Can I work from Germany?"},
+                   headers={"X-Invite-Code": "café".encode("utf-8")})  # raw UTF-8 bytes on the wire
+        assert r.status_code == 401

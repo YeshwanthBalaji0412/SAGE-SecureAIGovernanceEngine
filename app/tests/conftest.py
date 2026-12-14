@@ -1,0 +1,22 @@
+"""Every test starts with no caps, no invite codes, a private ledger and no prebuilt embeddings."""
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+
+import pytest
+
+from sage import access
+from sage import llm
+
+
+@pytest.fixture(autouse=True)
+def isolated_settings(monkeypatch, tmp_path):
+    for k in ("SAGE_MAX_DAILY_USD", "SAGE_MAX_MONTHLY_USD", "SAGE_INVITE_CODES", "SAGE_RATE_LIMIT"):
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setenv("SAGE_SPEND_LEDGER", str(tmp_path / "spend_ledger.json"))
+    monkeypatch.setenv("SAGE_EMBED_CACHE", str(tmp_path / "no_such_cache.npz"))
+    monkeypatch.setattr(access, "UI_LIMITER", access.RateLimiter())
+    llm.reset_embedding_cache(None)
+    yield
+    llm.reset_embedding_cache(None)

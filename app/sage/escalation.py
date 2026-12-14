@@ -37,6 +37,8 @@ def escalation(result: Dict[str, Any]) -> Dict[str, Any]:
 
     if result.get("blocked"):
         return out(False, "Request was blocked.")
+    if result.get("budget_exceeded") or result.get("rate_limited"):
+        return out(False, "No answer was given.")
     if result.get("grounded") is False:
         return out(True, "The policy documents do not cover this question.")
     risk = result.get("risk_level", "Unknown")
