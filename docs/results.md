@@ -50,11 +50,30 @@ Commit `9e455b7`. One result file of each kind is stamped `acc2a31`, the same ch
 | Tokens / cost per query (mean of 3) | 3,531 / $0.011 | 3,690 / $0.012 | same |
 | p50 / p95 latency (mean of 3) | 4.7 s / 6.9 s | 4.9 s / 6.9 s | same |
 
+### B1 local hardening (`feature/b1-local-hardening`)
+
+All model calls now go through LiteLLM (`app/sage/llm.py`), so the provider and model are configuration. Commit `c812fa4` is the LiteLLM change on its own; the API, escalation and Docker work came after it and don't touch the answer path. Nothing is deployed: the API and the image are tested locally only.
+
+| Check | Before (policy-ID fix) | After | Evidence |
+|---|---|---|---|
+| Hybrid retrieval recall@5 / hit@5 / MRR | 0.777 / 0.885 / 0.777 | **0.777 / 0.885 / 0.777** (identical vectors via LiteLLM) | `retrieval-hybrid_20261214T153902Z_c812fa4.json` |
+| Risk accuracy, mean of 3 runs | 49.7% (45.6–56.1) | **52.6%** (52.6, 52.6, 52.6): no regression, within run-to-run noise | `answers_*_c812fa4.json` (3 files) |
+| Expected-section citation recall (mean of 3) | 0.635 | 0.625 | same |
+| Tokens / cost per query (mean of 3) | 3,690 / $0.012 | 3,696 / $0.012 | same |
+| App's own token count matches real usage | estimate (words × 2) | **57 / 57 exact** | `pipeline_reported_tokens` column, same files |
+| Tests (no network) | 43 | **68** (adds LiteLLM layer, API, headless UI) | `make test` |
+| API: no invite code / wrong code | n/a | 401 | `app/tests/test_api.py` + local run |
+| API: rate limit (per invite code, per IP) | n/a | 429 after the limit; `/healthz` exempt | same |
+| API: model failure | n/a | 502, no internal detail in the body | same |
+| Docker image | single stage, root, `docker build` copied `app/.env` into the image | multi-stage, non-root, `.env` excluded, health checks healthy in UI and API mode | local `docker build` / `docker run` |
+
 ## Known v1 defects found by the baseline
 
 These are measured, not fixed: B0 records the starting point. Each should get its own fix PR with a before/after row in this file.
 
 ### 1. Remote Work §4–§6 are indexed as the Data Privacy Policy
+
+**Fixed** in `fix/policy-id-attribution` (see the before/after above).
 
 `rag.chunk_text` and `rag.build_section_lookup` switch the "current policy" whenever a policy ID appears in the text, to support multi-policy files. Remote Work §4.3 says *"Must comply with POL-DP-2025 and POL-IS-2025"*, so everything after it is attributed to `POL-DP-2025` (`make audit`):
 
@@ -66,11 +85,11 @@ These are measured, not fixed: B0 records the starting point. Each should get it
 
 ### 2. Risk-level parser
 
-`core.extract_risk_level` returns `"N/a"` for an N/A verdict (`str.capitalize`) and `"Unknown"` when the model writes `**Risk Level:** High`. The UI and audit log show this value. The eval uses its own parser and reports how often the two disagree.
+`core.extract_risk_level` returns `"N/a"` for an N/A verdict (`str.capitalize`) and `"Unknown"` when the model writes `**Risk Level:** High`. The UI and audit log show this value. The eval uses its own parser and reports how often the two disagree. **Fixed** in `fix/risk-level-parser`.
 
 ### 3. Token counts on the agent path are estimates
 
-`SAGEPipeline.query` logs `tokens = words × 2` for the agent path, which is the app's default. The eval records real usage from the LangChain callback instead.
+`SAGEPipeline.query` logs `tokens = words × 2` for the agent path, which is the app's default. The eval records real usage from the LangChain callback instead. **Fixed in B1** (real usage from LiteLLM).
 
 ### 4. Eval label issues
 
