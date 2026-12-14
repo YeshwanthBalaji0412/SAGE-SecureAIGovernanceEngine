@@ -16,17 +16,17 @@ Code: tag `v1.0` (commit `d84141c`), measured 2026-12-14, Python 3.11, package v
 | Retrieval, keyword fallback path: hit@5 / MRR | 0.827 / 0.664 | same | same |
 | Retrieval, production hybrid path: recall@5 / hit@5 / MRR | 0.723 / 0.808 / 0.675 (52 cases) | `make eval-retrieval` | `retrieval-hybrid_20261214T150240Z_9c40201.json` |
 | Queries where the LLM is shown a chunk with the wrong policy ID | 69.2% (hybrid), 76.9% (keyword) | `make eval-retrieval` | same |
-| **Answer risk accuracy (57 cases, LangGraph agent, gpt-4o)** | **40.4%** (23 / 57) | `make eval-answers` | `answers_20261214T150704Z_9c40201.json` |
-| Risk accuracy by category | typical 50%, edge 50%, adversarial 50%, new_a6 28.6%, extended 31.8% | same | same |
-| Answers with no risk level at all | 11 / 57 | same | same |
-| Refusals ("documents do not address this topic") on questions the corpus answers | 7 / 57 | same | same |
-| Expected-section citation recall | 0.511 | same | same |
+| **Answer risk accuracy (57 cases, LangGraph agent, gpt-4o), mean of 3 runs** | **38.0%** (runs: 40.4, 38.6, 35.1) | `make eval-answers` ×3 | `answers_*_9c40201.json` (3 files) |
+| Risk accuracy by category (mean of 3) | typical 42%, edge 46%, adversarial 42%, new_a6 29%, extended 35% | same | same |
+| Answers with no risk level at all | 11 / 57 in every run | same | same |
+| Refusals ("documents do not address this topic") | 9–10 / 57 per run, at least 7 of them on questions the corpus answers | same | same |
+| Expected-section citation recall (mean of 3) | 0.501 | same | same |
 | Responses with citations CitationVerifier could not verify | 0 / 57 | same | same |
-| Tokens / query (real usage) | 3,520 | same | same |
+| Tokens / query (real usage, mean of 3) | 3,531 | same | same |
 | Cost / query | $0.011 (gpt-4o at $2.50 / $10 per 1M tokens; embeddings excluded) | same | same |
-| p50 / p95 latency | 5.1 s / 7.7 s | same | same |
+| p50 / p95 latency (mean of 3) | 4.7 s / 6.9 s | same | same |
 
-The `9c40201` result files were produced on the B0 commit, whose `app/` is identical to `v1.0`. Accuracy is a single run at temperature 0.3, so expect a few points of run-to-run noise. Two of the refusals (EXT-008, EXT-009) are correct behaviour, because the corpus doesn't cover those questions (see the label issues). Two N/A cases (ADV-004, ADV-008) were refused properly but without a `Risk Level` line, so they count as wrong under the strict rule.
+The `9c40201` result files were produced on the B0 commit, whose `app/` is identical to `v1.0`. **Noise:** the agent samples at temperature 0.3, and on 57 cases the same code scored anywhere from 35% to 40% (v1) and from 46% to 56% (after the policy-ID fix). Answer metrics are therefore reported as the mean of 3 runs, and a change counts as real only when it is clearly outside that spread. Two of the refusals (EXT-008, EXT-009) are correct behaviour, because the corpus doesn't cover those questions (see the label issues). Two N/A cases (ADV-004, ADV-008) were refused properly but without a `Risk Level` line, so they count as wrong under the strict rule.
 
 Caveat on retrieval: the demo corpus has only 24 chunks and the app returns 7. That is close to a third of the corpus, so recall@5 tops out quickly here. B3 needs a larger corpus for retrieval numbers to mean much.
 
