@@ -274,3 +274,49 @@ class TestHelpers:
 
     def test_extract_risk_level_unknown(self):
         assert extract_risk_level("no risk level here") == "Unknown"
+
+
+# ── Policy-ID attribution in chunking and the citation lookup ─────────────────
+# Regression: a clause citing another policy ("4.3 Must comply with POL-DP-2025")
+# used to relabel every later section of the document with that policy's ID.
+
+from sage.rag import DEMO_ORGANIZATIONS, build_section_lookup, chunk_text
+
+
+class TestPolicyAttribution:
+    def test_every_demo_chunk_keeps_its_own_policy_id(self):
+        for org_key, org in DEMO_ORGANIZATIONS.items():
+            for pid, (name, text) in org["policies"].items():
+                wrong = [c["chunk_id"] for c in chunk_text(text, pid, name) if c["policy_id"] != pid]
+                assert not wrong, f"{org_key}/{pid}: {wrong}"
+
+    def test_cross_reference_does_not_switch_policy(self):
+        text = DEMO_ORGANIZATIONS["technova"]["policies"]["POL-RW-2025"][1]
+        sections = {c["section"]: c["policy_id"] for c in chunk_text(text, "POL-RW-2025", "RW")}
+        assert sections["4"] == sections["5"] == sections["6"] == "POL-RW-2025"
+
+    def test_section_lookup_attributes_subsections_correctly(self):
+        text = DEMO_ORGANIZATIONS["technova"]["policies"]["POL-RW-2025"][1]
+        lookup = build_section_lookup(text, "POL-RW-2025")
+        for sec in ["4.3", "4.4", "4.5", "5.1", "5.2", "6.1"]:
+            assert f"POL-RW-2025§{sec}" in lookup
+        assert not any(k.startswith("POL-DP-2025") for k in lookup)
+
+    def test_multi_policy_file_switches_on_titles(self):
+        pols = DEMO_ORGANIZATIONS["technova"]["policies"]
+        combined = "\n\n".join(text for _, text in pols.values())
+        chunks = chunk_text(combined, "POL-RW-2025", "All")
+        by_title = {}
+        for c in chunks:
+            if c["text"].startswith("Section 1:"):
+                by_title.setdefault("purpose", []).append(c["policy_id"])
+        assert by_title["purpose"] == ["POL-RW-2025", "POL-DP-2025", "POL-IS-2025"]
+        lookup = build_section_lookup(combined, "POL-RW-2025")
+        assert "POL-RW-2025§4.4" in lookup and "POL-DP-2025§4.4" not in lookup
+        assert "POL-IS-2025§8.2" in lookup
+
+    def test_unstructured_text_uses_title_lines(self):
+        body = " ".join(["word"] * 200)
+        text = f"ALPHA POLICY (POL-AA-2025)\n{body} see POL-ZZ-2025 for details.\n{body}"
+        chunks = chunk_text(text, "POL-AA-2025", "Alpha")
+        assert {c["policy_id"] for c in chunks} == {"POL-AA-2025"}

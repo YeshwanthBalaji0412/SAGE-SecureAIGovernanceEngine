@@ -85,6 +85,31 @@ def _infer_policy_id(text: str, filename: str) -> str:
 # Matches policy IDs with any number of segments: POL-XX-2025, POL-RW-NOVA-2025, etc.
 _POL_ID_RE = re.compile(r'\b(POL-[A-Z0-9]+(?:-[A-Z0-9]+)*-\d{4})\b')
 
+# Lines that are clauses or headers inside a policy, never a policy's own title.
+_CLAUSE_START_RE = re.compile(
+    r'^\s*(?:\d|[IVX]+\.\s|(?:Section|SECTION|Article|ARTICLE)\b|[-•*§])'
+)
+
+
+def _declared_policy_id(line: str) -> str | None:
+    """
+    Return the policy ID a line *declares* (a title such as
+    "REMOTE WORK POLICY (POL-RW-2025)" or "Policy ID: POL-RW-2025"), or None.
+
+    A clause that merely *references* another policy, such as
+    "4.3 Must comply with POL-DP-2025 and POL-IS-2025 at all times.",
+    does not start a new policy: numbered clauses, section headers, bullets and
+    full sentences are ignored. Switching on any mention mislabelled every
+    section after such a reference.
+    """
+    m = _POL_ID_RE.search(line)
+    if not m:
+        return None
+    s = line.strip()
+    if _CLAUSE_START_RE.match(s) or s.endswith(".") or len(s.split()) > 12:
+        return None
+    return m.group(1)
+
 
 def chunk_text(text: str, policy_id: str, policy_name: str) -> List[Dict]:
     """
@@ -114,36 +139,51 @@ def chunk_text(text: str, policy_id: str, policy_name: str) -> List[Dict]:
         current_pid = policy_id          # tracks the active policy ID
         for idx, sec in enumerate(section_splits):
             sec = sec.strip()
-            if len(sec) < 40:
-                continue
-            # If a new POL-XX-XXXX appears at the start of this chunk, switch to it
-            pid_m = _POL_ID_RE.search(sec[:300])
-            if pid_m:
-                current_pid = pid_m.group(1)
-            m = re.match(r'(?:Section|SECTION|Article|ARTICLE)\s+(\d[\d.]*)', sec)
-            section_num = m.group(1) if m else str(idx)
-            chunks.append({
-                "text":        sec,
-                "policy_id":   current_pid,
-                "policy_name": policy_name,
-                "section":     section_num,
-                "chunk_id":    f"{current_pid}-S{section_num}-{idx}",
-            })
+            lines = sec.split("\n")
+            # A policy title on the chunk's first line starts that policy here
+            first_pid = _declared_policy_id(lines[0]) if lines else None
+            if first_pid:
+                current_pid = first_pid
+            if len(sec) >= 40:
+                m = re.match(r'(?:Section|SECTION|Article|ARTICLE)\s+(\d[\d.]*)', sec)
+                section_num = m.group(1) if m else str(idx)
+                chunks.append({
+                    "text":        sec,
+                    "policy_id":   current_pid,
+                    "policy_name": policy_name,
+                    "section":     section_num,
+                    "chunk_id":    f"{current_pid}-S{section_num}-{idx}",
+                })
+            # A title later in the chunk (the next policy's header at the end of
+            # this section, in a multi-policy file) applies from the next chunk on
+            for line in lines[1:]:
+                pid = _declared_policy_id(line)
+                if pid:
+                    current_pid = pid
         return chunks
 
     # Strategy 2: paragraph-level chunking — use smaller windows (150 words)
     # for slide-deck / short-bullet documents so each chunk stays focused
-    words = text.split()
+    # Record where each policy title sits, as a word offset, before the line
+    # structure is lost by splitting into words.
+    words: List[str] = []
+    titles: List[Tuple[int, str]] = []
+    for line in text.split("\n"):
+        pid = _declared_policy_id(line)
+        if pid:
+            titles.append((len(words), pid))
+        words.extend(line.split())
     # Smaller window for slide/bullet docs (avg slide ≈ 50 words → 150 = ~3 slides per chunk)
     WIN, OVERLAP = 150, 30
-    current_pid = policy_id
     for i, start in enumerate(range(0, len(words), WIN - OVERLAP)):
         segment = " ".join(words[start: start + WIN])
         if len(segment) < 40:
             continue
-        pid_m = _POL_ID_RE.search(segment[:200])
-        if pid_m:
-            current_pid = pid_m.group(1)
+        # Active policy: the last title at or shortly after the window start
+        current_pid = policy_id
+        for pos, pid in titles:
+            if pos <= start + OVERLAP:
+                current_pid = pid
         chunks.append({
             "text":        segment,
             "policy_id":   current_pid,
@@ -167,10 +207,10 @@ def build_section_lookup(text: str, policy_id: str) -> Dict[str, str]:
     lookup: Dict[str, str] = {}
     current_pid = policy_id
     for line in text.split("\n"):
-        # Update current policy ID if a new one appears on this line
-        pid_m = _POL_ID_RE.search(line)
-        if pid_m:
-            current_pid = pid_m.group(1)
+        # Switch policy only on a title line, not on a clause that cites another policy
+        pid = _declared_policy_id(line)
+        if pid:
+            current_pid = pid
         stripped = line.strip()
         # Match "Section X.X" or "X.X" at line start
         m = re.match(
