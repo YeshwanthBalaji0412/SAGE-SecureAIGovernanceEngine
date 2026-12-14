@@ -320,3 +320,41 @@ class TestPolicyAttribution:
         text = f"ALPHA POLICY (POL-AA-2025)\n{body} see POL-ZZ-2025 for details.\n{body}"
         chunks = chunk_text(text, "POL-AA-2025", "Alpha")
         assert {c["policy_id"] for c in chunks} == {"POL-AA-2025"}
+# ── Markdown-tolerant field parsing ───────────────────────────────────────────
+# Regression: "N/A" came back as "N/a", and "**Risk Level:** High" as "Unknown",
+# which also cost the ConfidenceScorer its risk-clarity points.
+
+from sage.core import extract_field, extract_score
+
+MOCK_BOLD = """**Answer:** You need HR and Legal approval.
+
+**Citations:**
+- POL-RW-2025, Section 4.2 — more than 30 days needs HR and Legal
+
+**Risk Level:** Medium
+**Confidence Score:** 80
+**Reasoning:** 45 days exceeds the 30-day threshold."""
+
+
+class TestMarkdownParsing:
+    def test_na_is_not_capitalised_wrongly(self):
+        assert extract_risk_level("Risk Level: N/A — out of scope") == "N/A"
+        assert extract_risk_level("Risk Level: n/a") == "N/A"
+
+    def test_bold_risk_level(self):
+        assert extract_risk_level(MOCK_BOLD) == "Medium"
+        assert extract_risk_level("- **Risk Level**: **High** — active violation") == "High"
+
+    def test_heading_fields(self):
+        text = "### Answer: Yes.\n### Risk Level: Low\n### Reasoning: Within limits."
+        assert extract_field(text, "Answer") == "Yes."
+        assert extract_risk_level(text) == "Low"
+
+    def test_bold_fields_and_scores(self):
+        assert extract_field(MOCK_BOLD, "Answer") == "You need HR and Legal approval."
+        assert "POL-RW-2025" in extract_field(MOCK_BOLD, "Citations")
+        assert extract_score(MOCK_BOLD, "Confidence") == 80
+
+    def test_bold_response_gets_risk_clarity_credit(self):
+        plain = MOCK_BOLD.replace("**", "")
+        assert ConfidenceScorer().score(MOCK_BOLD)["score"] == ConfidenceScorer().score(plain)["score"]
