@@ -1,0 +1,19 @@
+{
+  "_doc": "Registered prompt versions. Every logged answer records these IDs. If a prompt changes, tests/test_observability.py fails until you bump its version here, set the new sha256 (python -m sage.prompt_versions prints it) and note the eval result in docs/results.md.",
+  "system": {
+    "version": "v1",
+    "sha256": "0fdf08aae7ffc59e",
+    "covers": "app/sage/prompts.py (system prompt builder, org-type extras, few-shot examples)",
+    "history": {
+      "v1": "As shipped in v1.0."
+    }
+  },
+  "agent": {
+    "version": "v1",
+    "sha256": "0a9154754019db63",
+    "covers": "core._AGENT_WORKFLOW_BASE and the agent's tool definitions (SAGEPipeline._build_tools)",
+    "history": {
+      "v1": "As shipped in v1.0."
+    }
+  }
+}

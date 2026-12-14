@@ -16,6 +16,8 @@ Subcommands
   rescore    Re-scores saved answer runs against a label set, no model calls.
   coldstart  Load time of every demo corpus with live embeddings vs the prebuilt
              cache from `make index`. Needs OPENAI_API_KEY (< $0.001).
+  obs-overhead  Time tracing + the query log add per question, model mocked. Needs the
+             local stack (`make obs-up`), no OpenAI key.
 
 Every run writes evals/results/<subcommand>_<UTC timestamp>_<commit>.json with the
 per-case rows and a summary, so each number in docs/results.md traces to a file.
@@ -403,7 +405,7 @@ def cmd_answers(args) -> None:
         session = core.SAGEConversationSession()
         t0 = time.perf_counter()
         with get_usage_metadata_callback() as cb:
-            res = pipeline.query(c["query"], session, use_agent=not args.direct)
+            res = pipeline.query(c["query"], session, use_agent=not args.direct, source="eval")
         wall = time.perf_counter() - t0
         usage = cb.usage_metadata  # {model_name: {input_tokens, output_tokens, total_tokens, ...}}
         tin = sum(u.get("input_tokens", 0) for u in usage.values())
@@ -549,6 +551,60 @@ def cmd_coldstart(args) -> None:
     print(f"→ {save('coldstart', summary, rows).relative_to(ROOT)}")
 
 
+def cmd_obs_overhead(args) -> None:
+    """Request-path cost of tracing + the query log, with the model call mocked out."""
+    from sage import llm, observability as obs, store
+    from sage.core import SAGEConversationSession, SAGEPipeline
+    from sage.rag import chunk_documents, demo_files
+
+    if not (obs.enabled() and store.enabled()):
+        raise SystemExit("Needs LANGFUSE_* and SAGE_DATABASE_URL (make obs-up; source infra/observability/sage.env).")
+    chunks, lookup, _ = chunk_documents(demo_files("technova"))
+    reply = llm.Completion(text="**Answer:** ok.\n**Risk Level:** Low\n**Citations:** POL-RW-2025, Section 4.2",
+                           input_tokens=900, output_tokens=40, cost_usd=0.0026, model="openai/gpt-4o")
+    real_complete = llm.complete
+    llm.complete = lambda *a, **k: reply
+    questions = [c["query"] for c in load_jsonl(Path(args.cases))]
+    saved = {k: os.environ.get(k) for k in ("LANGFUSE_TRACING_ENABLED", "SAGE_DATABASE_URL")}
+    rows = []
+    try:
+        for mode in ("off", "on"):
+            if mode == "off":
+                os.environ["LANGFUSE_TRACING_ENABLED"] = "false"
+                os.environ.pop("SAGE_DATABASE_URL", None)
+            else:
+                for k, v in saved.items():
+                    if v is None:
+                        os.environ.pop(k, None)
+                    else:
+                        os.environ[k] = v
+            obs.reset(); store.reset_store(None)
+            p = SAGEPipeline(api_key="", system_prompt="sys", section_lookup=lookup, collection=None,
+                             chunks=chunks, company_name="TechNova Inc.")
+            p.query("warm-up", SAGEConversationSession(), use_agent=False, source="eval")
+            for i in range(args.repeats):
+                for q in questions:
+                    t0 = time.perf_counter()
+                    p.query(q, SAGEConversationSession(), use_agent=False, source="eval", client="bench")
+                    rows.append({"mode": mode, "run": i + 1, "ms": round((time.perf_counter() - t0) * 1000, 3)})
+        obs.flush()
+    finally:
+        llm.complete = real_complete
+    summary = {}
+    for mode in ("off", "on"):
+        ms = [r["ms"] for r in rows if r["mode"] == mode]
+        summary[mode] = {"n": len(ms), "p50_ms": round(statistics.median(ms), 2), "p95_ms": percentile(ms, 95)}
+    summary["added_p50_ms"] = round(summary["on"]["p50_ms"] - summary["off"]["p50_ms"], 2)
+    summary["added_p95_ms"] = round(summary["on"]["p95_ms"] - summary["off"]["p95_ms"], 2)
+    summary["note"] = ("Model call mocked; keyword retrieval; local Langfuse + Postgres in Docker. "
+                       "Measures what SAGE adds per question, not network time to a hosted service.")
+    print(f"Per-question time with the model mocked ({summary['on']['n']} questions per mode)")
+    for mode in ("off", "on"):
+        print(f"  tracing+log {mode:3s}: p50 {summary[mode]['p50_ms']:.2f} ms | p95 {summary[mode]['p95_ms']:.2f} ms")
+    print(f"  added: p50 {summary['added_p50_ms']:+.2f} ms | p95 {summary['added_p95_ms']:+.2f} ms")
+    print(f"→ {save('obs-overhead', summary, rows).relative_to(ROOT)}")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -579,6 +635,10 @@ def main() -> None:
     cs = sub.add_parser("coldstart", help="demo load time, live embeddings vs prebuilt cache (needs key + make index)")
     cs.add_argument("--repeats", type=int, default=3)
     cs.set_defaults(fn=cmd_coldstart)
+    oo = sub.add_parser("obs-overhead", help="request-path cost of tracing + query log (needs make obs-up)")
+    oo.add_argument("--cases", default=str(DEFAULT_CASES), help=cases_help)
+    oo.add_argument("--repeats", type=int, default=2)
+    oo.set_defaults(fn=cmd_obs_overhead)
     args = ap.parse_args()
     args.fn(args)
 

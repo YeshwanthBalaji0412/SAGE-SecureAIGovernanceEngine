@@ -6,7 +6,37 @@
 
 PY ?= .venv/bin/python
 
-.PHONY: setup lock index test redteam audit eval-retrieval-offline eval-retrieval eval-answers eval-offline eval
+.PHONY: setup lock index test redteam audit eval-retrieval-offline eval-retrieval eval-answers eval-offline eval \
+	obs-init obs-up obs-down obs-status ui api report
+
+# ── Local observability (B2): Langfuse + the SAGE query log, all on this machine ──
+OBS = docker compose --env-file infra/observability/.env -f infra/observability/docker-compose.yml
+# app/.env (OpenAI key) and, once `make obs-up` has run, the Langfuse + database settings
+APP_ENV = set -a; . ./app/.env; [ -f infra/observability/sage.env ] && . ./infra/observability/sage.env; set +a
+
+obs-init:
+	sh infra/observability/init-env.sh
+
+obs-up: obs-init
+	$(OBS) up -d --wait
+	@echo "Langfuse: http://localhost:3000   SAGE query log: localhost:5433/sage"
+
+obs-down:
+	$(OBS) down
+
+obs-status:
+	$(OBS) ps
+
+# Run the UI or API locally with tracing and the query log (when obs-up has run)
+ui:
+	$(APP_ENV); cd app && ../$(PY) -m streamlit run app.py
+
+api:
+	$(APP_ENV); cd app && ../$(PY) -m uvicorn api:app --port 8000
+
+# "What were the 10 worst answers this week, and why?"
+report:
+	$(APP_ENV); cd app && ../$(PY) -m sage.report
 
 setup:
 	uv venv --python 3.11 .venv

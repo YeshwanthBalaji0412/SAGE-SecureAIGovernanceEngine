@@ -38,6 +38,8 @@ from sage.rag import ingest_documents, DEMO_ORGANIZATIONS, load_demo
 from sage.prompts import build_system_prompt, detect_org_type
 from sage.escalation import disclaimer, escalation
 from sage import access
+from sage import observability as obs
+from sage import store as query_store
 
 # ── Page config ───────────────────────────────────────────────────────────────
 
@@ -494,7 +496,38 @@ def render_response(result: dict):
     if result.get("budget_exceeded") or result.get("rate_limited"):
         st.warning(result["response"])
         return
+    _render_answer(result)
+    _render_feedback(result)
 
+
+def _render_feedback(result: dict):
+    """👍 / 👎 and an optional comment under an answer; saved to the query log and Langfuse."""
+    qid = result.get("query_id")
+    if not qid or not query_store.enabled():
+        return
+    given = st.session_state.setdefault("feedback_given", {})
+    rating = st.feedback("thumbs", key=f"fb_{qid}")
+    if rating is None:
+        return
+    value = 1 if rating == 1 else -1
+    comment = st.text_input("feedback_comment", key=f"fbc_{qid}", max_chars=query_store.MAX_COMMENT_CHARS,
+                            placeholder="Optional: what was wrong or helpful?", label_visibility="collapsed")
+    if given.get(qid) == (value, comment):
+        st.caption("Thanks, your feedback was saved.")
+        return
+    try:
+        q = query_store.get_store().add_feedback(qid, value, _client_key(), comment)
+    except Exception:
+        q = None
+    if q is None:
+        st.caption("Feedback couldn't be saved.")
+        return
+    obs.score_feedback(q.get("trace_id"), value, comment)
+    given[qid] = (value, comment)
+    st.caption("Thanks, your feedback was saved.")
+
+
+def _render_answer(result: dict):
     risk = result.get("risk_level", "Unknown")
     sev  = result.get("severity",   {})
     conf = result.get("confidence", {})
@@ -996,6 +1029,8 @@ if pending:
 # ── Chat input ────────────────────────────────────────────────────────────────
 
 st.caption(f"⚖️ {disclaimer()}")
+if query_store.enabled():
+    st.caption("🗒️ Questions, answers and ratings are logged to improve SAGE. Please leave out personal details.")
 typed  = st.chat_input("Ask a compliance question…")
 query  = pending or (typed.strip() if typed else "")
 
@@ -1051,6 +1086,8 @@ if query:
                         user_query=q,
                         session=session,
                         use_agent=st.session_state.use_agent,
+                        source="ui",
+                        client=_client_key(),
                     )
             render_response(result)
             st.session_state.chat_history.append({

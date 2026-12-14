@@ -18,7 +18,7 @@ class FakePipeline:
         self.risk, self.text, self.raise_exc = risk, response, raise_exc
         self.calls = []
 
-    def query(self, question, session, use_agent=True):
+    def query(self, question, session, use_agent=True, **kw):
         if self.raise_exc:
             raise RuntimeError("secret internal detail sk-should-not-leak")
         self.calls.append((question, session.session_id, use_agent))
@@ -161,7 +161,7 @@ def test_other_callers_cannot_join_a_session(monkeypatch):
 
 def test_spending_cap_returns_503(monkeypatch):
     class OverBudget(FakePipeline):
-        def query(self, question, session, use_agent=True):
+        def query(self, question, session, use_agent=True, **kw):
             return {"blocked": False, "budget_exceeded": True,
                     "response": "SAGE has reached its spending limit for today."}
     with client(OverBudget())[0] as c:

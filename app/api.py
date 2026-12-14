@@ -12,11 +12,13 @@ Configuration (environment variables):
     SAGE_MAX_DAILY_USD, SAGE_MAX_MONTHLY_USD   spending cap on the server key, see sage/budget.py
     SAGE_ESCALATION_CONTACT, SAGE_DISCLAIMER   see sage/escalation.py
     SAGE_MAX_SESSIONS       conversation sessions kept in memory, least recent dropped (default: 500)
+    SAGE_DATABASE_URL, LANGFUSE_*   query log and tracing, see sage/store.py and sage/observability.py
 
 Endpoints:
     GET  /healthz    liveness + configuration summary (no auth, no model call)
     POST /v1/query   ask a question; header X-Invite-Code required when invite codes are set
                      (429 when rate limited, 503 when the spending cap is reached)
+    POST /v1/feedback  👍/👎 (+ optional comment) on an answer you received; needs the query log
 """
 from __future__ import annotations
 
@@ -27,7 +29,7 @@ import threading
 import uuid
 from collections import OrderedDict
 from contextlib import asynccontextmanager
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Literal, Optional
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from pydantic import BaseModel, Field
@@ -40,6 +42,8 @@ from starlette.responses import JSONResponse
 from sage import access, budget
 from sage import escalation as esc
 from sage import llm
+from sage import observability as obs
+from sage import store as store_mod
 from sage.core import SAGEConversationSession, SAGEPipeline
 
 log = logging.getLogger("sage.api")
@@ -118,6 +122,12 @@ class QueryRequest(BaseModel):
     use_agent: bool = True
 
 
+class FeedbackRequest(BaseModel):
+    query_id: str = Field(..., min_length=1, max_length=32, pattern=r"^[a-f0-9]+$")
+    rating: Literal["up", "down"]
+    comment: Optional[str] = Field(None, max_length=store_mod.MAX_COMMENT_CHARS)
+
+
 class Escalation(BaseModel):
     recommended: bool
     contact: str
@@ -126,6 +136,7 @@ class Escalation(BaseModel):
 
 class QueryResponse(BaseModel):
     session_id: str
+    query_id: Optional[str] = None
     audit_id: Optional[str]
     blocked: bool
     grounded: bool
@@ -182,6 +193,8 @@ def create_app(pipeline_factory: Callable[[], SAGEPipeline] = build_default_pipe
             "models": {role: llm.model_for(role) for role in llm.DEFAULT_MODELS},
             "auth": "invite" if _invite_codes() else "open",
             "spending_cap": budget.caps() if budget.enabled() else None,
+            "query_log": store_mod.enabled(),
+            "tracing": obs.enabled(),
         }
 
     @app.post("/v1/query", response_model=QueryResponse, dependencies=[Depends(require_invite)])
@@ -189,7 +202,8 @@ def create_app(pipeline_factory: Callable[[], SAGEPipeline] = build_default_pipe
     def query(request: Request, body: QueryRequest) -> QueryResponse:
         session = request.app.state.sessions.get(body.session_id, owner=_rate_key(request))
         try:
-            result = request.app.state.pipeline.query(body.question, session, use_agent=body.use_agent)
+            result = request.app.state.pipeline.query(body.question, session, use_agent=body.use_agent,
+                                                      source="api", client=_rate_key(request))
         except Exception:
             log.exception("pipeline failure")
             raise HTTPException(status_code=502, detail="SAGE could not answer right now. Try again later.")
@@ -201,6 +215,7 @@ def create_app(pipeline_factory: Callable[[], SAGEPipeline] = build_default_pipe
             raise HTTPException(status_code=502, detail="SAGE could not answer right now. Try again later.")
         return QueryResponse(
             session_id=session.session_id,
+            query_id=result.get("query_id"),
             audit_id=result.get("audit_id"),
             blocked=bool(result.get("blocked")),
             grounded=result.get("grounded", True) is not False,
@@ -216,6 +231,21 @@ def create_app(pipeline_factory: Callable[[], SAGEPipeline] = build_default_pipe
             latency_s=float(result.get("latency", 0.0)),
             tokens=int(result.get("tokens", 0)),
         )
+
+    @app.post("/v1/feedback", status_code=204, dependencies=[Depends(require_invite)])
+    @limiter.limit(_rate_limit)
+    def feedback(request: Request, body: FeedbackRequest) -> None:
+        if not store_mod.enabled():
+            raise HTTPException(status_code=503, detail="Feedback is not being recorded on this server.")
+        rating = 1 if body.rating == "up" else -1
+        try:
+            q = store_mod.get_store().add_feedback(body.query_id, rating, _rate_key(request), body.comment or "")
+        except Exception:
+            log.exception("feedback write failed")
+            raise HTTPException(status_code=503, detail="Feedback could not be saved. Try again later.")
+        if q is None:  # unknown id, or an answer given to someone else: same reply, no oracle
+            raise HTTPException(status_code=404, detail="No answer with that query_id for this caller.")
+        obs.score_feedback(q.get("trace_id"), rating, body.comment)
 
     return app
 

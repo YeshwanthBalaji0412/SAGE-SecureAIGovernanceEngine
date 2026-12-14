@@ -4,6 +4,7 @@ Stateless classes; state lives in Streamlit session_state.
 """
 from __future__ import annotations
 
+import contextvars
 import json
 import re
 import threading
@@ -17,12 +18,26 @@ from langchain_core.language_models.chat_models import BaseChatModel
 
 from sage import budget
 from sage import llm as llm_layer
+from sage import observability as obs
+from sage import prompt_versions
+from sage import store as store_mod
 from langchain.tools import tool
 from langchain_core.messages import HumanMessage, SystemMessage, AIMessage
 from langgraph.graph import StateGraph
 from langgraph.prebuilt import ToolNode, tools_condition
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
+
+# Sections retrieved while answering one question (grounding search + every agent
+# search_policy call). A ContextVar, so concurrent questions don't mix.
+_RETRIEVED: "contextvars.ContextVar[Optional[List[str]]]" = contextvars.ContextVar("sage_retrieved", default=None)
+_CONTEXT_ID_RE = re.compile(r'^\[\d+\] (\S+) §(\S+)', re.MULTILINE)
+
+
+def context_ids(context: str) -> List[str]:
+    """Section IDs, in rank order, from a retrieval context ("[1] POL-RW-2025 §4.2 ...")."""
+    return [f"{pid} §{sec}" for pid, sec in _CONTEXT_ID_RE.findall(context or "")]
+
 
 def _strip_md(text: str) -> str:
     """Drop Markdown bold markers so "**Risk Level:** High" parses like "Risk Level: High"."""
@@ -756,6 +771,14 @@ class SAGEPipeline:
     }
 
     def _rag_search(self, query: str, k: int = 7) -> str:
+        """Hybrid retrieval (see _rag_search_impl); records the returned section IDs for the query log."""
+        context = self._rag_search_impl(query, k)
+        retrieved = _RETRIEVED.get()
+        if retrieved is not None:
+            retrieved.extend(i for i in context_ids(context) if i not in retrieved)
+        return context
+
+    def _rag_search_impl(self, query: str, k: int = 7) -> str:
         """
         Hybrid retrieval with query expansion + combined re-ranking.
 
@@ -955,10 +978,62 @@ class SAGEPipeline:
         user_query: str,
         session: SAGEConversationSession,
         use_agent: bool = True,
+        source: str = "app",
+        client: str = "",
     ) -> Dict:
         """
         Run the full pipeline. Returns a structured result dict.
+
+        Every question is traced (Langfuse, when configured) and logged (query
+        store, when configured). `source` tags where it came from (ui, api, eval);
+        `client` is the caller's identity for feedback ownership, stored hashed.
         """
+        version = prompt_versions.version_id()
+        retrieved: List[str] = []
+        token = _RETRIEVED.set(retrieved)
+        try:
+            with obs.trace_query(user_query, session_id=session.session_id,
+                                 user_hash=store_mod.hash_client(client) if client else None,
+                                 source=source, prompt_version=version,
+                                 metadata={"corpus": self.company_name, "use_agent": use_agent}) as trace:
+                result = self._answer(user_query, session, use_agent, trace)
+                result["retrieved"] = list(retrieved)
+                result["prompt_version"] = version
+                result["trace_id"] = trace.trace_id
+                trace.finish(
+                    output={k: result.get(k) for k in ("risk_level", "citations", "refused_reason",
+                                                       "retrieved", "tokens", "cost_usd")},
+                    level="ERROR" if result.get("refused_reason") == "error" else None,
+                )
+        finally:
+            _RETRIEVED.reset(token)
+        result["query_id"] = self._log(user_query, session, use_agent, source, client, result)
+        return result
+
+    def _log(self, question: str, session: "SAGEConversationSession", use_agent: bool,
+             source: str, client: str, r: Dict) -> Optional[str]:
+        usage = r.get("usage") or {}
+        verification = r.get("citation_verification") or {}
+        text = r.get("response", "")
+        return store_mod.get_store().log_query({
+            "source": source, "session_id": session.session_id, "corpus": self.company_name,
+            "question": sanitize_query(question), "answer": text,
+            "risk_level": r.get("risk_level"), "grounded": r.get("grounded", True) is not False,
+            "blocked": bool(r.get("blocked")), "refused_reason": r.get("refused_reason"),
+            "retrieved": r.get("retrieved"), "citations": r.get("citations"),
+            "unverified_citations": [d["citation"] for d in verification.get("details", []) if not d.get("verified")],
+            "confidence": (r.get("confidence") or {}).get("score"),
+            "severity": (r.get("severity") or {}).get("score"),
+            "latency_s": r.get("latency"), "input_tokens": usage.get("input_tokens"),
+            "output_tokens": usage.get("output_tokens"), "cost_usd": r.get("cost_usd"),
+            "model": llm_layer.model_for("agent" if use_agent else "direct"),
+            "prompt_version": r.get("prompt_version"), "use_agent": use_agent,
+            "trace_id": r.get("trace_id"),
+            "error": text[:2000] if r.get("refused_reason") == "error" else None,
+        }, client=client)
+
+    def _answer(self, user_query: str, session: "SAGEConversationSession", use_agent: bool,
+                trace: "obs.Trace") -> Dict:
         t0 = time.time()
 
         # L0: Check injection on RAW query first (before sanitisation strips role tokens),
@@ -971,6 +1046,7 @@ class SAGEPipeline:
             return {
                 "blocked": True,
                 "response": "⛔ Your query was flagged as a potential prompt injection attempt and was not processed.",
+                "refused_reason": "injection",
                 "risk_level": "N/A",
                 "severity": {"score": 0, "band": "N/A", "components": {}},
                 "confidence": {"score": 0, "band": "N/A", "components": {}},
@@ -988,6 +1064,7 @@ class SAGEPipeline:
             return {
                 "blocked":               False,
                 "budget_exceeded":       True,
+                "refused_reason":        "budget",
                 "grounded":              False,
                 "response":              over_budget,
                 "answer":                over_budget,
@@ -1004,7 +1081,10 @@ class SAGEPipeline:
             }
 
         # L2: Grounding gate — check if documents contain anything relevant
-        context = self._rag_search(user_query)
+        with trace.span("retrieval", as_type="retriever", input=user_query) as span:
+            context = self._rag_search(user_query)
+            if span is not None:
+                span.update(output=context_ids(context))
         if context == self.NO_CONTEXT_SIGNAL:
             no_info = (
                 "I wasn't able to find any relevant information in the uploaded policy documents "
@@ -1015,6 +1095,7 @@ class SAGEPipeline:
             return {
                 "blocked":               False,
                 "grounded":              False,
+                "refused_reason":        "no_context",
                 "response":              no_info,
                 "answer":                no_info,
                 "citations":             [],
@@ -1043,7 +1124,8 @@ class SAGEPipeline:
                 ]
                 result = agent.invoke(
                     {"messages": prior + [HumanMessage(content=user_query)]},
-                    {"recursion_limit": 15},
+                    {"recursion_limit": 15, "callbacks": trace.langchain_callbacks(),
+                     "run_name": "sage-agent"},
                 )
                 raw_response = result["messages"][-1].content
                 # Real usage reported by the model on each AI message (was words × 2)
@@ -1069,15 +1151,21 @@ class SAGEPipeline:
             messages = [{"role": "system", "content": grounded_prompt}]
             messages.extend(session.get_context())
             messages.append({"role": "user", "content": user_query})
-            try:
-                resp = llm_layer.complete("direct", messages, self.api_key, max_tokens=2000)
-                raw_response = resp.text
-                usage        = {"input_tokens": resp.input_tokens, "output_tokens": resp.output_tokens}
-                tokens       = resp.total_tokens
-                cost         = resp.cost_usd  # complete() already recorded it against the cap
-            except Exception as e:
-                raw_response = f"[API error: {e}]"
-                tokens       = 0
+            with trace.span("direct-answer", as_type="generation", input=messages,
+                            model=llm_layer.model_for("direct")) as gen:
+                try:
+                    resp = llm_layer.complete("direct", messages, self.api_key, max_tokens=2000)
+                    raw_response = resp.text
+                    usage        = {"input_tokens": resp.input_tokens, "output_tokens": resp.output_tokens}
+                    tokens       = resp.total_tokens
+                    cost         = resp.cost_usd  # complete() already recorded it against the cap
+                    if gen is not None:
+                        gen.update(output=resp.text,
+                                   usage_details={"input": resp.input_tokens, "output": resp.output_tokens},
+                                   cost_details={"total": cost} if cost is not None else None)
+                except Exception as e:
+                    raw_response = f"[API error: {e}]"
+                    tokens       = 0
 
         latency = round(time.time() - t0, 3)
 
@@ -1138,5 +1226,6 @@ class SAGEPipeline:
             "tokens":               tokens,
             "usage":                usage,
             "cost_usd":             round(cost, 6) if cost is not None else None,
+            "refused_reason":       "error" if raw_response.startswith(("[Agent error", "[API error")) else None,
             "audit_id":             audit_id,
         }

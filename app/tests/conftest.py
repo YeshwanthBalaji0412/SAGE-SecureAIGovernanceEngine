@@ -1,4 +1,5 @@
-"""Every test starts with no caps, no invite codes, a private ledger and no prebuilt embeddings."""
+"""Every test starts with no caps, no invite codes, a private ledger, no prebuilt embeddings,
+no query log and no tracing."""
 import os
 import sys
 
@@ -8,15 +9,22 @@ import pytest
 
 from sage import access
 from sage import llm
+from sage import observability
+from sage import store
 
 
 @pytest.fixture(autouse=True)
 def isolated_settings(monkeypatch, tmp_path):
-    for k in ("SAGE_MAX_DAILY_USD", "SAGE_MAX_MONTHLY_USD", "SAGE_INVITE_CODES", "SAGE_RATE_LIMIT"):
+    for k in ("SAGE_MAX_DAILY_USD", "SAGE_MAX_MONTHLY_USD", "SAGE_INVITE_CODES", "SAGE_RATE_LIMIT",
+              "SAGE_DATABASE_URL", "LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY", "LANGFUSE_BASE_URL"):
         monkeypatch.delenv(k, raising=False)
     monkeypatch.setenv("SAGE_SPEND_LEDGER", str(tmp_path / "spend_ledger.json"))
     monkeypatch.setenv("SAGE_EMBED_CACHE", str(tmp_path / "no_such_cache.npz"))
     monkeypatch.setattr(access, "UI_LIMITER", access.RateLimiter())
     llm.reset_embedding_cache(None)
+    store.reset_store(None)
+    observability.reset()
     yield
     llm.reset_embedding_cache(None)
+    store.reset_store(None)
+    observability.reset()

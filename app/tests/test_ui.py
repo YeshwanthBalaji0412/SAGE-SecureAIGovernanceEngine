@@ -17,7 +17,7 @@ class FakePipeline:
     def __init__(self, risk):
         self.risk = risk
 
-    def query(self, user_query, session, use_agent=True):
+    def query(self, user_query, session, use_agent=True, **kw):
         session.add_turn(user_query, "x")
         return {"blocked": False, "response": f"Answer: ok.\nRisk Level: {self.risk}", "answer": "ok.",
                 "risk_level": self.risk, "citations": [], "confidence": {"score": 80},
@@ -59,9 +59,9 @@ class CountingPipeline(FakePipeline):
         super().__init__(risk)
         self.calls = 0
 
-    def query(self, user_query, session, use_agent=True):
+    def query(self, user_query, session, use_agent=True, **kw):
         self.calls += 1
-        return super().query(user_query, session, use_agent)
+        return super().query(user_query, session, use_agent, **kw)
 
 
 def test_server_key_never_reaches_the_browser(monkeypatch):
@@ -109,7 +109,7 @@ def test_spending_cap_reply_is_a_notice_without_escalation():
     at = AppTest.from_file(APP, default_timeout=60)
 
     class OverBudget(FakePipeline):
-        def query(self, user_query, session, use_agent=True):
+        def query(self, user_query, session, use_agent=True, **kw):
             return {"blocked": False, "budget_exceeded": True, "grounded": False,
                     "response": "SAGE has reached its spending limit for today.", "risk_level": "N/A"}
 

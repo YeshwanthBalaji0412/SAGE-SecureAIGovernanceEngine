@@ -49,7 +49,8 @@ SAGE sits in between: grounded in the actual policy text, automated, auditable, 
 | LLM Abstraction | LiteLLM (provider and model per role are configuration) + LangChain (`ChatLiteLLM`, `@tool`) |
 | Vector Store | ChromaDB (`text-embedding-3-small`) |
 | Document Parsing | pdfplumber 3-pass extractor (layout-aware → word-level → table) + plain-text fallback |
-| Frontend / API | Streamlit (dark-theme chat UI) · FastAPI (`/healthz`, `/v1/query`, invite codes, rate limits) |
+| Frontend / API | Streamlit (dark-theme chat UI) · FastAPI (`/healthz`, `/v1/query`, `/v1/feedback`, invite codes, rate limits) |
+| Observability | Langfuse tracing (self-hosted, OpenTelemetry) · Postgres query + 👍/👎 feedback log (SQLAlchemy) · versioned prompts |
 | Prompt Security | Custom 52-pattern regex pipeline (9 attack families) |
 | Evaluation | OpenAI GPT-4o-mini as LLM-as-Judge |
 | Fine-tuning | OpenAI fine-tuning API (`gpt-4o-mini`) |
@@ -372,7 +373,8 @@ Measured with the commands in the [Makefile](Makefile); method, result files and
 | Injection filter: attacks blocked / normal questions blocked | **37 / 37** · **0 / 25** | same | `make redteam` |
 | Cost / p95 latency per question | **$0.012 / 6.8 s** | $0.011 / 6.9 s | `make eval-answers` |
 | Demo corpus load (median, 15 loads) | **0.006 s**, no model call | 0.45 s | `run_eval.py coldstart` |
-| Tests (no API key) | **106** | 33 | `make test` |
+| Tracing + query log overhead per question (p50) | **+1.4 ms** | none | `run_eval.py obs-overhead` |
+| Tests (no API key) | **121** | 33 | `make test` |
 
 | Built | |
 |---|---|
@@ -506,7 +508,8 @@ The same safety rails apply to the UI and the API:
 | Endpoint | Notes |
 |---|---|
 | `GET /healthz` | Liveness and configuration; no auth, no model call |
-| `POST /v1/query` | `{"question": "...", "session_id": "optional"}`; returns answer, risk level, citations, confidence, escalation advice and a disclaimer |
+| `POST /v1/query` | `{"question": "...", "session_id": "optional"}`; returns answer, risk level, citations, confidence, escalation advice, a disclaimer and a `query_id` |
+| `POST /v1/feedback` | `{"query_id": "...", "rating": "up" \| "down", "comment": "optional"}`; only the caller who asked can rate an answer |
 
 | Variable | Default | Purpose |
 |---|---|---|
@@ -521,6 +524,25 @@ The same safety rails apply to the UI and the API:
 
 ---
 
+## Observability
+
+Every question is traced and logged, so "what were the 10 worst answers this week, and why?" is one command. Everything runs locally:
+
+```bash
+make obs-up    # Langfuse on http://localhost:3000 + Postgres for the query log (secrets generated, git-ignored)
+make ui        # or `make api`: runs SAGE with tracing and the query log on
+make report    # the 10 worst answers of the last 7 days, with reasons and trace links
+make obs-down
+```
+
+- **Traces (Langfuse):** one trace per question. It holds the retrieval step, every agent model call and tool call (or the direct-path generation) with token usage, the verdict, and the prompt version. 👍/👎 is attached as a `user_feedback` score.
+- **Query log (Postgres, `sage_queries` / `sage_feedback`):** the question, answer, retrieved sections, verdict, refusal reason, latency, tokens, cost, model, prompt version and trace ID. Clients are stored only as a salted hash. Locally this is a container; in production it's a hosted Postgres (Neon or Supabase) with the same `SAGE_DATABASE_URL`.
+- **Feedback:** 👍/👎 and an optional comment under every answer in the UI, or `POST /v1/feedback`.
+- **Prompt versions:** [`app/prompts/versions.json`](app/prompts/versions.json) registers a version and fingerprint for the system and agent prompts. A test fails if a prompt changes without a version bump, and every logged answer records `system@v1+agent@v1`.
+- **Off by default:** without `LANGFUSE_*` and `SAGE_DATABASE_URL`, nothing is traced or logged (tests, evals, plain local runs). Tracing and logging add about 1.4 ms per question (`run_eval.py obs-overhead`).
+
+---
+
 ## Running Tests
 
 Tests validate all component logic against mock responses — no OpenAI API key needed.
@@ -530,7 +552,7 @@ cd app
 python -m pytest tests -v
 ```
 
-Expected: **99 passed** (component, LiteLLM layer, safety rails, API and headless UI tests). From the repo root, `make test` also runs the 7 eval-scoring tests (106 in all).
+Expected: **114 passed** (component, LiteLLM layer, safety rails, observability, API and headless UI tests). From the repo root, `make test` also runs the 7 eval-scoring tests (121 in all).
 
 ---
 

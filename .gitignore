@@ -8,6 +8,8 @@
 # SAGE runtime artifacts
 app/logs/
 app/index_cache/
+infra/observability/.env
+infra/observability/*.env
 logs/
 sage_audit_log.json
 sage_feedback.json
