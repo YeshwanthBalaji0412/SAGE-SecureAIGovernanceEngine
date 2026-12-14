@@ -2,6 +2,19 @@
 
 Every number here comes from a command in the [Makefile](../Makefile) and a JSON file in [`evals/results/`](../evals/results/) named with the date and commit. A number that isn't in this file isn't claimed. Method and scoring rules: [`evals/README.md`](../evals/README.md).
 
+## Current numbers (eval set v1.1)
+
+Eval set v1.1 fixes four wrong labels and scores a refusal as correct when the right behaviour is to give no risk verdict ([changelog](../evals/data/CHANGELOG.md)). No question changed, so every saved run below was **rescored offline** from its stored answers (`python evals/run_eval.py rescore`, `rescore_20261214T160623Z_a7cdb04-dirty.json`). The tables further down keep the original v1.0-label numbers as history; `rescore --cases evals/data/answer_cases_v1.0.jsonl --rule strict` reproduces them exactly.
+
+| Metric (mean of 3 runs where noted) | v1 (`v1.0`) | Policy-ID fix | B1: + LiteLLM |
+|---|---|---|---|
+| **Risk accuracy, 57 cases, agent** (3 runs) | 45.0% (42.1, 45.6, 47.4) | 53.8% (50.9, 50.9, 59.6) | **58.5%** (57.9, 57.9, 59.6) |
+| By category (3-run mean): typical / edge / adversarial / new_a6 / extended | 42 / 46 / 58 / 29 / 44 | 58 / 46 / 67 / 48 / 50 | 62 / 58 / 75 / 48 / 52 |
+| Expected-section citation recall (3 runs) | 0.528 | 0.660 | 0.650 |
+| Hybrid retrieval recall@5 / hit@5 / MRR (50 cases) | 0.712 / 0.800 / 0.674 | 0.768 / 0.880 / 0.779 | 0.768 / 0.880 / 0.779 |
+
+The policy-ID fix is a real gain: the ranges don't overlap. B1 overlaps the fix's range, so read it as "no regression", not as an improvement.
+
 ## v1 baseline
 
 Code: tag `v1.0` (commit `d84141c`), measured 2026-12-14, Python 3.11, package versions in [`evals/requirements-baseline.txt`](../evals/requirements-baseline.txt). Corpus: built-in TechNova demo (3 policies, 24 chunks).
@@ -93,4 +106,4 @@ These are measured, not fixed: B0 records the starting point. Each should get it
 
 ### 4. Eval label issues
 
-One case cites a section that doesn't exist and three more point at the wrong section. They're listed in [`evals/README.md`](../evals/README.md#known-label-issues-not-yet-fixed-on-purpose) and left unchanged so the baseline stays comparable.
+One case cited a section that doesn't exist and three more pointed at the wrong section. **Fixed** in eval set v1.1 ([changelog](../evals/data/CHANGELOG.md)); all saved runs were rescored, see [Current numbers](#current-numbers-eval-set-v11).

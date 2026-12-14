@@ -132,12 +132,28 @@ def test_session_is_reused_across_turns():
         p = c.app.state.pipeline
     assert r.json()["session_id"] == sid
     assert p.calls[0][1] == p.calls[1][1] == sid
-    assert c.app.state.sessions.get(sid).turn_count == 2
+    assert c.app.state.sessions.get(sid, "ip:testclient").turn_count == 2
 
 
 def test_session_store_is_bounded():
     store = api.SessionStore(max_sessions=2)
-    a, b = store.get(None), store.get(None)
-    store.get(a.session_id)          # touch a, so b is least recently used
-    store.get(None)                  # evicts b
+    a, b = store.get(None, "u"), store.get(None, "u")
+    store.get(a.session_id, "u")     # touch a, so b is least recently used
+    store.get(None, "u")             # evicts b
     assert a.session_id in store._sessions and b.session_id not in store._sessions
+
+
+def test_client_chosen_session_id_is_not_honoured():
+    with client()[0] as c:
+        r = c.post("/v1/query", json={"question": "hi", "session_id": "my-own-id"})
+    assert r.json()["session_id"] != "my-own-id"
+
+
+def test_other_callers_cannot_join_a_session(monkeypatch):
+    monkeypatch.setenv("SAGE_INVITE_CODES", "alice,bob")
+    with client()[0] as c:
+        sid = ask(c, **{"X-Invite-Code": "alice"}).json()["session_id"]
+        r = c.post("/v1/query", json={"question": "what did I ask before?", "session_id": sid},
+                   headers={"X-Invite-Code": "bob"})
+        assert r.json()["session_id"] != sid
+        assert c.app.state.sessions.get(sid, "invite:alice").turn_count == 1

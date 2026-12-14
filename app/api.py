@@ -87,20 +87,27 @@ def build_default_pipeline() -> SAGEPipeline:
 
 
 class SessionStore:
-    """Bounded in-memory conversation sessions (least recently used dropped first)."""
+    """
+    Bounded in-memory conversation sessions (least recently used dropped first).
+
+    Only server-issued session ids are honoured, and each session belongs to the
+    caller that created it (invite code, or IP without one). An unknown id, or
+    another caller's id, starts a fresh session instead of joining it.
+    """
 
     def __init__(self, max_sessions: int):
         self.max = max_sessions
-        self._sessions: "OrderedDict[str, SAGEConversationSession]" = OrderedDict()
+        self._sessions: "OrderedDict[str, tuple[str, SAGEConversationSession]]" = OrderedDict()
         self._lock = threading.Lock()
 
-    def get(self, session_id: Optional[str]) -> SAGEConversationSession:
+    def get(self, session_id: Optional[str], owner: str = "") -> SAGEConversationSession:
         with self._lock:
-            if session_id and session_id in self._sessions:
+            entry = self._sessions.get(session_id) if session_id else None
+            if entry and secrets.compare_digest(entry[0], owner):
                 self._sessions.move_to_end(session_id)
-                return self._sessions[session_id]
-            sess = SAGEConversationSession(session_id=session_id or uuid.uuid4().hex)
-            self._sessions[sess.session_id] = sess
+                return entry[1]
+            sess = SAGEConversationSession(session_id=uuid.uuid4().hex)
+            self._sessions[sess.session_id] = (owner, sess)
             while len(self._sessions) > self.max:
                 self._sessions.popitem(last=False)
             return sess
@@ -180,7 +187,7 @@ def create_app(pipeline_factory: Callable[[], SAGEPipeline] = build_default_pipe
     @app.post("/v1/query", response_model=QueryResponse, dependencies=[Depends(require_invite)])
     @limiter.limit(_rate_limit)
     def query(request: Request, body: QueryRequest) -> QueryResponse:
-        session = request.app.state.sessions.get(body.session_id)
+        session = request.app.state.sessions.get(body.session_id, owner=_rate_key(request))
         try:
             result = request.app.state.pipeline.query(body.question, session, use_agent=body.use_agent)
         except Exception:

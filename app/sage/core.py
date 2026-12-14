@@ -1008,6 +1008,7 @@ class SAGEPipeline:
             }
 
         # L3–L4: Agent or direct call
+        usage = {"input_tokens": 0, "output_tokens": 0}
         if use_agent:
             try:
                 agent = self._get_agent()
@@ -1023,10 +1024,11 @@ class SAGEPipeline:
                 )
                 raw_response = result["messages"][-1].content
                 # Real usage reported by the model on each AI message (was words × 2)
-                tokens = sum(
-                    (getattr(m, "usage_metadata", None) or {}).get("total_tokens", 0)
-                    for m in result["messages"]
-                )
+                for m in result["messages"]:
+                    um = getattr(m, "usage_metadata", None) or {}
+                    usage["input_tokens"]  += um.get("input_tokens", 0)
+                    usage["output_tokens"] += um.get("output_tokens", 0)
+                tokens = usage["input_tokens"] + usage["output_tokens"]
             except Exception as e:
                 raw_response = f"[Agent error: {e}]"
                 tokens = 0
@@ -1042,6 +1044,7 @@ class SAGEPipeline:
             try:
                 resp = llm_layer.complete("direct", messages, self.api_key, max_tokens=2000)
                 raw_response = resp.text
+                usage        = {"input_tokens": resp.input_tokens, "output_tokens": resp.output_tokens}
                 tokens       = resp.total_tokens
             except Exception as e:
                 raw_response = f"[API error: {e}]"
@@ -1104,5 +1107,6 @@ class SAGEPipeline:
             "citation_verification":citation_result,
             "latency":              latency,
             "tokens":               tokens,
+            "usage":                usage,
             "audit_id":             audit_id,
         }

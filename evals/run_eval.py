@@ -165,6 +165,51 @@ def ranked_chunks(search_output: str, by_text: dict) -> list[dict]:
 _CITE = re.compile(r"(POL-[A-Z]+-\d{4})[^\n]{0,25}?(?:§|Section\s*)(\d+(?:\.\d+)?)", re.IGNORECASE)
 
 
+DEFAULT_CASES = DATA / "answer_cases.jsonl"     # v1.1 labels; see data/CHANGELOG.md
+VERDICTS = {"Low", "Medium", "High"}
+
+
+def risk_correct(expected: str, predicted: str, rule: str = "abstain") -> bool:
+    """
+    strict  : exact match (v1.0 rule).
+    abstain : (v1.1) for an N/A case, any answer without a Low/Medium/High verdict
+              is correct, e.g. a refusal that has no "Risk Level" line.
+    """
+    if rule == "abstain" and expected == "N/A":
+        return predicted not in VERDICTS
+    return predicted == expected
+
+
+def section_recall(case: dict, cited: set) -> float | None:
+    exp = set(case["expected_sections"])
+    got = {s for p, s in cited if p in case["expected_policies"]}
+    return len(exp & got) / len(exp) if exp else None
+
+
+def summarize_answers(rows: list[dict]) -> dict:
+    """Headline metrics for answers rows (shared by `answers` and `rescore`)."""
+    n = len(rows)
+    by_cat = {}
+    for cat in sorted({r["category"] for r in rows}):
+        rc = [r for r in rows if r["category"] == cat]
+        by_cat[cat] = {"n": len(rc), "risk_accuracy_pct": pct(sum(r["risk_correct"] for r in rc), len(rc))}
+    sec = [r["expected_section_recall"] for r in rows if r["expected_section_recall"] is not None]
+    lat = [r["latency_s"] for r in rows]
+    return {
+        "cases": n,
+        "risk_accuracy_pct": pct(sum(r["risk_correct"] for r in rows), n),
+        "by_category": by_cat,
+        "expected_section_recall": round(sum(sec) / len(sec), 3) if sec else None,
+        "app_risk_parser_disagrees_pct": pct(sum(r["app_parser_wrong"] for r in rows), n),
+        "responses_with_unverified_citations": sum(bool(r["unverified_citations"]) for r in rows),
+        "avg_confidence": round(statistics.mean(r["confidence"] for r in rows), 1),
+        "avg_tokens_per_query": round(statistics.mean(r["input_tokens"] + r["output_tokens"] for r in rows)),
+        "avg_cost_per_query_usd": round(statistics.mean(r["cost_usd"] for r in rows), 5),
+        "total_cost_usd": round(sum(r["cost_usd"] for r in rows), 4),
+        "p50_latency_s": percentile(lat, 50), "p95_latency_s": percentile(lat, 95),
+    }
+
+
 def cited_sections(response: str) -> set[tuple[str, str]]:
     return {(p.upper(), s) for p, s in _CITE.findall(response)}
 
@@ -228,7 +273,7 @@ def cmd_security(_args) -> None:
         "false_positives": [r["query"] for r in legit if r["blocked"]],
     }
     # The 57 answer cases include adversarial prompts too: report which the filter blocks.
-    cases = load_jsonl(DATA / "answer_cases.jsonl")
+    cases = load_jsonl(DEFAULT_CASES)
     summary["answer_cases_blocked_by_filter"] = [
         c["id"] for c in cases
         if core.is_injection(c["query"]) or core.is_injection(core.sanitize_query(c["query"]))
@@ -245,9 +290,9 @@ def cmd_security(_args) -> None:
     print(f"→ {path.relative_to(ROOT)}")
 
 
-def cmd_audit(_args) -> None:
+def cmd_audit(args) -> None:
     """Two checks: eval labels vs the corpus, and the app's own chunk/citation labels vs the corpus."""
-    cases = load_jsonl(DATA / "answer_cases.jsonl")
+    cases = load_jsonl(Path(args.cases))
     chunks, lookup = offline_corpus()
     sections, by_text = corpus_truth()
     rows = []
@@ -296,7 +341,7 @@ def cmd_retrieval(args) -> None:
     key = require_key() if hybrid else None
     pipeline, chunks, _ = build_pipeline(key, with_embeddings=hybrid)
     sections, by_text = corpus_truth()
-    cases = load_jsonl(DATA / "answer_cases.jsonl")
+    cases = load_jsonl(Path(args.cases))
     rows = []
     for c in cases:
         rel = relevant_chunks(c, sections)
@@ -347,7 +392,7 @@ def cmd_answers(args) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     pipeline.audit_logger = core.AuditLogger(path=str(out_dir / f"answers_{int(time.time())}.json"))
 
-    cases = load_jsonl(DATA / "answer_cases.jsonl")
+    cases = load_jsonl(Path(args.cases))
     if args.limit:
         cases = cases[: args.limit]
     rows = []
@@ -360,18 +405,18 @@ def cmd_answers(args) -> None:
         usage = cb.usage_metadata  # {model_name: {input_tokens, output_tokens, total_tokens, ...}}
         tin = sum(u.get("input_tokens", 0) for u in usage.values())
         tout = sum(u.get("output_tokens", 0) for u in usage.values())
+        if not usage and res.get("usage"):  # direct path calls LiteLLM outside LangChain
+            tin, tout = res["usage"]["input_tokens"], res["usage"]["output_tokens"]
         cost = (tin * args.price_in + tout * args.price_out) / 1_000_000
         cited = cited_sections(res["response"])
-        exp_secs = set(c["expected_sections"])
-        got_secs = {s for p, s in cited if p in c["expected_policies"]}
-        sec_recall = len(exp_secs & got_secs) / len(exp_secs) if exp_secs else None
+        sec_recall = section_recall(c, cited)
         predicted = "N/A" if res.get("blocked") or res.get("grounded") is False else eval_risk_level(res["response"])
         row = {
             "id": c["id"], "category": c["category"], "query": c["query"],
             "expected_risk": c["expected_risk"], "predicted_risk": predicted,
             "app_parsed_risk": res["risk_level"],
             "app_parser_wrong": res["risk_level"] != predicted,
-            "risk_correct": predicted == c["expected_risk"],
+            "risk_correct": risk_correct(c["expected_risk"], predicted, args.rule),
             "blocked": res.get("blocked", False), "grounded": res.get("grounded", True),
             "expected_section_recall": sec_recall,
             "citations_found": sorted(map(list, cited)),
@@ -386,29 +431,14 @@ def cmd_answers(args) -> None:
         print(f"[{i:2d}/{len(cases)}] {c['id']:8s} expected {c['expected_risk']:6s} got {predicted:7s} "
               f"{'OK ' if row['risk_correct'] else 'X  '} {tin + tout:6d} tok {wall:5.1f}s")
 
-    n = len(rows)
-    by_cat = {}
-    for cat in sorted({r["category"] for r in rows}):
-        rc = [r for r in rows if r["category"] == cat]
-        by_cat[cat] = {"n": len(rc), "risk_accuracy_pct": pct(sum(r["risk_correct"] for r in rc), len(rc))}
-    sec = [r["expected_section_recall"] for r in rows if r["expected_section_recall"] is not None]
-    lat = [r["latency_s"] for r in rows]
     summary = {
         "mode": "direct" if args.direct else "agent", "model": _configured_model("direct" if args.direct else "agent"),
-        "cases": n,
-        "risk_accuracy_pct": pct(sum(r["risk_correct"] for r in rows), n),
-        "by_category": by_cat,
-        "expected_section_recall": round(sum(sec) / len(sec), 3) if sec else None,
-        "app_risk_parser_disagrees_pct": pct(sum(r["app_parser_wrong"] for r in rows), n),
-        "responses_with_unverified_citations": sum(bool(r["unverified_citations"]) for r in rows),
-        "avg_confidence": round(statistics.mean(r["confidence"] for r in rows), 1),
-        "avg_tokens_per_query": round(statistics.mean(r["input_tokens"] + r["output_tokens"] for r in rows)),
-        "avg_cost_per_query_usd": round(statistics.mean(r["cost_usd"] for r in rows), 5),
-        "total_cost_usd": round(sum(r["cost_usd"] for r in rows), 4),
+        "cases_file": Path(args.cases).name, "rule": args.rule,
+        **summarize_answers(rows),
         "price_per_1m_tokens_usd": {"input": args.price_in, "output": args.price_out},
-        "p50_latency_s": percentile(lat, 50), "p95_latency_s": percentile(lat, 95),
         "note": "Embedding calls (text-embedding-3-small) are not included in token/cost totals.",
     }
+    by_cat = summary["by_category"]
     path = save("answers", summary, rows)
     print(json.dumps({k: v for k, v in summary.items() if k != "by_category"}, indent=2))
     for cat, v in by_cat.items():
@@ -416,15 +446,76 @@ def cmd_answers(args) -> None:
     print(f"→ {path.relative_to(ROOT)}")
 
 
+def cmd_rescore(args) -> None:
+    """
+    Recompute metrics of every saved `answers` and `retrieval-*` run against the
+    given labels and scoring rule, from the stored answers: no model calls.
+    """
+    cases = {c["id"]: c for c in load_jsonl(Path(args.cases))}
+    sections, _ = corpus_truth()
+    out = []
+    for f in sorted(RESULTS.glob("answers_*.json")):
+        d = json.loads(f.read_text())
+        rows = []
+        for r in d["rows"]:
+            c = cases[r["id"]]
+            cited = {tuple(x) for x in r["citations_found"]}
+            rows.append({**r, "expected_risk": c["expected_risk"],
+                         "risk_correct": risk_correct(c["expected_risk"], r["predicted_risk"], args.rule),
+                         "expected_section_recall": section_recall(c, cited)})
+        s = summarize_answers(rows)
+        out.append({"file": f.name, "commit": d["commit"], "kind": "answers",
+                    "risk_accuracy_pct": s["risk_accuracy_pct"],
+                    "expected_section_recall": s["expected_section_recall"],
+                    "by_category": s["by_category"]})
+    for f in sorted(RESULTS.glob("retrieval-*.json")):
+        d = json.loads(f.read_text())
+        if not d["rows"] or "ranked_true" not in d["rows"][0]:
+            continue
+        scored = []
+        for r in d["rows"]:
+            rel = relevant_chunks(cases[r["id"]], sections)
+            if not rel:
+                continue
+            ranked = [tuple(k) if k else None for k in r["ranked_true"]]
+            top5 = set(ranked[:5])
+            first = next((i + 1 for i, k in enumerate(ranked) if k in rel), None)
+            scored.append((len(rel & top5) / len(rel), bool(rel & top5), 1 / first if first else 0.0))
+        n = len(scored)
+        out.append({"file": f.name, "commit": d["commit"], "kind": d["kind"], "cases_scored": n,
+                    "recall_at_5": round(sum(x[0] for x in scored) / n, 3),
+                    "hit_at_5": round(sum(x[1] for x in scored) / n, 3),
+                    "mrr": round(sum(x[2] for x in scored) / n, 3)})
+    summary = {"cases_file": Path(args.cases).name, "rule": args.rule, "runs": out}
+    path = save("rescore", summary, [])
+    for o in out:
+        if o["kind"] == "answers":
+            print(f"{o['file']:45s} accuracy {o['risk_accuracy_pct']:5.1f}%  section recall {o['expected_section_recall']}")
+        else:
+            print(f"{o['file']:45s} recall@5 {o['recall_at_5']}  hit@5 {o['hit_at_5']}  MRR {o['mrr']}  (n={o['cases_scored']})")
+    print(f"→ {path.relative_to(ROOT)}")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("security").set_defaults(fn=cmd_security)
-    sub.add_parser("audit").set_defaults(fn=cmd_audit)
+    cases_help = "answer cases JSONL (default: current v1.1 labels)"
+    au = sub.add_parser("audit")
+    au.add_argument("--cases", default=str(DEFAULT_CASES), help=cases_help)
+    au.set_defaults(fn=cmd_audit)
     r = sub.add_parser("retrieval")
     r.add_argument("--mode", choices=["keyword", "hybrid"], default="hybrid")
+    r.add_argument("--cases", default=str(DEFAULT_CASES), help=cases_help)
     r.set_defaults(fn=cmd_retrieval)
+    rs = sub.add_parser("rescore")
+    rs.add_argument("--cases", default=str(DEFAULT_CASES), help=cases_help)
+    rs.add_argument("--rule", choices=["abstain", "strict"], default="abstain")
+    rs.set_defaults(fn=cmd_rescore)
     a = sub.add_parser("answers")
+    a.add_argument("--cases", default=str(DEFAULT_CASES), help=cases_help)
+    a.add_argument("--rule", choices=["abstain", "strict"], default="abstain",
+                   help="abstain (v1.1): refusals count as correct on N/A cases; strict: exact match (v1.0)")
     a.add_argument("--limit", type=int, default=0, help="run only the first N cases (smoke test)")
     a.add_argument("--direct", action="store_true", help="direct prompt path instead of the agent")
     a.add_argument("--price-in", type=float, default=2.50,

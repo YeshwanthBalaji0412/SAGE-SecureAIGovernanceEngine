@@ -1,0 +1,48 @@
+# Offline checks on every PR and push to main. No API key and no deploy:
+# live LLM evals (make eval) are run by hand and recorded in docs/results.md.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tests-and-offline-evals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Install (Python 3.11, hash-pinned lock)
+        run: make setup
+      - name: Unit, API and UI tests
+        run: make test
+      - name: Injection filter suite
+        run: make redteam
+      - name: Eval label and index audit
+        run: make audit
+      - name: Retrieval (keyword path)
+        run: make eval-retrieval-offline
+
+  docker-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image (hash-verified install)
+        run: docker build -t sage:ci .
+      - name: No .env in the image
+        run: |
+          docker create --name sage-check sage:ci
+          if docker cp sage-check:/home/user/app/.env /tmp/leaked-env 2>/dev/null; then
+            echo "app/.env was copied into the image"; exit 1
+          fi
+      - name: API starts and reports healthy
+        run: |
+          docker run -d --name sage-api -p 8000:8000 -e SAGE_MODE=api sage:ci
+          curl -fs --retry 30 --retry-delay 2 --retry-all-errors http://127.0.0.1:8000/healthz
+          docker logs sage-api

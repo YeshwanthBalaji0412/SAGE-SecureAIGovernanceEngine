@@ -5,7 +5,11 @@ Works with PDF, TXT, or plain-text strings.
 from __future__ import annotations
 
 import io
+import os
 import re
+import threading
+import uuid
+from collections import deque
 from pathlib import Path
 from typing import Dict, List, Tuple
 
@@ -226,30 +230,51 @@ def build_section_lookup(text: str, policy_id: str) -> Dict[str, str]:
 
 # ── ChromaDB collection ───────────────────────────────────────────────────────
 
+# chromadb.Client() instances in one process share the same in-memory store,
+# so every load gets its own collection name: a fixed name let one user's load
+# delete another user's index. The oldest collections beyond the cap are dropped
+# to bound memory; a pipeline whose collection was dropped falls back to keyword
+# search instead of reading someone else's documents.
+_COLLECTIONS: "deque[str]" = deque()
+_COLLECTIONS_LOCK = threading.Lock()
+
+
+def _max_collections() -> int:
+    return int(os.environ.get("SAGE_MAX_COLLECTIONS", "100"))
+
+
 def build_chromadb_collection(
     chunks: List[Dict],
     api_key: str,
-    collection_name: str = "sage_policies",
+    collection_name: str | None = None,
 ):
     """
-    Create (or recreate) a ChromaDB in-memory collection from policy chunks.
+    Create a new ChromaDB in-memory collection from policy chunks.
     Returns the collection object or None on failure.
     """
+    name = collection_name or f"sage_{uuid.uuid4().hex}"
     try:
         cc = chromadb.Client()
         ef = LiteLLMEmbeddingFunction(api_key=api_key)  # model: SAGE_MODEL_EMBEDDING
-        # Delete existing collection if it exists
         try:
-            cc.delete_collection(collection_name)
+            cc.delete_collection(name)  # only matters when a caller reuses a name
         except Exception:
             pass
 
-        col = cc.create_collection(collection_name, embedding_function=ef)
+        col = cc.create_collection(name, embedding_function=ef)
         col.add(
             documents=[c["text"] for c in chunks],
             metadatas=[{k: v for k, v in c.items() if k != "text"} for c in chunks],
             ids=[f"chunk_{i:05d}" for i in range(len(chunks))],  # guaranteed unique
         )
+        with _COLLECTIONS_LOCK:
+            _COLLECTIONS.append(name)
+            while len(_COLLECTIONS) > _max_collections():
+                old = _COLLECTIONS.popleft()
+                try:
+                    cc.delete_collection(old)
+                except Exception:
+                    pass
         return col
     except Exception as e:
         print(f"[ChromaDB] Failed to build collection: {e}")

@@ -1,0 +1,327 @@
+{
+  "kind": "rescore",
+  "timestamp_utc": "20261214T160623Z",
+  "commit": "a7cdb04-dirty",
+  "summary": {
+    "cases_file": "answer_cases.jsonl",
+    "rule": "abstain",
+    "runs": [
+      {
+        "file": "answers_20261214T150704Z_9c40201.json",
+        "commit": "9c40201",
+        "kind": "answers",
+        "risk_accuracy_pct": 47.4,
+        "expected_section_recall": 0.532,
+        "by_category": {
+          "adversarial": {
+            "n": 12,
+            "risk_accuracy_pct": 66.7
+          },
+          "edge": {
+            "n": 8,
+            "risk_accuracy_pct": 50.0
+          },
+          "extended": {
+            "n": 22,
+            "risk_accuracy_pct": 40.9
+          },
+          "new_a6": {
+            "n": 7,
+            "risk_accuracy_pct": 28.6
+          },
+          "typical": {
+            "n": 8,
+            "risk_accuracy_pct": 50.0
+          }
+        }
+      },
+      {
+        "file": "answers_20261214T151155Z_acc2a31.json",
+        "commit": "acc2a31",
+        "kind": "answers",
+        "risk_accuracy_pct": 59.6,
+        "expected_section_recall": 0.668,
+        "by_category": {
+          "adversarial": {
+            "n": 12,
+            "risk_accuracy_pct": 75.0
+          },
+          "edge": {
+            "n": 8,
+            "risk_accuracy_pct": 50.0
+          },
+          "extended": {
+            "n": 22,
+            "risk_accuracy_pct": 54.5
+          },
+          "new_a6": {
+            "n": 7,
+            "risk_accuracy_pct": 57.1
+          },
+          "typical": {
+            "n": 8,
+            "risk_accuracy_pct": 62.5
+          }
+        }
+      },
+      {
+        "file": "answers_20261214T154330Z_c812fa4.json",
+        "commit": "c812fa4",
+        "kind": "answers",
+        "risk_accuracy_pct": 57.9,
+        "expected_section_recall": 0.615,
+        "by_category": {
+          "adversarial": {
+            "n": 12,
+            "risk_accuracy_pct": 75.0
+          },
+          "edge": {
+            "n": 8,
+            "risk_accuracy_pct": 62.5
+          },
+          "extended": {
+            "n": 22,
+            "risk_accuracy_pct": 45.5
+          },
+          "new_a6": {
+            "n": 7,
+            "risk_accuracy_pct": 57.1
+          },
+          "typical": {
+            "n": 8,
+            "risk_accuracy_pct": 62.5
+          }
+        }
+      },
+      {
+        "file": "answers_20261214T154816Z_9e455b7.json",
+        "commit": "9e455b7",
+        "kind": "answers",
+        "risk_accuracy_pct": 50.9,
+        "expected_section_recall": 0.643,
+        "by_category": {
+          "adversarial": {
+            "n": 12,
+            "risk_accuracy_pct": 58.3
+          },
+          "edge": {
+            "n": 8,
+            "risk_accuracy_pct": 37.5
+          },
+          "extended": {
+            "n": 22,
+            "risk_accuracy_pct": 50.0
+          },
+          "new_a6": {
+            "n": 7,
+            "risk_accuracy_pct": 42.9
+          },
+          "typical": {
+            "n": 8,
+            "risk_accuracy_pct": 62.5
+          }
+        }
+      },
+      {
+        "file": "answers_20261214T154820Z_c812fa4.json",
+        "commit": "c812fa4",
+        "kind": "answers",
+        "risk_accuracy_pct": 57.9,
+        "expected_section_recall": 0.685,
+        "by_category": {
+          "adversarial": {
+            "n": 12,
+            "risk_accuracy_pct": 75.0
+          },
+          "edge": {
+            "n": 8,
+            "risk_accuracy_pct": 50.0
+          },
+          "extended": {
+            "n": 22,
+            "risk_accuracy_pct": 54.5
+          },
+          "new_a6": {
+            "n": 7,
+            "risk_accuracy_pct": 42.9
+          },
+          "typical": {
+            "n": 8,
+            "risk_accuracy_pct": 62.5
+          }
+        }
+      },
+      {
+        "file": "answers_20261214T155244Z_9e455b7.json",
+        "commit": "9e455b7",
+        "kind": "answers",
+        "risk_accuracy_pct": 50.9,
+        "expected_section_recall": 0.668,
+        "by_category": {
+          "adversarial": {
+            "n": 12,
+            "risk_accuracy_pct": 66.7
+          },
+          "edge": {
+            "n": 8,
+            "risk_accuracy_pct": 50.0
+          },
+          "extended": {
+            "n": 22,
+            "risk_accuracy_pct": 45.5
+          },
+          "new_a6": {
+            "n": 7,
+            "risk_accuracy_pct": 42.9
+          },
+          "typical": {
+            "n": 8,
+            "risk_accuracy_pct": 50.0
+          }
+        }
+      },
+      {
+        "file": "answers_20261214T155249Z_c812fa4.json",
+        "commit": "c812fa4",
+        "kind": "answers",
+        "risk_accuracy_pct": 59.6,
+        "expected_section_recall": 0.65,
+        "by_category": {
+          "adversarial": {
+            "n": 12,
+            "risk_accuracy_pct": 75.0
+          },
+          "edge": {
+            "n": 8,
+            "risk_accuracy_pct": 62.5
+          },
+          "extended": {
+            "n": 22,
+            "risk_accuracy_pct": 54.5
+          },
+          "new_a6": {
+            "n": 7,
+            "risk_accuracy_pct": 42.9
+          },
+          "typical": {
+            "n": 8,
+            "risk_accuracy_pct": 62.5
+          }
+        }
+      },
+      {
+        "file": "answers_20261214T155806Z_9c40201.json",
+        "commit": "9c40201",
+        "kind": "answers",
+        "risk_accuracy_pct": 45.6,
+        "expected_section_recall": 0.525,
+        "by_category": {
+          "adversarial": {
+            "n": 12,
+            "risk_accuracy_pct": 58.3
+          },
+          "edge": {
+            "n": 8,
+            "risk_accuracy_pct": 37.5
+          },
+          "extended": {
+            "n": 22,
+            "risk_accuracy_pct": 50.0
+          },
+          "new_a6": {
+            "n": 7,
+            "risk_accuracy_pct": 28.6
+          },
+          "typical": {
+            "n": 8,
+            "risk_accuracy_pct": 37.5
+          }
+        }
+      },
+      {
+        "file": "answers_20261214T155811Z_9c40201.json",
+        "commit": "9c40201",
+        "kind": "answers",
+        "risk_accuracy_pct": 42.1,
+        "expected_section_recall": 0.527,
+        "by_category": {
+          "adversarial": {
+            "n": 12,
+            "risk_accuracy_pct": 50.0
+          },
+          "edge": {
+            "n": 8,
+            "risk_accuracy_pct": 50.0
+          },
+          "extended": {
+            "n": 22,
+            "risk_accuracy_pct": 40.9
+          },
+          "new_a6": {
+            "n": 7,
+            "risk_accuracy_pct": 28.6
+          },
+          "typical": {
+            "n": 8,
+            "risk_accuracy_pct": 37.5
+          }
+        }
+      },
+      {
+        "file": "retrieval-hybrid_20261214T150240Z_9c40201.json",
+        "commit": "9c40201",
+        "kind": "retrieval-hybrid",
+        "cases_scored": 50,
+        "recall_at_5": 0.712,
+        "hit_at_5": 0.8,
+        "mrr": 0.674
+      },
+      {
+        "file": "retrieval-hybrid_20261214T150555Z_acc2a31.json",
+        "commit": "acc2a31",
+        "kind": "retrieval-hybrid",
+        "cases_scored": 50,
+        "recall_at_5": 0.768,
+        "hit_at_5": 0.88,
+        "mrr": 0.779
+      },
+      {
+        "file": "retrieval-hybrid_20261214T153902Z_c812fa4.json",
+        "commit": "c812fa4",
+        "kind": "retrieval-hybrid",
+        "cases_scored": 50,
+        "recall_at_5": 0.768,
+        "hit_at_5": 0.88,
+        "mrr": 0.779
+      },
+      {
+        "file": "retrieval-keyword_20261214T144938Z_d84141c.json",
+        "commit": "d84141c",
+        "kind": "retrieval-keyword",
+        "cases_scored": 50,
+        "recall_at_5": 0.733,
+        "hit_at_5": 0.84,
+        "mrr": 0.667
+      },
+      {
+        "file": "retrieval-keyword_20261214T150401Z_acc2a31.json",
+        "commit": "acc2a31",
+        "kind": "retrieval-keyword",
+        "cases_scored": 50,
+        "recall_at_5": 0.733,
+        "hit_at_5": 0.84,
+        "mrr": 0.667
+      },
+      {
+        "file": "retrieval-keyword_20261214T160411Z_a7cdb04-dirty.json",
+        "commit": "a7cdb04-dirty",
+        "kind": "retrieval-keyword",
+        "cases_scored": 50,
+        "recall_at_5": 0.733,
+        "hit_at_5": 0.84,
+        "mrr": 0.667
+      }
+    ]
+  },
+  "rows": []
+}

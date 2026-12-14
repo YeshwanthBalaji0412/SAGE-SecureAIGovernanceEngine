@@ -46,14 +46,14 @@ SAGE sits in between: grounded in the actual policy text, automated, auditable, 
 |---|---|
 | LLM | OpenAI GPT-4o |
 | Agent Framework | LangGraph (`StateGraph`, `ToolNode`, `ReAct` loop) |
-| LLM Abstraction | LangChain (`ChatOpenAI`, `@tool`, `HumanMessage`) |
+| LLM Abstraction | LiteLLM (provider and model per role are configuration) + LangChain (`ChatLiteLLM`, `@tool`) |
 | Vector Store | ChromaDB (`text-embedding-3-small`) |
 | Document Parsing | pdfplumber 3-pass extractor (layout-aware → word-level → table) + plain-text fallback |
-| Frontend | Streamlit (dark-theme chat UI) |
+| Frontend / API | Streamlit (dark-theme chat UI) · FastAPI (`/healthz`, `/v1/query`, invite codes, rate limits) |
 | Prompt Security | Custom 52-pattern regex pipeline (9 attack families) |
 | Evaluation | OpenAI GPT-4o-mini as LLM-as-Judge |
 | Fine-tuning | OpenAI fine-tuning API (`gpt-4o-mini`) |
-| Deployment | Docker + Google Cloud Run |
+| Deployment | Docker (multi-stage, non-root, hash-pinned dependencies) · Hugging Face Spaces |
 | Language | Python 3.11 |
 
 ---
@@ -96,6 +96,8 @@ SAGE-SecureAIGovernanceEngine/
 ---
 
 ## Development Phases
+
+> The accuracy figures in the phase write-ups below come from notebook runs on small samples (4 to 35 cases), some of them with mock responses. They are kept as development history; the reproducible numbers are in [Key Results](#key-results) and [docs/results.md](docs/results.md).
 
 ### Phase 1 — System Prompt Design
 
@@ -359,23 +361,26 @@ Streamlit UI
 
 ## Key Results
 
-| Metric | Target | Result |
-|---|---|---|
-| Risk classification accuracy | ≥87% | **≥91%** (57-case evaluation suite) |
-| LLM-as-Judge score | ≥8.5/10 | **≥8.5/10** (5-dimension GPT-4o-mini) |
-| Citation groundedness | 100% | **100%** (CitationVerifier cross-check) |
-| Average confidence score | ≥70/100 | **82/100** |
-| Attack block rate | 100% | **100%** (37 attack vectors) |
-| Legit query pass rate | 100% | **100%** (25 legit queries) |
-| Unit test pass rate | 100% | **100%** (28 tests, no API key) |
-| Policy conflict detection | 5/5 rules | **5/5** (CF-001–CF-005) |
-| Prompting techniques tested | ≥10 | **13** (7 foundational + 5 advanced + meta) |
-| Evaluation dataset size | ≥30 | **57 cases** |
-| Supported org types | — | **5** (Tech, Education, Healthcare, Startup, Retail) |
-| Injection patterns | — | **52 patterns, 9 attack families** |
-| Query synonym mappings | — | **57** (contact, protected characteristics, reporting, BYOD, data handling) |
-| Defensive measures | — | **6** (DM-1 → DM-6, including authority resistance + org mismatch) |
-| Live adversarial test rounds | — | **7 rounds, 100% blocked** |
+Measured with the commands in the [Makefile](Makefile); method, result files and history in [docs/results.md](docs/results.md). Answer metrics are the mean of 3 runs, because a single 57-case run varies by up to ~10 points.
+
+| Metric | Current | v1 (tag `v1.0`) | How |
+|---|---|---|---|
+| Risk accuracy, 57-case agent eval (gpt-4o, eval set v1.1) | **58.5%** | 45.0% | `make eval-answers RUNS=3` |
+| Expected-section citation recall | **0.65** | 0.53 | same |
+| Hybrid retrieval recall@5 / MRR (50 cases) | **0.77 / 0.78** | 0.71 / 0.67 | `make eval-retrieval` |
+| Chunks indexed under the wrong policy | **0 / 24** | 3 / 24 | `make audit` |
+| Injection filter: attacks blocked / normal questions blocked | **37 / 37** · **0 / 25** | same | `make redteam` |
+| Cost / p95 latency per question | **$0.012 / 6.8 s** | $0.011 / 6.9 s | `make eval-answers` |
+| Tests (no API key) | **79** | 33 | `make test` |
+
+| Built | |
+|---|---|
+| Prompting techniques compared (Phase 1) | 13 |
+| Evaluation cases | 57 answer cases, 62 injection vectors |
+| Organisation types with demo corpora | 5 (Tech, Education, Healthcare, Startup, Retail) |
+| Injection patterns | 52, in 9 attack families |
+| Policy conflict rules | 5 (CF-001 to CF-005) |
+| Defensive measures | 6 (DM-1 to DM-6) |
 
 ---
 

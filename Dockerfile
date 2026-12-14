@@ -9,8 +9,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends build-essential
     && rm -rf /var/lib/apt/lists/*
 RUN python -m venv /opt/venv
 ENV PATH=/opt/venv/bin:$PATH
-COPY app/requirements.txt /tmp/requirements.txt
-RUN pip install --no-cache-dir -r /tmp/requirements.txt
+# Exact, hash-verified versions (app/requirements.lock): reproducible builds, and a
+# tampered or re-published package fails the build instead of shipping.
+COPY app/requirements.lock /tmp/requirements.lock
+RUN pip install --no-cache-dir --require-hashes -r /tmp/requirements.lock
 
 FROM python:3.11-slim
 RUN apt-get update && apt-get install -y --no-install-recommends curl \

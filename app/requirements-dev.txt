@@ -1,0 +1,3 @@
+# Test-only dependencies (CI and local): make setup installs these with requirements.lock
+pytest>=8
+httpx>=0.27

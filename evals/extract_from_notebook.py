@@ -42,10 +42,10 @@ def main() -> None:
     DATA.mkdir(exist_ok=True)
 
     idx, cases = last_literal(cells, "EVAL_DATASET")
-    with open(DATA / "answer_cases.jsonl", "w") as f:
+    with open(DATA / "answer_cases_v1.0.jsonl", "w") as f:  # v1.1 = v1.0 + CHANGELOG fixes
         for c in cases:
             f.write(json.dumps(c) + "\n")
-    print(f"answer_cases.jsonl: {len(cases)} cases (notebook cell {idx})")
+    print(f"answer_cases_v1.0.jsonl: {len(cases)} cases (notebook cell {idx})")
 
     idx, vectors = last_literal(cells, "TEST_VECTORS")
     with open(DATA / "security_vectors.jsonl", "w") as f:

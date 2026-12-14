@@ -358,3 +358,42 @@ class TestMarkdownParsing:
     def test_bold_response_gets_risk_clarity_credit(self):
         plain = MOCK_BOLD.replace("**", "")
         assert ConfidenceScorer().score(MOCK_BOLD)["score"] == ConfidenceScorer().score(plain)["score"]
+
+
+# ── Vector index isolation between loads (multi-user Streamlit / API) ─────────
+# Regression: every load reused the collection name "sage_policies" in the
+# process-wide in-memory ChromaDB, so a second load deleted the first user's index.
+
+import hashlib
+from types import SimpleNamespace
+
+import pytest
+
+from sage import llm as llm_layer
+from sage import rag
+
+
+@pytest.fixture
+def fake_embeddings(monkeypatch):
+    def embed(model, input, api_key=None):
+        vec = lambda t: [b / 255 for b in hashlib.sha256(t.encode()).digest()[:16]]
+        return SimpleNamespace(data=[{"index": i, "embedding": vec(t)} for i, t in enumerate(input)])
+    monkeypatch.setattr(llm_layer.litellm, "embedding", embed)
+
+
+class TestCollectionIsolation:
+    def test_second_load_does_not_break_first(self, fake_embeddings):
+        _, _, col_a, _ = rag.load_demo("technova", "k")
+        _, _, col_b, _ = rag.load_demo("medcore", "k")
+        a = col_a.query(query_texts=["remote work"], n_results=3)["metadatas"][0]
+        b = col_b.query(query_texts=["patient data"], n_results=3)["metadatas"][0]
+        assert {m["policy_id"] for m in a} <= {"POL-RW-2025", "POL-DP-2025", "POL-IS-2025"}
+        assert {m["policy_id"] for m in b} <= {"POL-PHI-2025", "POL-WS-2025", "POL-SC-2025"}
+
+    def test_collections_are_capped(self, fake_embeddings, monkeypatch):
+        monkeypatch.setenv("SAGE_MAX_COLLECTIONS", "2")
+        cols = [rag.load_demo("technova", "k")[2] for _ in range(3)]
+        assert len(rag._COLLECTIONS) == 2
+        with pytest.raises(Exception):
+            cols[0].query(query_texts=["x"], n_results=1)   # oldest dropped
+        assert cols[2].query(query_texts=["x"], n_results=1)["ids"][0]
