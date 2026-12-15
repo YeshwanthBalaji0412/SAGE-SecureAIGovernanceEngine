@@ -3,16 +3,18 @@ B8 answer cache: a question asked again gets the stored answer, with no retrieva
 
     SAGE_ANSWER_CACHE            off | exact (default) | semantic
     SAGE_ANSWER_CACHE_TTL_HOURS  how long an answer is reused (default 168, one week)
-    SAGE_ANSWER_CACHE_THRESHOLD  semantic tier: least cosine similarity (default 0.95)
+    SAGE_ANSWER_CACHE_THRESHOLD  semantic tier: least cosine similarity (default 0.98)
 
 exact     the same question after normalising case, spacing, punctuation and number words
           ("Can I work from Spain for six weeks" = "can i work from spain for 6 weeks?"). Safe:
           nothing about the question changes.
 semantic  also a question whose embedding is close to a stored one (SAGE_MODEL_EMBEDDING) and whose
           key terms are identical: numbers, units, negations, names, places, and words that flip a
-          policy answer (personal / company, public / private, before / after ...). Opt-in, because
-          embeddings place "Can my manager approve my leave?" next to "Can I approve my manager's
-          leave?". Measured with `run_eval.py cache` (docs/results.md, B8).
+          policy answer (personal / company, public / private, before / after ...). Experimental and
+          opt-in: on the held-out pairs (`make eval-cache`, docs/results.md B8) near-misses are as close
+          as paraphrases ("health" vs "travel" insurance, "full-time" vs "part-time"), and at 0.95 the
+          tier gave 3 of 28 near-misses another question's answer. 0.98 gave none on either set, and
+          reuses about one paraphrase in five. Re-measure with the production embedding model first.
 
 An answer is stored only when it is safe to give again: a first question in a conversation (no
 history to depend on), answered (no refusal, error, budget stop or withheld answer), and with no
@@ -44,7 +46,7 @@ from sage import state
 log = logging.getLogger(__name__)
 
 MODES = ("off", "exact", "semantic")
-DEFAULT_THRESHOLD = 0.95
+DEFAULT_THRESHOLD = 0.98        # see the module note: 0.95 served wrong answers
 DEFAULT_TTL_HOURS = 168
 SCAN_LIMIT = 2000            # semantic tier: newest entries compared per lookup
 

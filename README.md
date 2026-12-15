@@ -574,6 +574,9 @@ The same safety rails apply to the UI and the API:
 | `SAGE_REVIEWER_TOKENS` | unset (review endpoints off) | `name:token,...`; tokens of 16+ characters |
 | `SAGE_DATABASE_URL` / `SAGE_STATE_DB` | unset / `logs/sage_state.db` | Where the workflow keeps conversations and reviews: Postgres when the URL is set, else SQLite |
 | `SAGE_STATE_RETENTION_DAYS` | `30` | Workflow conversations idle this long, and decided reviews this old, are deleted (hourly, or `python -m sage.workflow prune`); `0` keeps them |
+| `SAGE_ANSWER_CACHE` | `exact` | `exact`: a first question asked again (after normalising case, spacing, punctuation and number words) gets the stored answer with no retrieval or model call. `semantic` (experimental) also reuses close embeddings with identical key terms. `off` disables it |
+| `SAGE_ANSWER_CACHE_TTL_HOURS` | `168` | How long a cached answer is reused. Entries are tied to the corpus, prompt versions and models, so a change never reuses an old answer |
+| `SAGE_ANSWER_CACHE_THRESHOLD` | `0.98` | Semantic tier only: least cosine similarity. At 0.95 it gave some near-miss questions another question's answer (docs/results.md, B8) |
 
 ### Workflow, human review and streaming (B7, opt-in)
 
