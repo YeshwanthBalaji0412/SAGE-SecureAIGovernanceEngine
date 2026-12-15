@@ -1047,8 +1047,13 @@ def cmd_live_gate(args) -> None:
         before = set(RESULTS.glob("judge_*.json"))
         subprocess.run([judge_py, str(ROOT / "evals" / "judge.py"), "score", str(cand)], check=True)
         cand_judge = max(set(RESULTS.glob("judge_*.json")) - before, key=lambda p: p.stat().st_mtime)
-    res = live_compare(cand, [RESULTS / f for f in base["baseline_answers"]], cand_judge,
-                       [RESULTS / f for f in base["baseline_judge"]] if cand_judge else [])
+    base_answers = args.baseline_answers or base["baseline_answers"]
+    base_judge = args.baseline_judge or base["baseline_judge"]
+    res = live_compare(cand, [RESULTS / Path(f).name for f in base_answers], cand_judge,
+                       [RESULTS / Path(f).name for f in base_judge] if cand_judge else [])
+    res = {"candidate": cand.name, "candidate_judge": cand_judge.name if cand_judge else None,
+           "baseline_answers": [Path(f).name for f in base_answers],
+           "baseline_judge": [Path(f).name for f in base_judge] if cand_judge else [], **res}
     path = save("live-gate", res, [])
     print(json.dumps(res, indent=2))
     print(f"→ {path.relative_to(ROOT)}")
@@ -1093,6 +1098,8 @@ def main() -> None:
     lg.add_argument("--candidate", default="", help="compare an existing answers file instead of running")
     lg.add_argument("--candidate-judge", default="", help="its judge file (else the judge runs)")
     lg.add_argument("--no-judge", action="store_true", help="accuracy only")
+    lg.add_argument("--baseline-answers", nargs="+", default=None, help="instead of gate.json's (e.g. leave-one-out)")
+    lg.add_argument("--baseline-judge", nargs="+", default=None, help="their judge files, same order")
     lg.set_defaults(fn=cmd_live_gate)
     cases_help = "answer cases JSONL (default: current v1.2 set)"
     au = sub.add_parser("audit")
