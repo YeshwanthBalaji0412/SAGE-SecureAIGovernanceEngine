@@ -180,3 +180,19 @@ def test_the_workflow_uses_the_cache_but_never_skips_a_review(corpus, cache_on, 
     assert held["status"] == "pending_review" and len(calls) == 2  # from the unreviewed cache
     wf.resume("t3", {"action": "approve"})
     assert wf.run(Q, "t4", reviewer_mode=True)["status"] == "pending_review"     # reviewed answers aren't stored
+
+
+def test_a_cache_hit_is_logged_as_one(corpus, cache_on, monkeypatch, tmp_path):
+    import sqlalchemy as sa
+    from sage import store
+    monkeypatch.setenv("SAGE_DATABASE_URL", f"sqlite:///{tmp_path / 'log.db'}")
+    store.reset_store(None)
+    p = _pipeline(corpus)
+    _agent(p, 1)
+    p.query(Q, SAGEConversationSession())
+    p.query(Q, SAGEConversationSession())
+    with store.get_store().engine.connect() as c:
+        rows = c.execute(sa.select(store.queries).order_by(store.queries.c.created_at)).mappings().all()
+    assert [r["cache_tier"] for r in rows] == [None, "exact"]
+    assert rows[1]["input_tokens"] == 0 and rows[1]["cost_usd"] == 0.0
+    store.reset_store(None)

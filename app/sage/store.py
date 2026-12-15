@@ -26,7 +26,7 @@ from typing import Any, Dict, List, Optional
 
 from sqlalchemy import (JSON, Boolean, Column, DateTime, Float, ForeignKey, Integer, MetaData,
                         SmallInteger, String, Table, Text, UniqueConstraint, create_engine,
-                        insert, select, update)
+                        insert, inspect, select, text, update)
 from sqlalchemy.engine import Engine
 
 log = logging.getLogger("sage.store")
@@ -61,6 +61,8 @@ queries = Table(
     Column("use_agent", Boolean),
     Column("trace_id", String(64)),
     Column("error", Text),
+    Column("cache_tier", String(16)),                         # B8: exact | semantic when the answer was reused
+    Column("cached_tokens", Integer),                         # B8: input tokens billed at the cached rate
 )
 
 feedback = Table(
@@ -89,6 +91,20 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def _add_missing_columns(engine: Engine, table: Table) -> None:
+    """create_all makes missing tables, not missing columns: a log made before a release that added a
+    column would refuse every insert. New columns are nullable, so adding them is safe."""
+    have = {c["name"] for c in inspect(engine).get_columns(table.name)}
+    missing = [c for c in table.columns if c.name not in have]
+    if not missing:
+        return
+    with engine.begin() as conn:
+        for c in missing:
+            conn.execute(text(f'ALTER TABLE {table.name} ADD COLUMN "{c.name}" '
+                              f'{c.type.compile(dialect=engine.dialect)}'))
+            log.info("query log: added column %s.%s", table.name, c.name)
+
+
 class QueryStore:
     def __init__(self, url: str):
         kwargs: Dict[str, Any] = {"pool_pre_ping": True, "future": True}
@@ -96,6 +112,7 @@ class QueryStore:
             kwargs["connect_args"] = {"check_same_thread": False}
         self.engine: Engine = create_engine(url, **kwargs)
         metadata.create_all(self.engine)
+        _add_missing_columns(self.engine, queries)
         self.url_for_display = self.engine.url.render_as_string(hide_password=True)
 
     # ── writes ────────────────────────────────────────────────────────────────

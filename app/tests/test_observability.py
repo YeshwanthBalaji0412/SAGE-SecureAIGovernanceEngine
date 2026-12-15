@@ -216,3 +216,20 @@ def test_ui_thumbs_down_with_comment_is_saved(db):
     assert not at.exception
     row = db.recent()[0]
     assert row["fb_rating"] == -1 and row["fb_comment"] == "missed §4.3" and row["source"] == "ui"
+
+
+def test_a_log_made_before_new_columns_gets_them(monkeypatch, tmp_path):
+    """B8 added cache_tier and cached_tokens; an older sage_queries table must keep accepting rows."""
+    import sqlalchemy as sa
+    url = f"sqlite:///{tmp_path / 'old.db'}"
+    old = sa.MetaData()
+    sa.Table("sage_queries", old, *[sa.Column(c.name, c.type, primary_key=c.primary_key) for c in store.queries.columns
+                                    if c.name not in ("cache_tier", "cached_tokens")])
+    old.create_all(sa.create_engine(url))
+    monkeypatch.setenv("SAGE_DATABASE_URL", url)
+    store.reset_store(None)
+    qid = store.get_store().log_query({"source": "eval", "question": "q", "cache_tier": "exact", "cached_tokens": 3456})
+    assert qid
+    with store.get_store().engine.connect() as c:
+        row = c.execute(sa.select(store.queries)).mappings().one()
+    assert row["cache_tier"] == "exact" and row["cached_tokens"] == 3456

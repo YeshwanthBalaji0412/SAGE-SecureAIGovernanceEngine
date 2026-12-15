@@ -1050,6 +1050,7 @@ class SAGEPipeline:
             "prompt_version": r.get("prompt_version"), "use_agent": use_agent,
             "trace_id": r.get("trace_id"),
             "error": text[:2000] if r.get("refused_reason") == "error" else None,
+            "cache_tier": (r.get("cache") or {}).get("tier"), "cached_tokens": usage.get("cached_tokens"),
         }, client=client)
 
     def _answer(self, user_query: str, session: "SAGEConversationSession", use_agent: bool,
