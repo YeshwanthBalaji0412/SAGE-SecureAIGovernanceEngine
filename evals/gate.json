@@ -23,7 +23,7 @@
     "tolerance": 0.005
   },
   "live": {
-    "note": "B6 baseline: 3 gpt-4o runs of eval set v1.2 at 3678802, judged by gpt-4o-mini (Ragas 0.4.4), refusals without answer metrics (judge.py resummarise). A candidate fails only if a paired bootstrap 95% interval lies entirely below 0. Replace these files in the same PR as a change meant to move the numbers.",
+    "note": "B6 baseline: 3 gpt-4o runs of eval set v1.2 at 3678802, judged by gpt-4o-mini (Ragas 0.4.4), refusals without answer metrics (judge.py resummarise). A candidate fails only if a paired bootstrap 95% interval (risk accuracy, verdict accuracy, context recall) lies entirely below 0; faithfulness is reported only (judge agreement 53%). Replace these files in the same PR as a change meant to move the numbers.",
     "baseline_answers": [
       "answers_20261215T163333Z_3678802.json",
       "answers_20261215T164312Z_3678802.json",
