@@ -515,6 +515,8 @@ def _render_answer(result: dict):
         + "</span></div>",
         unsafe_allow_html=True,
     )
+    if result.get("cache"):
+        st.caption("⚡ Answered from the cache: this question was asked before, about the same documents.")
     rv = result.get("review")
     if rv:
         who = f" by {rv['reviewer']}" if rv.get("reviewer") else ""
@@ -581,6 +583,7 @@ def _render_answer(result: dict):
 
 _STEP_LABEL = {
     "guards":     "Checking the question…",
+    "cache":      "Asked before: using the stored answer…",
     "retrieve":   "Searching the policies…",
     "analyze":    "Writing the answer…",
     "verify":     "Checking every quote against the documents…",

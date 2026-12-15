@@ -1375,6 +1375,8 @@ def main() -> None:
     oo.add_argument("--repeats", type=int, default=2)
     oo.set_defaults(fn=cmd_obs_overhead)
     args = ap.parse_args()
+    # B8: every run answers every question afresh. The answer cache would serve runs 2 and 3 from run 1.
+    os.environ["SAGE_ANSWER_CACHE"] = "off"
     args.fn(args)
 
 

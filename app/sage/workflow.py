@@ -53,6 +53,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import JSON, Column, DateTime, MetaData, String, Table, Text, create_engine, delete, select, update
 
 from sage import budget, core, grounding, prompt_versions, risk, router
+from sage import state as state_mod
 from sage import llm as llm_layer
 from sage import observability as obs
 from sage import store as store_mod
@@ -179,14 +180,7 @@ class AnswerStream:
 
 # ── persistence: checkpointer and the review queue ───────────────────────────
 
-def state_url() -> str:
-    """Where conversations and reviews are kept: SAGE_DATABASE_URL, else a local SQLite file."""
-    url = os.environ.get("SAGE_DATABASE_URL", "").strip()
-    if url:
-        return url
-    path = Path(os.environ.get("SAGE_STATE_DB", "logs/sage_state.db"))
-    path.parent.mkdir(parents=True, exist_ok=True)
-    return f"sqlite:///{path}"
+state_url = state_mod.state_url      # where conversations and reviews are kept (sage/state.py)
 
 
 def make_checkpointer(url: str):
@@ -292,6 +286,11 @@ class ReviewQueue:
                 c.execute(delete(threads_table).where(threads_table.c.thread_id.in_(thread_ids)))
             return c.execute(delete(reviews_table).where(reviews_table.c.status != "pending",
                                                          reviews_table.c.decided_at < cutoff)).rowcount
+
+
+def _cache_path(s: Dict) -> str:
+    """The answer cache key's path: answers given without review are never served in review mode."""
+    return "graph+review" if s.get("reviewer_mode") else "graph"
 
 
 def prune(store: ReviewQueue, checkpointer, days: Optional[int] = None) -> Dict[str, int]:
@@ -465,7 +464,7 @@ class Workflow:
                     _emit({"type": "review", "thread_id": thread_id, "review": value})
                     return {"status": "pending_review", "thread_id": thread_id, **value}
                 result = dict(out["result"])
-                result["retrieved"] = out.get("retrieved") or list(retrieved)
+                result["retrieved"] = out.get("retrieved") or list(retrieved) or list(result.get("retrieved") or [])
                 result["contexts"] = out.get("contexts") or dict(shown)
                 result["prompt_version"] = version
                 result["trace_id"] = trace.trace_id
@@ -482,6 +481,9 @@ class Workflow:
         session = core.SAGEConversationSession(thread_id)
         result["query_id"] = self.p._log(out.get("question") or question, session, use_agent, source, client, result)
         result["status"] = "answered"
+        if not result.get("cache") and isinstance(inputs, dict):     # not on resume: a reviewed answer
+            self.p._cache_store(out.get("question") or question, _cache_path(inputs),
+                                len(out.get("history") or []) > 2, result)
         return result
 
     def _build(self) -> StateGraph:
@@ -516,13 +518,21 @@ class Workflow:
 
     # ── nodes ──
 
-    def _start(self, s: State) -> Dict:
+    def _start(self, s: State, config) -> Dict:
         _emit({"type": "step", "step": "guards"})
         q = core.sanitize_query(s["raw_question"])
         out = {**_PER_TURN, "question": q, "usage": {"input_tokens": 0, "output_tokens": 0}}
-        refused = self.p._input_refusal(s["raw_question"], s["t0"], _TRACE.get() or obs.Trace())
+        trace = _TRACE.get() or obs.Trace()
+        refused = self.p._input_refusal(s["raw_question"], s["t0"], trace)
         if refused is not None:
             out["result"] = refused
+        elif not s.get("history"):                     # B8: a first question asked before
+            session = self._session(s, config["configurable"]["thread_id"])
+            cached = self.p._cache_lookup(q, session, _cache_path(s), trace, s["t0"])
+            if cached is not None:
+                _emit({"type": "step", "step": "cache"})
+                out.update(result={**cached, "workflow": "graph", "thread_id": config["configurable"]["thread_id"]},
+                           history=session.history)
         return out
 
     def _retrieve(self, s: State, config) -> Dict:

@@ -17,6 +17,7 @@ from typing import Annotated, Callable, Dict, List, Optional, Sequence, TypedDic
 
 from langchain_core.language_models.chat_models import BaseChatModel
 
+from sage import answer_cache
 from sage import budget
 from sage import grounding
 from sage import guards
@@ -938,6 +939,7 @@ class SAGEPipeline:
         version = prompt_versions.version_id()
         retrieved: List[str] = []
         shown: Dict[str, str] = {}
+        had_history = bool(session.get_context())
         token, shown_token = _RETRIEVED.set(retrieved), _SHOWN.set(shown)
         req_token = _REQUEST.set(RequestScope())
         try:
@@ -946,7 +948,7 @@ class SAGEPipeline:
                                  source=source, prompt_version=version,
                                  metadata={"corpus": self.company_name, "use_agent": use_agent}) as trace:
                 result = self._answer(user_query, session, use_agent, trace)
-                result["retrieved"] = list(retrieved)
+                result["retrieved"] = list(retrieved) or list(result.get("retrieved") or [])
                 result["contexts"] = dict(shown)
                 result["prompt_version"] = version
                 result["trace_id"] = trace.trace_id
@@ -960,8 +962,73 @@ class SAGEPipeline:
             _RETRIEVED.reset(token)
             _SHOWN.reset(shown_token)
             _REQUEST.reset(req_token)
+        if not result.get("cache"):
+            self._cache_store(sanitize_query(user_query), "agent" if use_agent else "direct", had_history, result)
         result["query_id"] = self._log(user_query, session, use_agent, source, client, result)
         return result
+
+    # ── B8 answer cache (sage/answer_cache.py) ──
+
+    def cache_fingerprint(self, path: str) -> str:
+        """Everything that shapes an answer: the documents, prompt versions, models and answer path
+        ("agent", "direct", or the B7 workflow as "graph" / "graph+review")."""
+        fps = self.__dict__.setdefault("_cache_fps", {})
+        if path not in fps:
+            fps[path] = answer_cache.fingerprint(
+                self.chunks, prompt_versions.version_id(), path, llm_layer.model_for("agent"),
+                llm_layer.model_for("direct"), str(grounding.enabled()),
+                str(getattr(self.retriever, "config", "")), self.company_name)
+        return fps[path]
+
+    def _cache_embed(self):
+        if answer_cache.mode() != "semantic":
+            return None, ""
+        ef = llm_layer.LiteLLMEmbeddingFunction(api_key=self.api_key)
+        return (lambda text: list(ef([text])[0])), llm_layer.model_for("embedding")
+
+    def _cache_lookup(self, question: str, session: "SAGEConversationSession", path: str,
+                      trace: "obs.Trace", t0: float) -> Optional[Dict]:
+        """A stored answer for a first question, logged and added to the session like a new one."""
+        cache = answer_cache.get_cache()
+        if cache is None or session.get_context():
+            return None
+        embed, model = self._cache_embed()
+        with trace.span("answer-cache", input=question) as span:
+            try:
+                hit = cache.lookup(self.cache_fingerprint(path), question, embed, model)
+            except Exception:
+                log.exception("answer cache lookup failed")
+                hit = None
+            if span is not None:
+                span.update(output={k: hit[k] for k in ("tier", "similarity", "age_s")} if hit else None)
+        if hit is None:
+            return None
+        result = hit["result"]
+        latency = round(time.time() - t0, 3)
+        result.update({"latency": latency, "tokens": 0, "cost_usd": 0.0,
+                       "usage": {"input_tokens": 0, "output_tokens": 0},
+                       "cache": {k: hit[k] for k in ("tier", "similarity", "age_s")}})
+        result["audit_id"] = self.audit_logger.log(
+            session_id=session.session_id, query=question, response=result.get("response", ""),
+            latency=latency, tokens=0,
+            metadata={"severity": (result.get("severity") or {}).get("score"),
+                      "confidence": (result.get("confidence") or {}).get("score"),
+                      "risk_level": result.get("risk_level"), "cache": hit["tier"]})
+        session.add_turn(question, result.get("response", ""))
+        return result
+
+    def _cache_store(self, question: str, path: str, had_history: bool, result: Dict) -> None:
+        cache = answer_cache.get_cache()
+        if cache is None or not answer_cache.cacheable(result, had_history):
+            return
+        try:
+            if guards.redaction_enabled() and guards.redact(question) != question:
+                return                    # personal data in the question: never stored, never served
+            embed, model = self._cache_embed()
+            vec = embed(question) if embed else None
+            cache.store(self.cache_fingerprint(path), question, result, vec, model)
+        except Exception:
+            log.exception("answer cache store failed")
 
     def _log(self, question: str, session: "SAGEConversationSession", use_agent: bool,
              source: str, client: str, r: Dict) -> Optional[str]:
@@ -997,6 +1064,9 @@ class SAGEPipeline:
         refused = self._input_refusal(raw_query, t0, trace)
         if refused is not None:
             return refused
+        cached = self._cache_lookup(user_query, session, "agent" if use_agent else "direct", trace, t0)
+        if cached is not None:
+            return cached
 
         # L2: Grounding gate — check if documents contain anything relevant. On the agent
         # path this context is only a gate (the agent runs its own searches), so it skips

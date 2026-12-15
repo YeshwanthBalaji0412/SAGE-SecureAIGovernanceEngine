@@ -163,6 +163,7 @@ class QueryResponse(BaseModel):
     status: Literal["answered", "pending_review"] = "answered"
     review_id: Optional[str] = None
     route: Optional[Literal["fast", "full"]] = None     # workflow only
+    cached: Optional[Literal["exact", "semantic"]] = None   # B8: served from the answer cache
     session_id: str
     query_id: Optional[str] = None
     audit_id: Optional[str]
@@ -213,6 +214,7 @@ def _respond(result: Dict, session_id: str) -> "QueryResponse":
         status="answered",
         review_id=(result.get("review") or {}).get("review_id"),
         route=result.get("route"),
+        cached=(result.get("cache") or {}).get("tier"),
         session_id=session_id,
         query_id=result.get("query_id"),
         audit_id=result.get("audit_id"),
