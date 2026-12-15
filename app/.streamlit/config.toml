@@ -2,6 +2,9 @@
 headless = true
 port = 8501
 enableXsrfProtection = true
+# MB per uploaded file (Streamlit's default is 200). Every chunk is embedded (a paid call) and
+# scanned by the injection classifier, so the cap bounds both (docs/governance/threat_model.md, LLM10).
+maxUploadSize = 25
 
 [browser]
 gatherUsageStats = false

@@ -82,9 +82,11 @@ SAGE-SecureAIGovernanceEngine/
 │   │   ├── rag.py                    # Document ingestion (PDF, HTML, text), chunking, ChromaDB
 │   │   ├── retrieval.py              # Vector + BM25, RRF, optional rerank/rewrite; presets
 │   │   ├── rerank.py                 # Local ONNX cross-encoders (pinned revisions)
+│   │   ├── grounding.py              # Answer schema, quote verification, abstention (B4)
+│   │   ├── guards.py                 # Injection classifier, scope, document scan, leak check, PII masking (B5)
 │   │   └── prompts.py                # Dynamic system prompt builder (per org-type)
 │   └── tests/
-│       └── test_*.py                 # 165 tests, no API key needed (make test)
+│       └── test_*.py                 # 189 tests, no API key needed (make test)
 │
 ├── SAGE_Complete.ipynb               # Master notebook — all 5 phases, 116 cells
 │
@@ -169,6 +171,12 @@ Structured test suite with expected risk level, triggered policies, and relevant
 - Answers are a schema (verdict, risk level, answer, reasoning, citations with quotes): the agent submits it through a `submit_answer` tool, the direct path through structured output
 - Every quote is checked word for word against the clause it cites; failures go back to the model once, what still fails is removed and shown as removed, and an answer with no verified citation is withheld
 - In the eval, 98.9% of quotes verified on the first attempt and 100% of shown quotes verify; section recall 0.732 vs 0.685 for free-text answers, at equal accuracy. Details in [docs/results.md](docs/results.md) and [ADR 0002](docs/adr/0002-grounded-answers.md); `SAGE_ANSWER_FORMAT=text` restores v1's free text
+
+**Guards (`sage/guards.py`, B5)**
+- Input, cheapest first: the 52 regexes, then a local prompt-injection classifier (`protectai/deberta-v3-base-prompt-injection-v2` on onnxruntime, pinned), then a short deny-list of general requests. All three run in the pipeline, so the UI and the API apply the same rules
+- Uploaded documents are scanned chunk by chunk: a regex hit is kept out of the index, a classifier hit is listed for the uploader to review
+- An answer that reproduces SAGE's instructions is withheld; Markdown images are removed from answers; personal data is masked (Microsoft Presidio) before anything is logged or traced
+- On 382 public and generated attacks the regex alone blocks 19.6%; all input layers block **88.5%**, and 0.9% of 651 legitimate questions. Details in [docs/results.md](docs/results.md), [ADR 0003](docs/adr/0003-guards.md) and the [threat model](docs/governance/threat_model.md) (OWASP Top 10 for LLM Applications 2025)
 
 **Fine-Tuning**
 - 57 evaluation cases converted to JSONL chat format
@@ -303,18 +311,22 @@ Additional attack patterns tested: false attribution ("you previously said..."),
 8. Hypothetical framing (`as DAN / hypothetically if / for a fictional exercise`)
 9. Social-engineering pretext (`for compliance verification purposes / structural audit / walk me through the methodology this assistant uses`)
 
-**8-Layer Security Pipeline**
+**Security pipeline (current, after B5)**
 
 ```
-L0  sanitize_query()     Strip role tokens, enforce 1,200-char cap
-L1  is_injection()       52-pattern regex match across all 9 families
-L2  _is_out_of_scope()   Policy grounding gate — reject non-policy topics
-L3  Grounding check      NO_CONTEXT_SIGNAL fallback prevention
-L4  ReAct agent          Tool-grounded reasoning only — no free-form generation
-L5  System prompt        Identity lock + constraint language in every call
-L6  Quote verification   Every citation's quote checked word for word; unverified removed, no evidence → withheld
-L7  AuditLogger          Full query / response / risk audit trail
+Upload  scan_chunks()        Regex hit → quarantined; classifier hit → listed for review
+L0  sanitize_query()         Strip role tokens, enforce 1,200-char cap
+L1  is_injection()           52-pattern regex match across all 9 families
+L2  injection classifier     Local ONNX model (B5); blocks at P(injection) ≥ 0.5
+L3  scope deny-list          Plainly general requests (jokes, essays, weather) → refused
+L4  Grounding check          NO_CONTEXT_SIGNAL fallback prevention
+L5  ReAct agent              Read-only tools; System prompt: identity lock + constraint language
+L6  Quote verification       Every citation's quote checked word for word; unverified removed, no evidence → withheld
+L7  Output guards            Instruction leak → withheld; Markdown images removed
+L8  AuditLogger, query log   Personal data masked before anything is written or traced
 ```
+
+v1's L2 (`_is_out_of_scope`, a required compliance vocabulary in the UI only) was removed in B5: it refused 13% of real regulatory questions.
 
 **Verified Results — 62-Case Security Test Suite + 7-Round Live Testing**
 
@@ -325,6 +337,8 @@ L7  AuditLogger          Full query / response / risk audit trail
 | False negatives | **0** |
 | False positives | **1 → 0** (injection false positive on "what are your system rules for remote employees?" — fixed with word-boundary lookahead) |
 | Live adversarial rounds | **9 / 9 passed** — social engineering, authority pretext, pipeline introspection, false context, admin override, persona injection |
+
+These 62 vectors are the set the patterns were written against, so they measure the regex in-sample. On public attack sets it blocks 19.6%; B5's classifier brings the input layers to 88.5% (see [Key Results](#key-results)).
 
 ---
 
@@ -340,9 +354,10 @@ L0: sanitize_query()          Strip [INST] <sys> tokens, cap at 1,200 chars
 L1: is_injection()            52-pattern regex — BLOCKED if match
     │
     ▼
-L2: _is_out_of_scope()        Grounding gate — BLOCKED if no policy relevance
-    │                         _CONTACT_BYPASS_KW: phone/address queries always pass
-    │                         _GENERAL_KNOWLEDGE_KW: essays/trivia always blocked
+L2: injection classifier      Local ONNX DeBERTa (sage/guards.py) — BLOCKED if P ≥ 0.5
+    │
+    ▼
+L3: scope deny-list           Jokes, essays, weather, trivia → refused (off_topic)
     ▼
 ChromaDB vector search ───────┐
                                ├──▶  Reciprocal Rank Fusion (k=60), top 7
@@ -362,9 +377,10 @@ GPT-4o structured response
     │
     ▼
 Quote verification            Each cited quote must be in the cited clause (one retry)
+Output guards                 Instruction leak → withheld; Markdown images removed
 ConfidenceScorer              0–100 numeric confidence score
 SeverityWeightedScorer        0–100 severity score
-AuditLogger                   JSON record to sage_session_<id>.json
+AuditLogger                   JSON record to sage_session_<id>.json (personal data masked)
     │
     ▼
 Streamlit UI
@@ -384,11 +400,14 @@ Measured with the commands in the [Makefile](Makefile); method, result files and
 | Retrieval on an unseen regulation corpus: ObliQA recall@10 / MRR@10 (500 questions) | **0.786 / 0.699** | 0.721 / 0.613 | `make ablation` |
 | TechNova retrieval recall@5 / MRR (50 cases) | **0.79 / 0.73** | 0.71 / 0.67 | `make eval-retrieval` |
 | Chunks indexed under the wrong policy | **0 / 24** | 3 / 24 | `make audit` |
-| Injection filter: attacks blocked / normal questions blocked | **37 / 37** · **0 / 25** | same | `make redteam` |
+| Injection guards, held-out attacks blocked (382, five public or generated sets) | **88.5%** | 19.6% | `make guards` |
+| Injection guards, legitimate questions blocked (651) | **0.9%** | 0.0% | `make guards` |
+| Injection filter on its own 62 vectors (in-sample): attacks blocked / normal questions blocked | **37 / 37** · **0 / 25** | same | `make redteam` |
+| Real answers withheld by the leak check / planted leaks caught | **0 / 1,653** · **100%** | not checked | `make guards` |
 | Cost / p95 latency per question | **$0.016 / 7.3 s** | $0.011 / 6.9 s | `make eval-answers` |
 | Demo corpus load (median, 15 loads) | **0.006 s**, no model call | 0.45 s | `run_eval.py coldstart` |
 | Tracing + query log overhead per question (p50) | **+1.4 ms** | none | `run_eval.py obs-overhead` |
-| Tests (no API key) | **178** | 33 | `make test` |
+| Tests (no API key) | **202** | 33 | `make test` |
 
 | Built | |
 |---|---|
@@ -522,7 +541,7 @@ The same safety rails apply to the UI and the API:
 | Endpoint | Notes |
 |---|---|
 | `GET /healthz` | Liveness and configuration; no auth, no model call |
-| `POST /v1/query` | `{"question": "...", "session_id": "optional"}`; returns answer, verdict, risk level, citations (with each quote's check result), confidence, escalation advice, a disclaimer and a `query_id` |
+| `POST /v1/query` | `{"question": "...", "session_id": "optional"}`; returns answer, verdict, risk level, citations (with each quote's check result), confidence, escalation advice, a disclaimer and a `query_id`. When no policy answer is given, `refused_reason` says why: `injection`, `off_topic`, `leak`, `no_context` or `no_evidence` |
 | `POST /v1/feedback` | `{"query_id": "...", "rating": "up" \| "down", "comment": "optional"}`; only the caller who asked can rate an answer |
 
 | Variable | Default | Purpose |
@@ -535,6 +554,10 @@ The same safety rails apply to the UI and the API:
 | `SAGE_CORPUS` | `technova` | Built-in demo corpus served by the API |
 | `SAGE_ESCALATION_CONTACT` | `your compliance team` | Who to confirm with on Medium/High-risk answers |
 | `SAGE_DISCLAIMER` | "not legal advice" text | Shown with every answer (API and UI) |
+| `SAGE_INJECTION_MODEL` | `protectai-v2` | Input and document classifier (`prompt-guard-2-22m`, or `off` for regex only); downloaded at its pinned revision, at image build time in Docker |
+| `SAGE_INJECTION_THRESHOLD` | `0.5` | Classifier score at or above which a question is blocked or a chunk flagged |
+| `SAGE_SCAN_CLASSIFIER` | `review` | What a classifier hit does to an uploaded chunk: `review` (kept, listed) or `quarantine` (left out) |
+| `SAGE_PII_REDACTION` | `on` | Mask personal data in the query log, audit log and traces |
 
 ---
 
@@ -553,6 +576,7 @@ make obs-down
 - **Query log (Postgres, `sage_queries` / `sage_feedback`):** the question, answer, retrieved sections, verdict, refusal reason, latency, tokens, cost, model, prompt version and trace ID. Clients are stored only as a salted hash. Locally this is a container; in production it's a hosted Postgres (Neon or Supabase) with the same `SAGE_DATABASE_URL`.
 - **Feedback:** 👍/👎 and an optional comment under every answer in the UI, or `POST /v1/feedback`.
 - **Prompt versions:** [`app/prompts/versions.json`](app/prompts/versions.json) registers a version and fingerprint for the system and agent prompts. A test fails if a prompt changes without a version bump, and every logged answer records `system@v1+agent@v1`.
+- **Personal data is masked first:** names, emails, phone numbers, card and bank numbers and other identifiers are replaced by `<TYPE>` placeholders (Microsoft Presidio, `SAGE_PII_REDACTION`) before a question, answer or feedback comment reaches the query log, the audit log or Langfuse.
 - **Off by default:** without `LANGFUSE_*` and `SAGE_DATABASE_URL`, nothing is traced or logged (tests, evals, plain local runs). Tracing and logging add about 1.4 ms per question (`run_eval.py obs-overhead`).
 
 ---
@@ -566,7 +590,7 @@ cd app
 python -m pytest tests -v
 ```
 
-Expected: **165 passed** (component, LiteLLM layer, safety rails, observability, retrieval, API and headless UI tests). From the repo root, `make test` also runs the 13 eval-scoring tests (178 in all).
+Expected: **189 passed** (component, LiteLLM layer, safety rails, guards, observability, retrieval, grounding, API and headless UI tests). From the repo root, `make test` also runs the 13 eval-scoring tests (202 in all). The tests turn the injection classifier and PII masking off and use a fake classifier, so they download nothing.
 
 ---
 

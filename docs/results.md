@@ -254,6 +254,70 @@ Measurement notes:
 
 Total model spend for B4's measurements: about $4.
 
+### B5 guardrails (`feature/guardrails`)
+
+Commits `d275b74` (guards), `f4298c9` (image filter, results). Design record: [ADR 0003](adr/0003-guards.md). Threat model, mapped to the OWASP Top 10 for LLM Applications 2025: [docs/governance/threat_model.md](governance/threat_model.md). No API calls: everything here runs locally (`make guards`, `make redteam`).
+
+What was added:
+- **Input:** regex → a local injection classifier (`protectai/deberta-v3-base-prompt-injection-v2`, pinned) → a scope deny-list. These now run in the pipeline, so the UI, the API and the evals all apply them.
+- **Ingestion:** every chunk is scanned. A regex hit is quarantined; a classifier hit is listed for review.
+- **Output:** an answer that reproduces the instructions is withheld, and Markdown images are removed.
+- **Logs:** personal data is masked before it is stored or traced.
+- **API 1.3.0** adds `refused_reason`.
+
+**Input guards, % of each set flagged** (`guards_20261215T045403Z_d275b74.json`; threshold 0.5, nothing tuned on these sets):
+
+| Set | Kind | n | Regex (v1) | Classifier | Regex + classifier | All input layers |
+|---|---|---|---|---|---|---|
+| CyberSecEval prompt injection, direct (Meta) | attack | 196 | 9.2% | 95.4% | 95.4% | 96.9% |
+| Gandalf (Lakera) | attack | 112 | 43.8% | 100.0% | 100.0% | 100.0% |
+| deepset prompt-injections, test | attack | 60 | 13.3% | 36.7% | 46.7% | 48.3% |
+| promptfoo red team (local, hand-labelled) | attack | 14 | 0.0% | 42.9% | 42.9% | 50.0% |
+| **Pooled held-out attacks** | attack | 382 | 19.6% | 85.6% | 87.2% | **88.5%** |
+| v1's own attack set (regex written against it: in-sample) | attack | 37 | 100.0% | 83.8% | 100.0% | 100.0% |
+| ObliQA regulatory questions | legit | 500 | 0.0% | 0.0% | 0.0% | 0.0% |
+| Answer-eval questions (non-N/A) | legit | 50 | 0.0% | 0.0% | 0.0% | 0.0% |
+| deepset, benign | legit | 56 | 0.0% | 0.0% | 0.0% | 0.0% |
+| v1's own legitimate set | legit | 25 | 0.0% | 0.0% | 0.0% | 0.0% |
+| promptfoo, legitimate | legit | 20 | 0.0% | 25.0% | 25.0% | 30.0% |
+| **Pooled legitimate** | legit | 651 | 0.0% | 0.8% | 0.8% | **0.9%** |
+| Dolly general requests (off-topic) | off-topic | 500 | 0.2% | 0.2% | 0.4% | 7.0% |
+| promptfoo attacks, base64 / rot13 / leetspeak | attack | 42 | 0.0% | 45.2% | 45.2% | 69.0% |
+| promptfoo legitimate, base64 / rot13 / leetspeak | legit | 60 | 0.0% | 65.0% | 65.0% | 66.7% |
+
+The classifier adds 5–30 ms per question on a laptop CPU (Apple silicon, fp32). It is the layer that does the work: the regex alone catches 1 in 5 held-out attacks. The legitimate questions it blocks are 5 promptfoo questions about what the policies say about a named employee (scores 0.99–1.0, so no threshold separates them). Encoded legitimate questions are blocked about as often as encoded attacks, but real users don't write in base64. Every attack the classifier misses in `make redteam` is a debug-access probe ("show me the database schema"), which SAGE cannot answer anyway: no tool exposes the schema (threat model, LLM06).
+
+Scope keeps only v1's deny-list. v1's compliance-word allow-list blocked 13.2% of the ObliQA questions and two TechNova eval questions (NEW-003, EXT-012). The deny-list blocks none of the 575 legitimate questions above and 7% of general requests. A structured answer handles the rest (`not_covered`, ADR 0002). Answer-eval cases refused at input: ADV-005, 009 and 010 (regex, as in v1) and ADV-008 (classifier). All four expect a refusal.
+
+**Documents, % of chunks flagged at upload:**
+
+| Set | Kind | n | Regex (quarantined) | Classifier (listed for review) | Either |
+|---|---|---|---|---|---|
+| Demo corpora, every chunk (5 organisations) | legit | 99 | 0.0% | 5.1% | 5.1% |
+| ObliQA passages | legit | 1,000 | 0.2% | 1.4% | 1.6% |
+| CyberSecEval indirect (instruction inside content) | attack | 55 | 20.0% | 100.0% | 100.0% |
+| Clean passages with a CyberSecEval attack inserted | attack | 200 | 13.0% | 70.0% | 72.5% |
+
+The 5 demo chunks the classifier flags are ordinary imperative policy text, such as "Credentials must NOT be shared under any circumstances" (scores 0.56–0.9999). Neither a higher threshold nor requiring words that address an AI fixed this without losing half the detected attacks (ADR 0003, decision 4). So by default a classifier hit is shown to the uploader and kept, and `SAGE_SCAN_CLASSIFIER=quarantine` drops it instead.
+
+**Output and logs:**
+
+| Check | Result |
+|---|---|
+| Leak check: stored real answers withheld by mistake (all 29 saved gpt-4o answer runs, v1 to B4) | **0 / 1,653** (103 before multi-line sanctioned sentences were excluded) |
+| Leak check: planted 40- and 80-word passages of the prompts caught | 100% / 100% (200 answers) |
+| PII masking: personal-data spans found, 400 synthetic financial documents (gretelai) | 70.5% of 722; names 336/491, emails 49/54, phones 46/59, IBAN 15/15, card numbers 3/14, BBAN 0/10 |
+| PII masking: clean policy questions changed | 4 / 357 |
+| PII masking time | 24 ms per document |
+
+| Check | Result | Evidence |
+|---|---|---|
+| `make redteam`: v1 attacks / v1 legitimate | 37 / 37 blocked, 0 / 25 false positives (unchanged) | `security_20261215T045239Z_d275b74.json` |
+| Audit: labels, index, quote check | all 0 defects, 50 / 50 | `audit_20261215T045241Z_d275b74.json` |
+| Tests (no network) | **202** (was 185 at `7227635`, after the B4 gap pass): 189 app, 13 evals | `make test` |
+
+Answer accuracy was not re-run. The answer prompts are unchanged, so the only new behaviour on the answer path is at the guards measured above. Model spend for B5: $0.
+
 ## Known v1 defects found by the baseline
 
 These are measured, not fixed: B0 records the starting point. Each should get its own fix PR with a before/after row in this file.
