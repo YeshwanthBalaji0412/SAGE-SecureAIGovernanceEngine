@@ -13,7 +13,7 @@ import time
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
-from typing import Annotated, Dict, List, Optional, Sequence, TypedDict
+from typing import Annotated, Callable, Dict, List, Optional, Sequence, TypedDict
 
 from langchain_core.language_models.chat_models import BaseChatModel
 
@@ -44,6 +44,9 @@ _CONTEXT_ID_RE = re.compile(r'^\[\d+\] (\S+) §(\S+)', re.MULTILINE)
 # judged against what the model saw, after the per-chunk character cut). Not logged.
 _SHOWN: "contextvars.ContextVar[Optional[Dict[str, str]]]" = contextvars.ContextVar("sage_shown", default=None)
 _CONTEXT_BLOCK_RE = re.compile(r'\n\n(?=\[\d+\] \S+ §\S+\n)')
+# B7: called with (query, section IDs) after each search, to stream "searching ..." steps.
+_ON_SEARCH: "contextvars.ContextVar[Optional[Callable[[str, List[str]], None]]]" = \
+    contextvars.ContextVar("sage_on_search", default=None)
 
 
 def context_ids(context: str) -> List[str]:
@@ -744,6 +747,9 @@ class SAGEPipeline:
         if shown is not None:
             for k, v in context_blocks(context).items():
                 shown.setdefault(k, v)
+        on_search = _ON_SEARCH.get()
+        if on_search is not None:
+            on_search(query, context_ids(context))
         return context
 
     def _rag_search_impl(self, query: str, k: int = 7, rerank: bool = True) -> str:

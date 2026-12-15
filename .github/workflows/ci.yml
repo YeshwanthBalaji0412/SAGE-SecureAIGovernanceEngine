@@ -15,6 +15,16 @@ jobs:
   tests-and-offline-evals:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # B7: a real Postgres for the checkpointer test (conversations and paused reviews survive a restart)
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: sagetest
+          POSTGRES_DB: sage
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -26,6 +36,8 @@ jobs:
           path: ~/.cache/huggingface/hub
           key: hf-${{ hashFiles('app/sage/guards.py', 'app/sage/rerank.py') }}
       - name: Unit, API and UI tests
+        env:
+          SAGE_TEST_POSTGRES_URL: postgresql+psycopg://postgres:sagetest@localhost:5432/sage
         run: make test
       - name: Eval gate (guards, label/index audit, BM25 retrieval vs evals/gate.json)
         run: make gate
