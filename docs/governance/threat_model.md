@@ -1,8 +1,8 @@
 # SAGE threat model
 
-Status: B7, 2026-12-15. Mapped to the [OWASP Top 10 for LLM Applications 2025](https://genai.owasp.org/llm-top-10/).
+Status: B8, 2026-12-15. Mapped to the [OWASP Top 10 for LLM Applications 2025](https://genai.owasp.org/llm-top-10/).
 Numbers come from [docs/results.md, B5](../results.md#b5-guardrails-featureguardrails) and the result files named there.
-Design records: the guards, [ADR 0003](../adr/0003-guards.md); the workflow, human review and the MCP server, [ADR 0005](../adr/0005-workflow-mcp.md).
+Design records: the guards, [ADR 0003](../adr/0003-guards.md); the workflow, human review and the MCP server, [ADR 0005](../adr/0005-workflow-mcp.md); the answer cache, [ADR 0006](../adr/0006-cost-latency.md).
 
 ## What SAGE is, for this model
 
@@ -80,6 +80,19 @@ untrusted until it has been checked.
 | Unauthenticated network access | Anyone on the network calls the tools and spends the key. | stdio only: no HTTP transport is offered, because it would need authentication. | `sage/mcp_server.py`. | Exposing it over HTTP needs an auth layer first (MCP's OAuth support). |
 | Reviewer impersonation | Someone releases or changes a held answer. | Review endpoints and the UI panel need a reviewer token, compared in constant time; tokens shorter than 16 characters are ignored. Every decision is stored with the reviewer's name. | `test_workflow.py`: 401 on a wrong token, 404 when review is off. `test_ui_workflow.py`: an invalid token is refused. | Tokens are shared secrets in an environment variable. They do not expire and have no per-reviewer revocation beyond editing the variable. |
 | Another user's conversation or held answer | A caller resumes someone else's thread, or collects their answer. | API thread ids start with a hash of the caller (invite code or IP), and an answer is returned only to a caller whose hash matches. UI thread ids include a random per-browser id. | API tests: another caller gets 404 for the review id. | Callers behind one IP without invite codes share an identity, as for rate limits. |
+
+## Answer cache (B8)
+
+The cache stores answers and gives them to whoever asks the same question next, with no retrieval or model call (`sage/answer_cache.py`, `SAGE_ANSWER_CACHE`, default `exact`).
+
+| Threat | How it applies | Controls (where) | Evidence | What is left |
+|---|---|---|---|---|
+| A wrong answer served for a different question | Two questions that look alike have different answers ("20 days" and "40 days"; "personal laptop" and "company laptop"), and one gets the other's answer. | The default exact tier matches only after normalising case, spacing, punctuation and number words: the words of the question do not change. The semantic tier is opt-in and marked experimental. It needs identical key terms (numbers, units, negations, places, names and acronyms, and answer-flipping words) and a cosine similarity of at least 0.98. | `make eval-cache`: on 118 hand-written pairs the exact tier served no near-miss and no paraphrase, and hit all 179 formatting variants. On the held-out pairs, the semantic tier at 0.95 served another question's answer for 3 of 28 near-misses. At 0.98 it served none, on either set (docs/results.md, B8). | Near-misses that differ only in a topic word ("health" and "travel" insurance) pass the key-term guard, so the semantic tier rests on the threshold alone. Re-measure with the production embedding model before turning it on. |
+| One user's answer reaches another user | User A's question, answered from A's documents or containing A's personal data, is served to user B. | An entry is keyed by a fingerprint of the corpus text, the prompt versions, the models, the answer path and the company, so an upload or another corpus never shares entries with the demo corpus. Questions with personal data that masking detects are never stored. Follow-ups are never stored, because their answers depend on the conversation. | `test_answer_cache.py`: a new corpus and a new prompt version miss; a question with a name is not stored; a follow-up is not stored. | Two users of the same corpus do share answers. That is the point of the cache, and it is why answers are reused only for plain first questions. Masking misses about 30% of personal-data spans (LLM02), so a question with undetected personal data can be stored. |
+| A stale answer after a policy change | The documents change and an old answer is served. | The corpus fingerprint changes with the text, so old entries no longer match. Entries also expire after `SAGE_ANSWER_CACHE_TTL_HOURS` (default 168) and are pruned hourly. | Test: a changed corpus misses. | None at this scope. |
+| Refusals, errors or held answers cached | A refusal, a provider error or an answer waiting for review is replayed. | Only answered results are stored: no refusal, block, error, budget stop, abstention or pending review. With review mode on, the workflow keeps its own entries (the path is in the fingerprint), and an answer held for review is never stored, nor is one a reviewer released, so review mode never serves an answer from the cache that should have waited for a reviewer. | `test_answer_cache.py`: refusals are not stored; in review mode a question that needs review is held every time, before and after a reviewer approves it. | |
+| Guards skipped on a hit | A cached question bypasses the input guards or the rate limit. | The cache is checked after the input guards. Rate limits, the query log and the audit log apply to every hit. | Tests: an injection asked twice is refused twice; a hit gets its own audit entry. | |
+| Stored text | The cache table holds questions and answers. | It lives in the same database as the workflow state (`sage/state.py`) and is pruned by age. Questions with detected personal data are not stored. | | Protect it like the query log. |
 
 ## Out of scope
 

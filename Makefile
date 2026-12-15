@@ -12,7 +12,7 @@ EPY ?= .venv-eval/bin/python
 
 .PHONY: hf-dataset judge-agreement setup lock index test redteam guards audit eval-retrieval-offline eval-retrieval ablation eval-answers \
 	eval-answers-local eval-offline eval gate setup-eval lock-eval judge judge-local label-page live-gate \
-	obs-init obs-up obs-down obs-status ui api report mcp eval-router eval-risk eval-tools eval-cache
+	obs-init obs-up obs-down obs-status ui api report mcp eval-router eval-risk eval-tools eval-cache eval-cost-latency
 
 # ── Local observability (B2): Langfuse + the SAGE query log, all on this machine ──
 OBS = docker compose --env-file infra/observability/.env -f infra/observability/docker-compose.yml
@@ -127,6 +127,10 @@ eval-tools:
 eval-cache:
 	OPENAI_API_KEY= $(PY) evals/run_eval.py cache
 	OPENAI_API_KEY= $(PY) evals/run_eval.py cache --pairs evals/data/cache_pairs_heldout.jsonl
+
+# B8: cost per question (gpt-4o estimate from the prompts built) and stage latency, on the local model ($0, ~1 h)
+eval-cost-latency:
+	OPENAI_API_KEY= $(PY) evals/run_eval.py cost-latency --local $(LOCAL_MODEL) --n 12
 
 # B6: the eval set as Hugging Face dataset files next to the card (evals/hf_dataset/README.md).
 hf-dataset:
