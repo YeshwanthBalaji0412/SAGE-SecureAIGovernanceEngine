@@ -1,0 +1,73 @@
+{
+  "kind": "live-gate",
+  "timestamp_utc": "20261215T233332Z",
+  "commit": "4e515a5",
+  "summary": {
+    "candidate": "answers_20261215T232723Z_16901c4.json",
+    "candidate_judge": "judge_20261215T233331Z_4e515a5.json",
+    "baseline_answers": [
+      "answers_20261215T163333Z_3678802.json",
+      "answers_20261215T164312Z_3678802.json",
+      "answers_20261215T165223Z_3678802.json"
+    ],
+    "baseline_judge": [
+      "judge_20261215T171448Z_6061741.json",
+      "judge_20261215T171449Z_6061741.json",
+      "judge_20261215T171450Z_6061741.json"
+    ],
+    "baseline": [
+      "answers_20261215T163333Z_3678802.json",
+      "answers_20261215T164312Z_3678802.json",
+      "answers_20261215T165223Z_3678802.json"
+    ],
+    "cases": 111,
+    "risk_accuracy": {
+      "baseline": 0.652,
+      "candidate": 0.694,
+      "diff": 0.042,
+      "ci95": [
+        -0.006,
+        0.093
+      ],
+      "n": 111,
+      "significant_drop": false,
+      "drop_over_3_points_info_only": false
+    },
+    "verdict_accuracy": {
+      "baseline": 0.778,
+      "candidate": 0.815,
+      "diff": 0.037,
+      "ci95": [
+        -0.031,
+        0.111
+      ],
+      "n": 54,
+      "significant_drop": false
+    },
+    "faithfulness": {
+      "baseline": 0.732,
+      "candidate": 0.71,
+      "diff": -0.022,
+      "ci95": [
+        -0.072,
+        0.025
+      ],
+      "n": 82,
+      "significant_drop": false,
+      "info_only": true
+    },
+    "context_recall": {
+      "baseline": 0.958,
+      "candidate": 0.971,
+      "diff": 0.013,
+      "ci95": [
+        0.002,
+        0.026
+      ],
+      "n": 88,
+      "significant_drop": false
+    },
+    "passed": true
+  },
+  "rows": []
+}
