@@ -1,0 +1,5 @@
+# Judge dependencies (B6), in their own venv (.venv-eval, `make setup-eval`): ragas pulls
+# instructor, whose pins conflict with the app lock (jiter, rich). The judge reads saved
+# answers files and never imports the app.
+ragas>=0.4.4,<0.5
+openai>=1.40

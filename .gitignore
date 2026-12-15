@@ -238,3 +238,9 @@ evals/data/guards/
 # promptfoo output (the labelled set lives in evals/data/redteam_promptfoo.jsonl)
 evals/redteam/redteam.yaml
 evals/redteam/*.log
+
+# B6 judge venv (make setup-eval)
+.venv-eval/
+# B6: per-run gate reports (CI uploads them as artifacts) and free local judge runs
+evals/results/gate_*
+evals/results/judge-local_*

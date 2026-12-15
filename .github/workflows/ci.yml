@@ -1,5 +1,6 @@
-# Offline checks on every PR and push to main. No API key and no deploy:
-# live LLM evals (make eval) are run by hand and recorded in docs/results.md.
+# Offline checks on every PR and push to main. No API key and no deploy. The gate fails a
+# PR whose guards, labels or retrieval fall below evals/gate.json. Live LLM evals run from
+# the manual "live eval" workflow (live-eval.yml) or by hand, recorded in docs/results.md.
 name: ci
 
 on:
@@ -26,12 +27,15 @@ jobs:
           key: hf-${{ hashFiles('app/sage/guards.py', 'app/sage/rerank.py') }}
       - name: Unit, API and UI tests
         run: make test
-      - name: Injection guards (regex + classifier) on the attack and legit sets
-        run: make redteam
-      - name: Eval label and index audit
-        run: make audit
-      - name: Retrieval (keyword path)
-        run: make eval-retrieval-offline
+      - name: Eval gate (guards, label/index audit, BM25 retrieval vs evals/gate.json)
+        run: make gate
+      - name: Gate report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gate-results
+          path: evals/results/gate_*.json
+          if-no-files-found: ignore
 
   docker-build:
     runs-on: ubuntu-latest

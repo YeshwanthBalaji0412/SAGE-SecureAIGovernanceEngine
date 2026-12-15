@@ -34,13 +34,26 @@ def test_eval_parser_handles_markdown_and_na():
     assert R.eval_risk_level("no verdict here") == "Unknown"
 
 
-def test_v11_labels_only_change_labels():
+def test_later_versions_only_change_labels_and_add_cases():
     old = {c["id"]: c for c in R.load_jsonl(R.DATA / "answer_cases_v1.0.jsonl")}
     new = {c["id"]: c for c in R.load_jsonl(R.DEFAULT_CASES)}
-    assert old.keys() == new.keys()
+    assert old.keys() <= new.keys()
     assert all(old[i]["query"] == new[i]["query"] for i in old)          # rescoring stays valid
-    changed = {i for i in old if old[i] != new[i]}
-    assert changed == {"EXT-004", "EXT-008", "EXT-009", "EXT-010"}     # matches data/CHANGELOG.md
+    # v1.2 adds expected_clauses to every case; apart from that, v1.1's four label fixes only
+    changed = {i for i in old if old[i] != {k: v for k, v in new[i].items() if k != "expected_clauses"}}
+    assert changed == {"EXT-004", "EXT-008", "EXT-009", "EXT-010",     # v1.1
+                       "EXT-018"}                                       # v1.2; see data/CHANGELOG.md
+    added = new.keys() - old.keys()
+    assert len(added) == 54 and all(new[i]["added_in"] == "v1.2" and new[i]["expected_verdict"] for i in added)
+
+
+def test_expected_clauses_exist_and_match_the_labels():
+    sections, _ = R.corpus_truth()
+    for c in R.load_jsonl(R.DEFAULT_CASES):
+        pairs = R.expected_pairs(c)
+        assert all((p, s) in sections for p, s in pairs), c["id"]
+        assert {s for _, s in pairs} == set(c["expected_sections"]), c["id"]
+        assert {p for p, _ in pairs} <= set(c["expected_policies"]), c["id"]
 
 
 def test_every_v11_label_exists_in_the_corpus():

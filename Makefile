@@ -4,11 +4,14 @@
 #   make eval           full baseline incl. live LLM runs (needs OPENAI_API_KEY, costs money)
 #   make eval-answers RUNS=3   agent eval three times, then mean/min/max (what docs/results.md quotes)
 #   make eval-answers-local    free dev run on a local Ollama model (LOCAL_MODEL, LIMIT); not a reported number
+#   make gate           the free CI gate: deterministic checks vs evals/gate.json (what every PR runs)
+#   make setup-eval     .venv-eval with Ragas, for the LLM judge (evals/judge.py)
 
 PY ?= .venv/bin/python
+EPY ?= .venv-eval/bin/python
 
 .PHONY: setup lock index test redteam guards audit eval-retrieval-offline eval-retrieval ablation eval-answers \
-	eval-answers-local eval-offline eval \
+	eval-answers-local eval-offline eval gate setup-eval lock-eval judge judge-local label-page live-gate \
 	obs-init obs-up obs-down obs-status ui api report
 
 # ── Local observability (B2): Langfuse + the SAGE query log, all on this machine ──
@@ -47,6 +50,15 @@ setup:
 # Regenerate the lock after changing app/requirements.txt
 lock:
 	uv pip compile app/requirements.txt --universal --python-version 3.11 --generate-hashes -o app/requirements.lock
+
+# The LLM judge (B6) has its own venv: Ragas' pins conflict with the app lock, and the judge
+# only reads saved answers files.
+setup-eval:
+	uv venv --python 3.11 .venv-eval
+	uv pip install --python $(EPY) --require-hashes -r evals/requirements-eval.lock
+
+lock-eval:
+	uv pip compile evals/requirements-eval.txt --universal --python-version 3.11 --generate-hashes -o evals/requirements-eval.lock
 
 # Prebuilt demo-corpus embeddings for a fast cold start (needs OPENAI_API_KEY; costs < $0.001).
 # The Docker build does this itself when given the key as a build secret.
@@ -96,6 +108,27 @@ LIMIT ?= 10
 eval-answers-local:
 	$(PY) evals/run_eval.py answers --local $(LOCAL_MODEL) --limit $(LIMIT)
 
-eval-offline: test redteam guards audit eval-retrieval-offline
+# B6: what every PR runs. Guards, audit and BM25 retrieval against evals/gate.json; exits 1 on a drop.
+gate:
+	$(PY) evals/run_eval.py gate
+
+# Judge one answers file (ANSWERS=evals/results/answers_...json) with Ragas and gpt-4o-mini
+# (needs OPENAI_API_KEY; about $0.30 for 111 cases). judge-local: the local Ollama model, free.
+judge:
+	$(EPY) evals/judge.py score $(ANSWERS)
+
+judge-local:
+	$(EPY) evals/judge.py score $(ANSWERS) --local --limit $(LIMIT)
+
+# 30 answers to hand-label for the judge check: writes evals/labeling/judge_calibration.html
+label-page:
+	$(PY) evals/judge.py label-page $(ANSWERS)
+
+# A gpt-4o run + judge, compared case by case with the baseline runs in evals/gate.json
+# (about $2). The manual GitHub workflow "live eval" runs this.
+live-gate:
+	SAGE_EVAL_PY=$(EPY) $(PY) evals/run_eval.py live-gate
+
+eval-offline: test gate guards
 
 eval: eval-offline eval-retrieval eval-answers

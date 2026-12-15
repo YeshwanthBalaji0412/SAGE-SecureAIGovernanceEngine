@@ -1,0 +1,63 @@
+# Live eval gate (B6): run by hand from the Actions tab ("Run workflow"), never on a schedule
+# or on every PR, because it calls gpt-4o: about $2 for the 111 cases (answers about $1.80,
+# gpt-4o-mini judge about $0.30). It answers the eval set once, judges the answers, and
+# compares them case by case with the baseline runs in evals/gate.json. It fails only when a
+# metric drops outside run-to-run noise (the 95% paired bootstrap interval is entirely below
+# zero); a single run of the same code varies by several points.
+#
+# Needs a repository secret OPENAI_API_KEY (Settings → Secrets and variables → Actions).
+name: live eval
+
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Run only the first N cases (0 = all 111; the comparison uses the cases run)"
+        default: "0"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-eval
+  cancel-in-progress: false
+
+jobs:
+  live-eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+    steps:
+      - name: Key present
+        run: |
+          if [ -z "$OPENAI_API_KEY" ]; then
+            echo "::error::Add OPENAI_API_KEY as a repository secret to run the live eval."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Install app (hash-pinned lock) and judge (Ragas, own venv)
+        run: |
+          make setup
+          make setup-eval
+      - name: Model cache (injection classifier, pinned revision)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface/hub
+          key: hf-${{ hashFiles('app/sage/guards.py', 'app/sage/rerank.py') }}
+      - name: Answer, judge, compare with the baseline
+        env:
+          LIMIT: ${{ inputs.limit }}
+          SAGE_EVAL_PY: .venv-eval/bin/python
+        run: .venv/bin/python evals/run_eval.py live-gate --limit "$LIMIT"
+      - name: Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-eval-results
+          path: |
+            evals/results/answers_*.json
+            evals/results/judge_*.json
+            evals/results/live-gate_*.json
+          if-no-files-found: ignore

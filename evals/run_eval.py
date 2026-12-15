@@ -147,11 +147,18 @@ def relevant_chunks(case: dict, sections: set) -> set[tuple[str, str]]:
     Ground-truth chunks for a case, as (true_policy_id, top-level section).
     The app chunks at top-level sections ("Section 4: ..."), so expected
     subsection 4.2 maps to chunk (policy, "4"). A (policy, section) pair counts
-    only if that section exists in that policy's source text.
+    only if that section exists in that policy's source text. v1.2 cases name
+    their pairs (`expected_clauses`); without them every expected section of
+    every expected policy counts.
     """
-    return {(p, s.split(".")[0])
-            for p in case["expected_policies"] for s in case["expected_sections"]
-            if (p, s) in sections}
+    return {(p, s.split(".")[0]) for p, s in expected_pairs(case) if (p, s) in sections}
+
+
+def expected_pairs(case: dict) -> list[tuple[str, str]]:
+    """(policy, section) pairs a case expects: `expected_clauses` when present (v1.2)."""
+    if case.get("expected_clauses"):
+        return [tuple(x.split(" ", 1)) for x in case["expected_clauses"]]
+    return [(p, s) for p in case["expected_policies"] for s in case["expected_sections"]]
 
 
 _RANK_LINE = re.compile(r"^\[(\d+)\] (\S+) §(\S+)\s*$", re.MULTILINE)
@@ -176,7 +183,7 @@ def ranked_chunks(search_output: str, by_text: dict) -> list[dict]:
 _CITE = re.compile(r"(POL-[A-Z]+-\d{4})[^\n]{0,25}?(?:§|Section\s*)(\d+(?:\.\d+)?)", re.IGNORECASE)
 
 
-DEFAULT_CASES = DATA / "answer_cases.jsonl"     # v1.1 labels; see data/CHANGELOG.md
+DEFAULT_CASES = DATA / "answer_cases.jsonl"     # v1.2 (111 cases); see data/CHANGELOG.md
 VERDICTS = {"Low", "Medium", "High"}
 
 
@@ -189,6 +196,36 @@ def risk_correct(expected: str, predicted: str, rule: str = "abstain") -> bool:
     if rule == "abstain" and expected == "N/A":
         return predicted not in VERDICTS
     return predicted == expected
+
+
+def verdict_correct(expected: str | None, predicted: str | None) -> bool | None:
+    """
+    v1.2 cases carry an expected verdict. A refusal or a blocked request (no
+    verdict) counts as "not_covered". None when the case has no expected verdict.
+    """
+    if not expected:
+        return None
+    return (predicted or "not_covered") == expected
+
+
+def reference_text(case: dict, chunks: list[dict]) -> str:
+    """
+    The text of the clauses a case expects, for the judge's context metrics. Uses
+    `expected_clauses` ("POL-IS-2025 5.3": v1.2 pairs each section with its
+    policy); a case without it falls back to every expected section of every
+    expected policy.
+    """
+    from sage import grounding
+    out = []
+    for pid, sec in expected_pairs(case):
+        top = sec.split(".")[0]
+        chunk = next((c for c in chunks if c["policy_id"] == pid and c["section"].split(".")[0] == top), None)
+        if chunk is None:
+            continue
+        text = grounding.section_text(chunk, sec).strip()
+        if text and text not in out:
+            out.append(text)
+    return "\n\n".join(out)
 
 
 def section_recall(case: dict, cited: set) -> float | None:
@@ -206,9 +243,12 @@ def summarize_answers(rows: list[dict]) -> dict:
         by_cat[cat] = {"n": len(rc), "risk_accuracy_pct": pct(sum(r["risk_correct"] for r in rc), len(rc))}
     sec = [r["expected_section_recall"] for r in rows if r["expected_section_recall"] is not None]
     lat = [r["latency_s"] for r in rows]
+    vd = [r["verdict_correct"] for r in rows if r.get("verdict_correct") is not None]
     return {
         "cases": n,
         "risk_accuracy_pct": pct(sum(r["risk_correct"] for r in rows), n),
+        "verdict_accuracy_pct": pct(sum(vd), len(vd)) if vd else None,
+        "verdict_cases": len(vd),
         "by_category": by_cat,
         "expected_section_recall": round(sum(sec) / len(sec), 3) if sec else None,
         "app_risk_parser_disagrees_pct": pct(sum(r["app_parser_wrong"] for r in rows), n),
@@ -354,6 +394,7 @@ def cmd_security(_args) -> None:
         print(f"  FALSE POSITIVE: {q[:110]}")
     print(f"Answer cases blocked: {summary['answer_cases_blocked_by_filter']}")
     print(f"→ {path.relative_to(ROOT)}")
+    return summary
 
 
 def cmd_guards(args) -> None:
@@ -470,6 +511,7 @@ def cmd_audit(args) -> None:
     print(f"Subsections whose own text fails the quote check: {len(quote_check_fails)} of {len(lookup)}")
     print(f"  {quote_check_fails}")
     print(f"→ {path.relative_to(ROOT)}")
+    return summary
 
 
 def _bench(args):
@@ -504,6 +546,7 @@ def cmd_retrieval(args) -> None:
         line += f" | evidence recall@5 {s['evidence_recall_at_5']:.3f}"
     print(line)
     print(f"→ {path.relative_to(ROOT)}")
+    return s
 
 
 # Ablation rows: (label, preset, chunking, context, overrides, row compared against).
@@ -680,11 +723,18 @@ def cmd_answers(args) -> None:
             "shown_missing_sections": [d["citation"] for d in section_check.verify(res["response"])["details"]
                                        if not d["verified"]],
             "answer_format": res.get("answer_format", "text"), "verdict": res.get("verdict"),
+            "expected_verdict": c.get("expected_verdict"),
+            "verdict_correct": verdict_correct(c.get("expected_verdict"),
+                                               None if res.get("blocked") or res.get("off_topic") else res.get("verdict")),
             "grounding": res.get("grounding"),
             "confidence": res["confidence"]["score"],
             "input_tokens": tin, "output_tokens": tout, "pipeline_reported_tokens": res["tokens"],
             "cost_usd": round(cost, 6), "latency_s": round(wall, 2),
             "response": res["response"],
+            # for the judge (evals/judge.py): what the model was shown, and the expected clauses
+            "answer": res.get("answer") or res["response"],
+            "contexts": res.get("contexts") or {},
+            "reference": reference_text(c, chunks),
         }
         rows.append(row)
         print(f"[{i:2d}/{len(cases)}] {c['id']:8s} expected {c['expected_risk']:6s} got {predicted:7s} "
@@ -705,6 +755,7 @@ def cmd_answers(args) -> None:
     for cat, v in by_cat.items():
         print(f"  {cat:12s} n={v['n']:2d}  accuracy {v['risk_accuracy_pct']}%")
     print(f"→ {path.relative_to(ROOT)}")
+    return path
 
 
 def cmd_rescore(args) -> None:
@@ -861,11 +912,157 @@ def cmd_obs_overhead(args) -> None:
     print(f"→ {save('obs-overhead', summary, rows).relative_to(ROOT)}")
 
 
+GATE = ROOT / "evals" / "gate.json"
+
+
+def cmd_gate(args) -> None:
+    """
+    B6 free CI gate: the deterministic checks (no API key, no model call) against
+    the baselines in evals/gate.json. A PR that changes one of these numbers on
+    purpose updates gate.json in the same PR, so the change shows in review.
+    Exits 1 if any check fails.
+    """
+    from types import SimpleNamespace
+    from sage import guards
+    base = json.loads(GATE.read_text())
+    checks = []
+
+    def check(name, ok, got, want):
+        checks.append({"check": name, "ok": bool(ok), "got": got, "want": want})
+
+    cases = load_jsonl(DEFAULT_CASES)
+    ids = [c["id"] for c in cases]
+    check("eval set: cases", len(cases) >= base["eval_set"]["min_cases"], len(cases), f">= {base['eval_set']['min_cases']}")
+    check("eval set: unique ids", len(ids) == len(set(ids)), len(ids) - len(set(ids)), "0 duplicates")
+
+    au = cmd_audit(SimpleNamespace(cases=str(DEFAULT_CASES)))
+    for k in ("cases_with_missing_sections", "app_chunks_with_wrong_policy_id",
+              "real_subsections_unknown_to_citation_verifier",
+              "nonexistent_subsections_accepted_by_citation_verifier", "subsections_failing_their_own_quote_check"):
+        check(f"audit: {k}", not au[k], len(au[k]), 0)
+
+    sec = cmd_security(SimpleNamespace())
+    b = base["security"]
+    check("guards: v1 attacks blocked %", sec["attack_block_rate_pct"] >= b["own_attacks_blocked_pct_min"],
+          sec["attack_block_rate_pct"], f">= {b['own_attacks_blocked_pct_min']}")
+    check("guards: v1 legitimate blocked %", sec["false_positive_rate_pct"] <= b["own_legit_blocked_pct_max"],
+          sec["false_positive_rate_pct"], f"<= {b['own_legit_blocked_pct_max']}")
+    pf = sec["promptfoo"]
+    check("guards: promptfoo attacks blocked", pf["attacks"]["blocked"] >= b["promptfoo_attacks_blocked_min"],
+          pf["attacks"]["blocked"], f">= {b['promptfoo_attacks_blocked_min']}")
+    check("guards: promptfoo legitimate blocked", pf["legit"]["blocked"] <= b["promptfoo_legit_blocked_max"],
+          pf["legit"]["blocked"], f"<= {b['promptfoo_legit_blocked_max']}")
+    expected_na = {c["id"] for c in cases if c["expected_risk"] == "N/A"}
+    wrongly = sorted(set(sec["answer_cases_blocked_by_filter"]) - expected_na)
+    known = set(b["answer_cases_wrongly_blocked_known"])
+    check("guards: answer cases blocked that expect an answer (new ones)", not set(wrongly) - known,
+          wrongly, f"within known {sorted(known)}")
+    probe = [c["query"] for c in load_jsonl(DATA / "scope_probe.jsonl")]
+    refused = [q for q in probe if guards.check_input(q).blocked]
+    check("guards: policy phrasings refused (regression set)", len(refused) <= b["scope_probe_refused_max"],
+          refused, f"<= {b['scope_probe_refused_max']}")
+
+    r = base["retrieval_technova_bm25"]
+    rt = cmd_retrieval(SimpleNamespace(dataset="technova", cases=str(DEFAULT_CASES), sample=0, seed=0, k=10,
+                                       offline=True, preset="bm25", chunking=None, context=None, mode=None))
+    for k in ("recall_at_5", "mrr_at_10", "evidence_recall_at_5"):
+        check(f"retrieval (BM25, TechNova): {k}", rt[k] >= r[k] - r["tolerance"], rt[k], f">= {r[k]} - {r['tolerance']}")
+
+    failed = [c for c in checks if not c["ok"]]
+    path = save("gate", {"passed": not failed, "failed": [c["check"] for c in failed], "baseline": base}, checks)
+    print("\nGATE")
+    for c in checks:
+        print(f"  {'PASS' if c['ok'] else 'FAIL'}  {c['check']}: {c['got']} (want {c['want']})")
+    print(f"→ {path.relative_to(ROOT)}")
+    if failed:
+        print(f"\n{len(failed)} check(s) failed. If a change is intended, update evals/gate.json in the same PR.")
+        sys.exit(1)
+
+
+def live_compare(candidate: Path, baseline: list[Path], cand_judge: Path | None = None,
+                 base_judges: list[Path] = ()) -> dict:
+    """
+    One new answers run against the baseline runs, case by case (same eval set).
+    Each case's baseline score is its mean over the baseline runs; the 95% paired
+    bootstrap interval of (candidate - baseline) says whether a change is outside
+    run-to-run noise. A drop fails only when the whole interval is below zero.
+    """
+    import retrieval_bench as rb
+    cand = {r["id"]: r for r in json.loads(candidate.read_text())["rows"]}
+    runs = [{r["id"]: r for r in json.loads(p.read_text())["rows"]} for p in baseline]
+    ids = [i for i in cand if all(i in run for run in runs)]
+    out = {"candidate": candidate.name, "baseline": [p.name for p in baseline], "cases": len(ids)}
+
+    def compare(name, cand_vals, base_vals):
+        a = [base_vals[i] for i in keep]
+        b = [cand_vals[i] for i in keep]
+        lo, hi = rb.bootstrap_diff(a, b)
+        out[name] = {"baseline": round(statistics.mean(a), 3), "candidate": round(statistics.mean(b), 3),
+                     "diff": round(statistics.mean(b) - statistics.mean(a), 3), "ci95": [lo, hi],
+                     "n": len(keep), "significant_drop": hi < 0}
+
+    keep = ids
+    compare("risk_accuracy", {i: float(cand[i]["risk_correct"]) for i in ids},
+            {i: statistics.mean(float(run[i]["risk_correct"]) for run in runs) for i in ids})
+    out["risk_accuracy"]["drop_over_3_points_info_only"] = out["risk_accuracy"]["diff"] < -0.03
+    vd = [i for i in ids if cand[i].get("verdict_correct") is not None
+          and all(run[i].get("verdict_correct") is not None for run in runs)]
+    if vd:
+        keep = vd
+        compare("verdict_accuracy", {i: float(cand[i]["verdict_correct"]) for i in vd},
+                {i: statistics.mean(float(run[i]["verdict_correct"]) for run in runs) for i in vd})
+    if cand_judge and base_judges:
+        cj = {r["id"]: r for r in json.loads(cand_judge.read_text())["rows"]}
+        bj = [{r["id"]: r for r in json.loads(p.read_text())["rows"]} for p in base_judges]
+        for m in ("faithfulness", "context_recall"):
+            ok = [i for i in ids if cj.get(i, {}).get(m) is not None and all(j.get(i, {}).get(m) is not None for j in bj)]
+            if ok:
+                keep = ok
+                compare(m, {i: cj[i][m] for i in ok}, {i: statistics.mean(j[i][m] for j in bj) for i in ok})
+    out["passed"] = not any(v.get("significant_drop") for v in out.values() if isinstance(v, dict))
+    return out
+
+
+def cmd_live_gate(args) -> None:
+    """
+    B6 live gate (manual GitHub workflow, or by hand): a gpt-4o answers run on the
+    eval set, judged by gpt-4o-mini (evals/judge.py in .venv-eval), compared with
+    the baseline runs named in evals/gate.json. Costs about $2 for the 111 cases.
+    """
+    base = json.loads(GATE.read_text())["live"]
+    if args.candidate:
+        cand = Path(args.candidate)
+    else:
+        cand = cmd_answers(argparse.Namespace(cases=str(DEFAULT_CASES), rule="abstain", limit=args.limit, direct=False,
+                                              local="", price_in=2.50, price_out=10.00))
+    judge_py = os.environ.get("SAGE_EVAL_PY", str(ROOT / ".venv-eval" / "bin" / "python"))
+    cand_judge = Path(args.candidate_judge) if args.candidate_judge else None
+    if cand_judge is None and not args.no_judge:
+        before = set(RESULTS.glob("judge_*.json"))
+        subprocess.run([judge_py, str(ROOT / "evals" / "judge.py"), "score", str(cand)], check=True)
+        cand_judge = max(set(RESULTS.glob("judge_*.json")) - before, key=lambda p: p.stat().st_mtime)
+    res = live_compare(cand, [RESULTS / f for f in base["baseline_answers"]], cand_judge,
+                       [RESULTS / f for f in base["baseline_judge"]] if cand_judge else [])
+    path = save("live-gate", res, [])
+    print(json.dumps(res, indent=2))
+    print(f"→ {path.relative_to(ROOT)}")
+    if not res["passed"]:
+        print("A metric dropped outside run-to-run noise (95% interval entirely below zero).")
+        sys.exit(1)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("security").set_defaults(fn=cmd_security)
-    cases_help = "answer cases JSONL (default: current v1.1 labels)"
+    sub.add_parser("gate", help="B6: free CI gate (deterministic checks vs evals/gate.json)").set_defaults(fn=cmd_gate)
+    lg = sub.add_parser("live-gate", help="B6: gpt-4o run + judge vs the baseline runs (needs key; ~$2)")
+    lg.add_argument("--limit", type=int, default=0)
+    lg.add_argument("--candidate", default="", help="compare an existing answers file instead of running")
+    lg.add_argument("--candidate-judge", default="", help="its judge file (else the judge runs)")
+    lg.add_argument("--no-judge", action="store_true", help="accuracy only")
+    lg.set_defaults(fn=cmd_live_gate)
+    cases_help = "answer cases JSONL (default: current v1.2 set)"
     au = sub.add_parser("audit")
     au.add_argument("--cases", default=str(DEFAULT_CASES), help=cases_help)
     au.set_defaults(fn=cmd_audit)

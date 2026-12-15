@@ -250,3 +250,20 @@ def test_query_log_and_audit_log_are_redacted(pii_on, monkeypatch, tmp_path, tec
     audit = json.loads((tmp_path / "audit.json").read_text())[0]
     assert "john.smith@acme.com" not in audit["query"] and "John Smith" not in audit["response_digest"]
     store.reset_store(None)
+
+
+def test_result_carries_what_the_model_was_shown(technova, monkeypatch):
+    """B6: the judge scores faithfulness against the text the model saw, per section."""
+    monkeypatch.setenv("SAGE_ANSWER_FORMAT", "text")
+    p = pipeline(technova)
+    ctx = ("[1] POL-RW-2025 §4\nSection 4: International Remote Work\n4.1 Requires prior written manager approval."
+           "\n\n4.2 Exceeding 30 consecutive days requires ADDITIONAL approval.\n\n"
+           "[2] POL-IS-2025 §4\nSection 4: Network Security\n4.1 Company VPN required.")
+    monkeypatch.setattr(p, "_rag_search_impl", lambda q, k=7, rerank=True: ctx)
+    monkeypatch.setattr(llm_layer, "complete", lambda *a, **k: llm_layer.Completion(
+        text="Answer: Get written approval.\nRisk Level: Low", input_tokens=10, output_tokens=5, cost_usd=0.0, model="m"))
+    r = p.query("Can I work from Portugal for 6 weeks?", SAGEConversationSession(), use_agent=False)
+    assert r["retrieved"] == ["POL-RW-2025 §4", "POL-IS-2025 §4"]
+    assert list(r["contexts"]) == r["retrieved"]
+    assert r["contexts"]["POL-RW-2025 §4"].endswith("ADDITIONAL approval.")       # blank lines inside a block kept
+    assert r["contexts"]["POL-IS-2025 §4"] == "Section 4: Network Security\n4.1 Company VPN required."

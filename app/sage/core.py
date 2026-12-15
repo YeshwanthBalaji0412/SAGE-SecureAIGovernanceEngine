@@ -40,11 +40,25 @@ log = logging.getLogger("sage.core")
 # search_policy call). A ContextVar, so concurrent questions don't mix.
 _RETRIEVED: "contextvars.ContextVar[Optional[List[str]]]" = contextvars.ContextVar("sage_retrieved", default=None)
 _CONTEXT_ID_RE = re.compile(r'^\[\d+\] (\S+) §(\S+)', re.MULTILINE)
+# The text the model was shown for each of those sections, for evaluation (faithfulness is
+# judged against what the model saw, after the per-chunk character cut). Not logged.
+_SHOWN: "contextvars.ContextVar[Optional[Dict[str, str]]]" = contextvars.ContextVar("sage_shown", default=None)
+_CONTEXT_BLOCK_RE = re.compile(r'\n\n(?=\[\d+\] \S+ §\S+\n)')
 
 
 def context_ids(context: str) -> List[str]:
     """Section IDs, in rank order, from a retrieval context ("[1] POL-RW-2025 §4.2 ...")."""
     return [f"{pid} §{sec}" for pid, sec in _CONTEXT_ID_RE.findall(context or "")]
+
+
+def context_blocks(context: str) -> Dict[str, str]:
+    """{section ID: the text shown for it} from a retrieval context."""
+    out: Dict[str, str] = {}
+    for block in _CONTEXT_BLOCK_RE.split(context or ""):
+        m = _CONTEXT_ID_RE.match(block)
+        if m:
+            out.setdefault(f"{m.group(1)} §{m.group(2)}", block.split("\n", 1)[1] if "\n" in block else "")
+    return out
 
 
 def _strip_md(text: str) -> str:
@@ -726,6 +740,10 @@ class SAGEPipeline:
         retrieved = _RETRIEVED.get()
         if retrieved is not None:
             retrieved.extend(i for i in context_ids(context) if i not in retrieved)
+        shown = _SHOWN.get()
+        if shown is not None:
+            for k, v in context_blocks(context).items():
+                shown.setdefault(k, v)
         return context
 
     def _rag_search_impl(self, query: str, k: int = 7, rerank: bool = True) -> str:
@@ -870,7 +888,8 @@ class SAGEPipeline:
         """
         version = prompt_versions.version_id()
         retrieved: List[str] = []
-        token = _RETRIEVED.set(retrieved)
+        shown: Dict[str, str] = {}
+        token, shown_token = _RETRIEVED.set(retrieved), _SHOWN.set(shown)
         try:
             with obs.trace_query(user_query, session_id=session.session_id,
                                  user_hash=store_mod.hash_client(client) if client else None,
@@ -878,6 +897,7 @@ class SAGEPipeline:
                                  metadata={"corpus": self.company_name, "use_agent": use_agent}) as trace:
                 result = self._answer(user_query, session, use_agent, trace)
                 result["retrieved"] = list(retrieved)
+                result["contexts"] = dict(shown)
                 result["prompt_version"] = version
                 result["trace_id"] = trace.trace_id
                 trace.finish(
@@ -887,6 +907,7 @@ class SAGEPipeline:
                 )
         finally:
             _RETRIEVED.reset(token)
+            _SHOWN.reset(shown_token)
         result["query_id"] = self._log(user_query, session, use_agent, source, client, result)
         return result
 

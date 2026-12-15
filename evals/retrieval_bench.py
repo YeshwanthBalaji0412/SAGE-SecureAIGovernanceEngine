@@ -177,7 +177,9 @@ def technova_cases(cases_path: Path) -> List[Dict]:
     ev = technova_evidence()
     out = []
     for c in (json.loads(x) for x in cases_path.read_text().splitlines() if x.strip()):
-        pairs = [(p, s) for p in c["expected_policies"] for s in c["expected_sections"] if (p, s) in ev]
+        named = [tuple(x.split(" ", 1)) for x in c.get("expected_clauses", [])]     # v1.2: explicit pairs
+        pairs = [(p, s) for p, s in (named or [(p, s) for p in c["expected_policies"] for s in c["expected_sections"]])
+                 if (p, s) in ev]
         if not pairs:
             continue
         out.append({"id": c["id"], "query": c["query"], "category": c["category"],
