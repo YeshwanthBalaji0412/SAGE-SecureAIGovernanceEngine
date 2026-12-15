@@ -141,3 +141,5 @@ def test_abstaining_answers_get_no_answer_metrics_and_are_not_labelled(tmp_path,
     assert s["faithfulness"]["n"] == 1 and s["context_recall"]["n"] == 3
     assert s["abstained_no_answer_metrics"] == 2 and s["judge_cost_usd"] == 0.1
     assert s["resummarised_from"] == "judge_old.json"
+    judge.cmd_resummarise(type("A", (), {"judge": str(tmp_path / "judge_old.json")})())
+    assert len(list(tmp_path.glob("judge_2*.json"))) == 2   # same second, no overwrite

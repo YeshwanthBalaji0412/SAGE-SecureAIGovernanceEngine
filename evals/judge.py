@@ -38,7 +38,7 @@ import statistics
 import subprocess
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -202,8 +202,13 @@ def cmd_resummarise(args) -> None:
     keep = {k: v for k, v in d["summary"].items() if k not in (*METRICS, "by_category", "fully_faithful_pct",
                                                               "metric_errors")}
     summary = {**keep, **summarise(rows), "resummarised_from": src.name}
-    ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    out = RESULTS / f"{d['kind']}_{ts}_{git_commit()}.json"
+    now = datetime.now(timezone.utc)
+    while True:     # several files in one second must not overwrite each other
+        ts = now.strftime("%Y%m%dT%H%M%SZ")
+        out = RESULTS / f"{d['kind']}_{ts}_{git_commit()}.json"
+        if not out.exists():
+            break
+        now += timedelta(seconds=1)
     out.write_text(json.dumps({"kind": d["kind"], "timestamp_utc": ts, "summary": summary, "rows": rows}, indent=2))
     print(json.dumps({k: v for k, v in summary.items() if k != "by_category"}, indent=2))
     print(f"→ {shown(out)}")
