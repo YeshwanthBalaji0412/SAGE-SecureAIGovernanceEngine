@@ -81,3 +81,35 @@ def test_complete_survives_unpriced_model(monkeypatch):
     monkeypatch.setattr(llm.litellm, "completion_cost", no_price)
     out = llm.complete("direct", [], api_key=None)
     assert out.cost_usd is None and out.total_tokens == 0
+
+
+# ── B8: prompt caching ────────────────────────────────────────────────────────
+
+def test_cached_input_tokens_are_priced_at_the_cache_rate():
+    full = llm.cost_usd("openai/gpt-4o", 4000, 300)
+    cached = llm.cost_usd("openai/gpt-4o", 4000, 300, cached_tokens=3584)
+    assert cached < full and round(full - cached, 6) == round(3584 * 1.25e-6, 6)   # gpt-4o: half price
+
+
+def test_cached_tokens_read_from_openai_and_anthropic_usage():
+    assert llm.cached_of(SimpleNamespace(prompt_tokens_details=SimpleNamespace(cached_tokens=3584))) == 3584
+    assert llm.cached_of(SimpleNamespace(prompt_tokens_details=None, cache_read_input_tokens=2048)) == 2048
+    assert llm.cached_of(SimpleNamespace()) == 0 and llm.cached_of(None) == 0
+
+
+def test_only_anthropic_system_prompts_are_marked_for_caching():
+    msgs = [{"role": "system", "content": "static rules"}, {"role": "user", "content": "q"}]
+    assert llm.cache_marked("openai/gpt-4o", msgs) is msgs                # OpenAI caches prefixes itself
+    marked = llm.cache_marked("anthropic/some-model", msgs)
+    assert marked[0]["content"][0] == {"type": "text", "text": "static rules", "cache_control": {"type": "ephemeral"}}
+    assert marked[1] is msgs[1] and msgs[0]["content"] == "static rules"  # the caller's list is not changed
+
+
+def test_complete_reports_cached_tokens(monkeypatch):
+    usage = SimpleNamespace(prompt_tokens=4000, completion_tokens=300,
+                            prompt_tokens_details=SimpleNamespace(cached_tokens=3584))
+    resp = SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content="{}"))], usage=usage)
+    monkeypatch.setattr(llm.litellm, "completion", lambda **kw: resp)
+    monkeypatch.setattr(llm.litellm, "completion_cost", lambda completion_response: 0.0057)
+    c = llm.complete("direct", [{"role": "user", "content": "q"}], "sk-test")
+    assert c.cached_tokens == 3584 and c.input_tokens == 4000

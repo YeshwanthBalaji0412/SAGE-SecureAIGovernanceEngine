@@ -1,12 +1,13 @@
 {
   "_doc": "Registered prompt versions. Every logged answer records these IDs. If a prompt changes, tests/test_observability.py fails until you bump its version here, set the new sha256 (python -m sage.prompt_versions prints it) and note the eval result in docs/results.md.",
   "system": {
-    "version": "v2",
+    "version": "v3",
     "sha256": "36e3c15d706f5b23",
-    "covers": "app/sage/prompts.py (system prompt builder, org-type extras, few-shot examples, STRUCTURED_OUTPUT) and the ComplianceAnswer schema (sage/grounding.py)",
+    "covers": "app/sage/prompts.py (system prompt builder, org-type extras, few-shot examples, STRUCTURED_OUTPUT) and the ComplianceAnswer schema (sage/grounding.py), and the direct-path message layout (core.SAGEPipeline._direct_messages)",
     "history": {
       "v1": "As shipped in v1.0.",
-      "v2": "B4: STRUCTURED_OUTPUT block (verdict, risk mapping, verbatim quotes) for SAGE_ANSWER_FORMAT=structured; answer schema descriptions now part of the prompt."
+      "v2": "B4: STRUCTURED_OUTPUT block (verdict, risk mapping, verbatim quotes) for SAGE_ANSWER_FORMAT=structured; answer schema descriptions now part of the prompt.",
+      "v3": "B8: direct path puts the static instructions (system prompt + STRUCTURED_OUTPUT) first and the retrieved sections in a second system message, so the provider's prompt cache can serve the static prefix. Same text, new order; not measured on gpt-4o (B8 had no API budget)."
     }
   },
   "agent": {

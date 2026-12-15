@@ -161,7 +161,8 @@ def test_direct_path_retries_once_with_the_failed_quotes(corpus, monkeypatch):
     assert r["citation_verification"]["method"] == "quote" and r["citation_verification"]["verified"] == 1
     assert r["citations"] == [f'POL-RW-2025, Section 4.2 — "{GOOD.quote}"']
     # the system prompt carries the structured-output instructions and the retrieved sections
-    assert "OUTPUT FORMAT" in calls[0][0]["content"] and "RELEVANT POLICY SECTIONS" in calls[0][0]["content"]
+    assert "OUTPUT FORMAT" in calls[0][0]["content"] and "RELEVANT POLICY SECTIONS" not in calls[0][0]["content"]
+    assert calls[0][1]["content"].startswith("RELEVANT POLICY SECTIONS")      # B8: static prefix first
 
 
 def test_direct_path_abstains_when_retry_also_fails(corpus, monkeypatch):

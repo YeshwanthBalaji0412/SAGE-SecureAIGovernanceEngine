@@ -87,11 +87,14 @@ def chat_model(role: str, api_key: Optional[str] = None) -> ChatLiteLLM:
     return ChatLiteLLM(model=model, temperature=temperature(), api_key=_key_for(model, api_key))
 
 
-def cost_usd(model: str, input_tokens: int, output_tokens: int = 0) -> Optional[float]:
-    """LiteLLM's list-price estimate for a call; None if the model has no price entry."""
+def cost_usd(model: str, input_tokens: int, output_tokens: int = 0, cached_tokens: int = 0) -> Optional[float]:
+    """LiteLLM's list-price estimate for a call; None if the model has no price entry.
+    `cached_tokens` of the input were read from the provider's prompt cache (B8): OpenAI bills them
+    at half price for gpt-4o, Anthropic at a tenth."""
     try:
         cin, cout = litellm.cost_per_token(model=model, prompt_tokens=input_tokens,
-                                           completion_tokens=output_tokens)
+                                           completion_tokens=output_tokens,
+                                           cache_read_input_tokens=cached_tokens or 0)
         return float(cin + cout)
     except Exception:
         log.warning("no price for %s; this call is not counted against the spending cap", model)
@@ -105,6 +108,7 @@ class Completion:
     output_tokens: int
     cost_usd: Optional[float]
     model: str
+    cached_tokens: int = 0          # input tokens served from the provider's prompt cache (B8)
 
     @property
     def total_tokens(self) -> int:
@@ -125,6 +129,7 @@ def complete(role: str, messages: List[Dict[str, Any]], api_key: Optional[str] =
     if reason:
         raise budget.BudgetExceeded(reason)
     extra = {"response_format": response_format} if response_format is not None else {}
+    messages = cache_marked(model, messages)
     kwargs = dict(model=model, messages=messages,
                   temperature=temperature() if temperature_ is None else temperature_,
                   max_tokens=max_tokens, api_key=_key_for(model, api_key), **extra)
@@ -150,7 +155,34 @@ def complete(role: str, messages: List[Dict[str, Any]], api_key: Optional[str] =
         output_tokens=getattr(usage, "completion_tokens", 0) or 0,
         cost_usd=cost,
         model=model,
+        cached_tokens=cached_of(usage),
     )
+
+
+def cached_of(usage: Any) -> int:
+    """Input tokens read from the prompt cache, as OpenAI (prompt_tokens_details.cached_tokens) or
+    Anthropic (cache_read_input_tokens, through LiteLLM) report them."""
+    if usage is None:
+        return 0
+    details = getattr(usage, "prompt_tokens_details", None)
+    n = getattr(details, "cached_tokens", None) if details is not None else None
+    if not n:
+        n = getattr(usage, "cache_read_input_tokens", None)
+    return int(n or 0)
+
+
+def cache_marked(model: str, messages: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """B8 prompt caching. OpenAI caches a repeated prompt prefix of 1,024+ tokens by itself; SAGE's
+    prompts put the long static text first so that it can. Anthropic caches only marked blocks, so
+    the system message is marked there. Other providers get the messages unchanged."""
+    if not model.startswith("anthropic/") or not messages or messages[0].get("role") != "system":
+        return messages
+    first = messages[0]
+    if not isinstance(first.get("content"), str):
+        return messages
+    marked = {**first, "content": [{"type": "text", "text": first["content"],
+                                    "cache_control": {"type": "ephemeral"}}]}
+    return [marked] + list(messages[1:])
 
 
 def _batches(indices: List[int], texts: List[str]) -> Iterator[List[int]]:

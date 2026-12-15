@@ -444,6 +444,7 @@ class Workflow:
         tokens = [core._RETRIEVED.set(retrieved), core._SHOWN.set(shown), _EMIT.set(emit),
                   core._ON_SEARCH.set((lambda q, ids: _emit({"type": "search", "query": q, "sections": ids}))
                                       if emit else None)]
+        req_token = core._REQUEST.set(core.RequestScope())
         try:
             with obs.trace_query(question, session_id=thread_id,
                                  user_hash=store_mod.hash_client(client) if client else None, source=source,
@@ -468,6 +469,7 @@ class Workflow:
                 result["contexts"] = out.get("contexts") or dict(shown)
                 result["prompt_version"] = version
                 result["trace_id"] = trace.trace_id
+                result["timings_ms"] = core.timings_of(result.get("latency") or 0.0)
                 trace.finish(output={k: result.get(k) for k in ("risk_level", "citations", "refused_reason",
                                                                  "retrieved", "tokens", "cost_usd", "route")},
                              level="ERROR" if result.get("refused_reason") == "error" else None)
@@ -476,6 +478,7 @@ class Workflow:
             core._SHOWN.reset(tokens[1])
             _EMIT.reset(tokens[2])
             core._ON_SEARCH.reset(tokens[3])
+            core._REQUEST.reset(req_token)
         session = core.SAGEConversationSession(thread_id)
         result["query_id"] = self.p._log(out.get("question") or question, session, use_agent, source, client, result)
         result["status"] = "answered"
@@ -653,7 +656,8 @@ class Workflow:
         cost = s.get("cost") or 0.0
         if s.get("route") == router.FULL and tokens:
             # LangGraph made the agent's calls, so their cost is recorded here, as on the agent path
-            cost = llm_layer.cost_usd(llm_layer.model_for("agent"), usage["input_tokens"], usage["output_tokens"])
+            cost = llm_layer.cost_usd(llm_layer.model_for("agent"), usage["input_tokens"], usage["output_tokens"],
+                                      usage.get("cached_tokens", 0))
             budget.record(self.p.api_key, cost)
         if s.get("error"):
             raw, g, withheld = s["error"], None, False

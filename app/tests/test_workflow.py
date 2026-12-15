@@ -377,7 +377,7 @@ def test_api_answers_and_conversations_are_private_to_the_caller(api_client, mon
     r = _ask(api_client, session_id="shared", **{"X-Invite-Code": "alice-code-123"}).json()
     assert api_client.get(f"/v1/answers/{r['review_id']}", headers={"X-Invite-Code": "bob-code-456"}).status_code == 404
     _ask(api_client, "Can I work from Spain for 6 weeks?", session_id="shared", **{"X-Invite-Code": "bob-code-456"})
-    assert [m["role"] for m in calls[1]] == ["system", "user"]     # bob's turn sees none of alice's
+    assert [m["role"] for m in calls[1]] == ["system", "system", "user"]     # bob's turn sees none of alice's
 
 
 def test_api_review_endpoints_are_off_without_tokens(api_client, monkeypatch):

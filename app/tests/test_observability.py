@@ -36,7 +36,7 @@ def test_prompts_match_their_registered_versions():
 
 
 def test_version_id_names_every_prompt():
-    assert prompt_versions.version_id() == "system@v2+agent@v2"
+    assert prompt_versions.version_id() == "system@v3+agent@v2"
 
 
 # ── retrieval capture and tracing ─────────────────────────────────────────────
@@ -100,7 +100,7 @@ def test_pipeline_logs_every_question_with_its_context(db, monkeypatch):
         input_tokens=900, output_tokens=60, cost_usd=0.003, model="openai/gpt-4o"))
     r = p.query("Can I work from Germany for 6 weeks?", SAGEConversationSession(), use_agent=False,
                 source="ui", client="session:abc")
-    assert r["query_id"] and r["prompt_version"] == "system@v2+agent@v2" and r["retrieved"]
+    assert r["query_id"] and r["prompt_version"] == "system@v3+agent@v2" and r["retrieved"]
     row = db.recent()[0]
     assert row["id"] == r["query_id"] and row["source"] == "ui" and row["risk_level"] == "Medium"
     assert row["retrieved"] == r["retrieved"] and row["input_tokens"] == 900 and row["cost_usd"] == 0.003

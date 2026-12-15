@@ -49,6 +49,32 @@ _ON_SEARCH: "contextvars.ContextVar[Optional[Callable[[str, List[str]], None]]]"
     contextvars.ContextVar("sage_on_search", default=None)
 
 
+class RequestScope:
+    """B8: what one question shares across its steps. `searches` memoises identical searches (the
+    grounding gate and the agent's first search are often the same query); `timings` is the
+    milliseconds spent in each stage, reported as result["timings_ms"]."""
+
+    def __init__(self):
+        self.searches: Dict[tuple, str] = {}
+        self.timings: Dict[str, float] = {"guards": 0.0, "retrieval": 0.0}
+        self.search_calls = 0
+        self.search_hits = 0
+
+
+_REQUEST: "contextvars.ContextVar[Optional[RequestScope]]" = contextvars.ContextVar("sage_request", default=None)
+
+
+def timings_of(total_s: float) -> Dict[str, float]:
+    """Stage timings of the current question, in ms; "answer" is the rest: model calls, agent steps, checks."""
+    req = _REQUEST.get()
+    total = round(total_s * 1000, 1)
+    if req is None:
+        return {"total": total}
+    g, r = round(req.timings["guards"], 1), round(req.timings["retrieval"], 1)
+    return {"guards": g, "retrieval": r, "answer": round(max(0.0, total - g - r), 1), "total": total,
+            "searches": req.search_calls, "searches_reused": req.search_hits}
+
+
 def context_ids(context: str) -> List[str]:
     """Section IDs, in rank order, from a retrieval context ("[1] POL-RW-2025 §4.2 ...")."""
     return [f"{pid} §{sec}" for pid, sec in _CONTEXT_ID_RE.findall(context or "")]
@@ -683,6 +709,9 @@ def _add_usage(usage: Dict[str, int], messages) -> None:
         um = getattr(m, "usage_metadata", None) or {}
         usage["input_tokens"] += um.get("input_tokens", 0)
         usage["output_tokens"] += um.get("output_tokens", 0)
+        cached = (um.get("input_token_details") or {}).get("cache_read", 0) or 0
+        if cached:
+            usage["cached_tokens"] = usage.get("cached_tokens", 0) + cached
 
 
 # ── Full SAGE Pipeline ────────────────────────────────────────────────────────
@@ -738,8 +767,22 @@ class SAGEPipeline:
         return self._retriever
 
     def _rag_search(self, query: str, k: int = 7, rerank: bool = True) -> str:
-        """Retrieval (see sage/retrieval.py); records the returned section IDs for the query log."""
-        context = self._rag_search_impl(query, k, rerank)
+        """Retrieval (see sage/retrieval.py); records the returned section IDs for the query log.
+        Within one question, an identical search (same query, k and effective settings) is reused."""
+        req = _REQUEST.get()
+        cfg = getattr(self.retriever, "config", None)
+        slow = bool(cfg and (cfg.rerank != "none" or cfg.expand == "rewrite"))
+        key = (query.strip(), k, rerank and slow)
+        if req is not None and key in req.searches:
+            req.search_hits += 1
+            context = req.searches[key]
+        else:
+            t = time.perf_counter()
+            context = self._rag_search_impl(query, k, rerank)
+            if req is not None:
+                req.timings["retrieval"] += (time.perf_counter() - t) * 1000
+                req.search_calls += 1
+                req.searches[key] = context
         retrieved = _RETRIEVED.get()
         if retrieved is not None:
             retrieved.extend(i for i in context_ids(context) if i not in retrieved)
@@ -896,6 +939,7 @@ class SAGEPipeline:
         retrieved: List[str] = []
         shown: Dict[str, str] = {}
         token, shown_token = _RETRIEVED.set(retrieved), _SHOWN.set(shown)
+        req_token = _REQUEST.set(RequestScope())
         try:
             with obs.trace_query(user_query, session_id=session.session_id,
                                  user_hash=store_mod.hash_client(client) if client else None,
@@ -911,9 +955,11 @@ class SAGEPipeline:
                                                        "retrieved", "tokens", "cost_usd")},
                     level="ERROR" if result.get("refused_reason") == "error" else None,
                 )
+                result["timings_ms"] = timings_of(result.get("latency") or 0.0)
         finally:
             _RETRIEVED.reset(token)
             _SHOWN.reset(shown_token)
+            _REQUEST.reset(req_token)
         result["query_id"] = self._log(user_query, session, use_agent, source, client, result)
         return result
 
@@ -982,8 +1028,8 @@ class SAGEPipeline:
                 raw_response = f"[{'Agent' if use_agent else 'API'} error: {e}]"
             tokens = usage["input_tokens"] + usage["output_tokens"]
             if use_agent and tokens:
-                cost = llm_layer.cost_usd(llm_layer.model_for("agent"),
-                                          usage["input_tokens"], usage["output_tokens"])
+                cost = llm_layer.cost_usd(llm_layer.model_for("agent"), usage["input_tokens"],
+                                          usage["output_tokens"], usage.get("cached_tokens", 0))
                 budget.record(self.api_key, cost)
         elif use_agent:
             try:
@@ -996,18 +1042,15 @@ class SAGEPipeline:
                 )
                 raw_response = result["messages"][-1].content
                 # Real usage reported by the model on each AI message (was words × 2)
-                for m in result["messages"]:
-                    um = getattr(m, "usage_metadata", None) or {}
-                    usage["input_tokens"]  += um.get("input_tokens", 0)
-                    usage["output_tokens"] += um.get("output_tokens", 0)
+                _add_usage(usage, result["messages"])
                 tokens = usage["input_tokens"] + usage["output_tokens"]
             except Exception as e:
                 raw_response = f"[Agent error: {e}]"
                 tokens = 0
             if tokens:
                 # LangGraph makes the calls, so the cost is recorded here from real usage
-                cost = llm_layer.cost_usd(llm_layer.model_for("agent"),
-                                          usage["input_tokens"], usage["output_tokens"])
+                cost = llm_layer.cost_usd(llm_layer.model_for("agent"), usage["input_tokens"],
+                                          usage["output_tokens"], usage.get("cached_tokens", 0))
                 budget.record(self.api_key, cost)
         else:
             # Direct call — inject retrieved context alongside conversation history
@@ -1023,7 +1066,8 @@ class SAGEPipeline:
                 try:
                     resp = llm_layer.complete("direct", messages, self.api_key, max_tokens=2000)
                     raw_response = resp.text
-                    usage        = {"input_tokens": resp.input_tokens, "output_tokens": resp.output_tokens}
+                    usage        = {"input_tokens": resp.input_tokens, "output_tokens": resp.output_tokens,
+                                    **({"cached_tokens": resp.cached_tokens} if resp.cached_tokens else {})}
                     tokens       = resp.total_tokens
                     cost         = resp.cost_usd  # complete() already recorded it against the cap
                     if gen is not None:
@@ -1044,7 +1088,11 @@ class SAGEPipeline:
         """L1 input guards (regex, injection classifier, scope) and the spending cap: the
         refusal result, or None when the question may go on. The regex sees the raw text."""
         with trace.span("input-guards", input=raw_query) as span:
+            t = time.perf_counter()
             check = guards.check_input(raw_query)
+            req = _REQUEST.get()
+            if req is not None:
+                req.timings["guards"] += (time.perf_counter() - t) * 1000
             if span is not None:
                 span.update(output={"blocked": check.blocked, "layer": check.layer, "score": check.score,
                                     "timings_ms": check.timings_ms})
@@ -1283,10 +1331,12 @@ class SAGEPipeline:
         return grounding.finalise(answer, checks, first, retried, self._contact())
 
     def _direct_messages(self, context: str, history: List[Dict], user_query: str) -> List[Dict]:
-        """The structured direct prompt: retrieved sections, conversation so far, question."""
-        messages = [{"role": "system", "content": self.system_prompt
-                     + f"\n\nRELEVANT POLICY SECTIONS FOR THIS QUERY:\n{context}\n\n"
-                     + prompts_mod.STRUCTURED_OUTPUT}]
+        """The structured direct prompt: instructions, retrieved sections, conversation so far, question.
+        B8: the instructions (about 3,550 tokens, the same for every question on a corpus) come first
+        and alone in the first message, so a provider's prompt cache can serve them; the retrieved
+        sections, which change with every question, follow in a second system message."""
+        messages = [{"role": "system", "content": self.system_prompt + "\n\n" + prompts_mod.STRUCTURED_OUTPUT},
+                    {"role": "system", "content": f"RELEVANT POLICY SECTIONS FOR THIS QUERY:\n{context}"}]
         messages.extend(history)
         messages.append({"role": "user", "content": user_query})
         return messages
@@ -1301,6 +1351,8 @@ class SAGEPipeline:
                                       **({"on_text": on_text} if on_text else {}))
             usage["input_tokens"] += resp.input_tokens
             usage["output_tokens"] += resp.output_tokens
+            if getattr(resp, "cached_tokens", 0):
+                usage["cached_tokens"] = usage.get("cached_tokens", 0) + resp.cached_tokens
             if gen is not None:
                 gen.update(output=resp.text,
                            usage_details={"input": resp.input_tokens, "output": resp.output_tokens},
