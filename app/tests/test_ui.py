@@ -121,3 +121,18 @@ def test_spending_cap_reply_is_a_notice_without_escalation():
     at.chat_input[0].set_value("Can I work from Germany?").run()
     assert any("spending limit" in w.value for w in at.warning)
     assert not any("Before you act" in w.value for w in at.warning)
+
+
+def test_without_a_server_key_the_page_asks_for_the_visitors_own(monkeypatch):
+    # bring-your-own-key deployment (no OPENAI_API_KEY on the server): say so, and nothing loads without one
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    at = AppTest.from_file(APP, default_timeout=60).run()
+    assert not at.exception
+    assert any("your own OpenAI key" in c.value and "never stored" in c.value for c in at.caption)
+    assert any("Enter your OpenAI API key" in m.value for m in at.markdown)
+
+
+def test_with_a_server_key_no_byok_note(monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "test-server-key")
+    at = AppTest.from_file(APP, default_timeout=60).run()
+    assert not any("your own OpenAI key" in c.value for c in at.caption)

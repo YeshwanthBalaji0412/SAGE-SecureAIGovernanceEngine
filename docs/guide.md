@@ -86,6 +86,8 @@ docker run -p 8000:8000 --env-file app/.env -e SAGE_MODE=api sage   # HTTP API
 
 Open **http://localhost:8501** for the UI, or **http://localhost:8000/docs** for the API.
 
+**Bring your own key.** Leave `OPENAI_API_KEY` unset on the server and the UI asks each visitor for their own OpenAI key, so the operator pays nothing. The key stays in that visitor's Streamlit session, is passed only to the model calls, and is not written to the query log, the audit log, traces or the spending ledger. The public demo runs this way. The HTTP API and the MCP server take no key from the client, so they need a server key.
+
 The same safety rails apply to the UI and the API:
 
 - **Invite codes and rate limits.** With `SAGE_INVITE_CODES` set, the UI asks for a code before loading documents or answering, and the API requires the `X-Invite-Code` header. Each code (or client, without one) gets `SAGE_RATE_LIMIT` questions.

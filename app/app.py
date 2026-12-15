@@ -336,6 +336,10 @@ def _init():
 _init()
 
 
+BYOK_NOTE = ("This demo runs on your own OpenAI key. It is kept only in this browser session, used only for "
+             "your questions, and never stored or logged. A question costs about $0.01–0.02 on gpt-4o.")
+
+
 def _server_key() -> str:
     return os.environ.get("OPENAI_API_KEY", "")
 
@@ -912,6 +916,9 @@ with st.sidebar:
         disabled=not _access_granted(),
     )
     st.session_state.api_key = api_key_input.strip()
+    if not _server_key():
+        # Bring-your-own-key deployment: nothing runs on the operator's account
+        st.caption(BYOK_NOTE)
     st.markdown("</div>", unsafe_allow_html=True)
 
     # ── Policy Documents ──────────────────────────────────────────────────────
@@ -1124,10 +1131,13 @@ if not st.session_state.corpus_loaded:
     Quote verification &nbsp;→&nbsp; Risk check &amp; review &nbsp;→&nbsp; Audit log
   </div>
 </div>
-<div style="text-align:center;margin-top:14px;font-size:12.5px;color:#6366f1;font-weight:600;">
-  👈 Try a demo organization, or upload your policy files and click <b>Load &amp; Index</b>, to start
-</div>
 """, unsafe_allow_html=True)
+    start = ("👈 Try a demo organization, or upload your policy files and click <b>Load &amp; Index</b>, to start"
+             if _effective_key() else
+             "👈 Enter your OpenAI API key, then try a demo organization or upload your policy files")
+    st.markdown(f'''<div style="text-align:center;margin-top:14px;font-size:12.5px;color:#6366f1;font-weight:600;">
+  {start}
+</div>''', unsafe_allow_html=True)
 
     st.stop()
 

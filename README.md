@@ -6,7 +6,7 @@
 [![License: MIT](https://img.shields.io/badge/code-MIT-blue.svg)](LICENSE)
 [![Data: CC BY 4.0](https://img.shields.io/badge/eval%20data-CC%20BY%204.0-lightgrey.svg)](evals/data/LICENSE.md)
 
-**Live demo:** [yeshwanthbalaji-sage-compliance-assistant.hf.space](https://yeshwanthbalaji-sage-compliance-assistant.hf.space): load a demo organisation and ask a question.
+**Live demo:** [yeshwanthbalaji-sage-compliance-assistant.hf.space](https://yeshwanthbalaji-sage-compliance-assistant.hf.space). Bring your own OpenAI key (it stays in your browser session and is never stored; a question costs about $0.01–0.02), then load a demo organisation and ask a question.
 
 ![SAGE answering three questions: an international-work question answered "requires action" with three verified quotes, a prompt injection refused, and a data-handling question answered "violates"](docs/demo/sage-demo.gif)
 
@@ -49,7 +49,7 @@ Every number has a command, a commit and a date in [docs/results.md](docs/result
 | Cost per answered question, as billed | $0.011 (shorter answers, no quotes) | **$0.0131** (B6: $0.0166 at full price) | OpenAI's prompt cache, counted from billed tokens |
 | p95 latency | 6.9 s | **6.4 s** | `make eval-answers` |
 | A repeated question, answered from the cache | — | **~25 ms**, no model call | `make eval-cost-latency` |
-| Tests, no API key | 33 | **330** | `make test` |
+| Tests, no API key | 33 | **332** | `make test` |
 
 **Honest limitation:** about 70% accuracy on one fictional company's policies, labelled by one author. That makes SAGE a first answer with evidence a person can check, not an unattended decision. Its most common mistake is calling a "requires action" case "complies". [System card](docs/governance/system_card.md) lists the rest.
 
