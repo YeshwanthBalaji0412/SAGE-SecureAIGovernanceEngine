@@ -1115,7 +1115,7 @@ def cmd_live_gate(args) -> None:
         cand = Path(args.candidate)
     else:
         cand = cmd_answers(argparse.Namespace(cases=str(DEFAULT_CASES), rule="abstain", limit=args.limit, direct=False,
-                                              local="", price_in=2.50, price_out=10.00))
+                                              local="", price_in=2.50, price_cached=1.25, price_out=10.00))
     judge_py = os.environ.get("SAGE_EVAL_PY", str(ROOT / ".venv-eval" / "bin" / "python"))
     cand_judge = Path(args.candidate_judge) if args.candidate_judge else None
     if cand_judge is None and not args.no_judge:
