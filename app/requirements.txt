@@ -15,5 +15,8 @@ numpy>=1.24          # prebuilt embedding cache (sage/llm.py)
 langfuse>=3.0        # tracing (sage/observability.py); off unless LANGFUSE_* is set
 sqlalchemy>=2.0      # query + feedback log (sage/store.py)
 psycopg[binary]>=3.1 # Postgres driver for the query log
+langgraph-checkpoint-postgres>=2.0  # B7: conversations and reviews survive restarts (sage/workflow.py)
+langgraph-checkpoint-sqlite>=2.0    # B7: the same without a database (a local file)
+mcp>=2.0             # B7: MCP server (sage/mcp_server.py); already pulled in by litellm
 presidio-analyzer>=2.2  # personal data redaction in logs and traces (sage/guards.py)
 en-core-web-md @ https://github.com/explosion/spacy-models/releases/download/en_core_web_md-3.8.0/en_core_web_md-3.8.0-py3-none-any.whl

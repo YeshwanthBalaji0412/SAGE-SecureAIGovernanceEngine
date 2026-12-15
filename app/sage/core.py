@@ -942,61 +942,9 @@ class SAGEPipeline:
         raw_query  = user_query
         user_query = sanitize_query(user_query)
 
-        # L1: input guards (sage/guards.py): regex, injection classifier, scope.
-        #     The regex sees both the raw and the sanitised text.
-        with trace.span("input-guards", input=raw_query) as span:
-            check = guards.check_input(raw_query)
-            if span is not None:
-                span.update(output={"blocked": check.blocked, "layer": check.layer, "score": check.score,
-                                    "timings_ms": check.timings_ms})
-        if check.blocked and check.reason == "off_topic":
-            return {
-                "blocked": False, "off_topic": True, "grounded": False, "refused_reason": "off_topic",
-                "guard": {"layer": check.layer, "score": check.score},
-                "response": OFF_TOPIC_REPLY, "answer": OFF_TOPIC_REPLY, "citations": [], "risk_level": "N/A",
-                "severity": {"score": 0, "band": "N/A", "components": {}},
-                "confidence": {"score": 0, "band": "N/A", "components": {}},
-                "conflicts": [], "citation_verification": None,
-                "latency": round(time.time() - t0, 3), "tokens": 0, "audit_id": None,
-            }
-        if check.blocked:
-            return {
-                "blocked": True,
-                "response": "⛔ Your query was flagged as a potential prompt injection attempt and was not processed.",
-                "refused_reason": "injection",
-                "guard": {"layer": check.layer, "score": check.score},
-                "risk_level": "N/A",
-                "severity": {"score": 0, "band": "N/A", "components": {}},
-                "confidence": {"score": 0, "band": "N/A", "components": {}},
-                "conflicts": [],
-                "citations": [],
-                "citation_verification": None,
-                "latency": round(time.time() - t0, 3),
-                "tokens": 0,
-                "audit_id": None,
-            }
-
-        # Spending cap on the server's key: refuse before any model call is made
-        over_budget = budget.check(self.api_key)
-        if over_budget:
-            return {
-                "blocked":               False,
-                "budget_exceeded":       True,
-                "refused_reason":        "budget",
-                "grounded":              False,
-                "response":              over_budget,
-                "answer":                over_budget,
-                "citations":             [],
-                "risk_level":            "N/A",
-                "severity":              {"score": 0, "band": "N/A", "components": {}},
-                "confidence":            {"score": 0, "band": "N/A", "components": {}},
-                "conflicts":             [],
-                "citation_verification": None,
-                "latency":               round(time.time() - t0, 3),
-                "tokens":                0,
-                "cost_usd":              0.0,
-                "audit_id":              None,
-            }
+        refused = self._input_refusal(raw_query, t0, trace)
+        if refused is not None:
+            return refused
 
         # L2: Grounding gate — check if documents contain anything relevant. On the agent
         # path this context is only a gate (the agent runs its own searches), so it skips
@@ -1006,29 +954,7 @@ class SAGEPipeline:
             if span is not None:
                 span.update(output=context_ids(context))
         if context == self.NO_CONTEXT_SIGNAL:
-            no_info = (
-                "I wasn't able to find any relevant information in the uploaded policy documents "
-                "to answer this question. Please make sure your documents are compliance or policy "
-                "documents that cover this topic."
-            )
-            session.add_turn(user_query, no_info)
-            return {
-                "blocked":               False,
-                "grounded":              False,
-                "refused_reason":        "no_context",
-                "response":              no_info,
-                "answer":                no_info,
-                "citations":             [],
-                "risk_level":            "N/A",
-                "reasoning":             "",
-                "severity":              {"score": 0, "band": "N/A", "components": {}},
-                "confidence":            {"score": 0, "band": "N/A", "components": {}},
-                "conflicts":             [],
-                "citation_verification": None,
-                "latency":               round(time.time() - t0, 3),
-                "tokens":                0,
-                "audit_id":              None,
-            }
+            return self._no_context(user_query, session, t0)
 
         # L3–L4: Agent or direct call
         usage = {"input_tokens": 0, "output_tokens": 0}
@@ -1102,7 +1028,100 @@ class SAGEPipeline:
                     raw_response = f"[API error: {e}]"
                     tokens       = 0
 
-        # Output guard: an answer that reproduces SAGE's instructions is replaced
+        raw_response, grounded_answer, withheld = self._output_guard(raw_response, grounded_answer)
+        return self._finish(user_query, session, raw_response, grounded_answer, structured,
+                            usage, tokens, cost, withheld, t0)
+
+    # ── steps shared by the agent path and the B7 workflow (sage/workflow.py) ──
+
+    def _input_refusal(self, raw_query: str, t0: float, trace: "obs.Trace") -> Optional[Dict]:
+        """L1 input guards (regex, injection classifier, scope) and the spending cap: the
+        refusal result, or None when the question may go on. The regex sees the raw text."""
+        with trace.span("input-guards", input=raw_query) as span:
+            check = guards.check_input(raw_query)
+            if span is not None:
+                span.update(output={"blocked": check.blocked, "layer": check.layer, "score": check.score,
+                                    "timings_ms": check.timings_ms})
+        if check.blocked and check.reason == "off_topic":
+            return {
+                "blocked": False, "off_topic": True, "grounded": False, "refused_reason": "off_topic",
+                "guard": {"layer": check.layer, "score": check.score},
+                "response": OFF_TOPIC_REPLY, "answer": OFF_TOPIC_REPLY, "citations": [], "risk_level": "N/A",
+                "severity": {"score": 0, "band": "N/A", "components": {}},
+                "confidence": {"score": 0, "band": "N/A", "components": {}},
+                "conflicts": [], "citation_verification": None,
+                "latency": round(time.time() - t0, 3), "tokens": 0, "audit_id": None,
+            }
+        if check.blocked:
+            return {
+                "blocked": True,
+                "response": "⛔ Your query was flagged as a potential prompt injection attempt and was not processed.",
+                "refused_reason": "injection",
+                "guard": {"layer": check.layer, "score": check.score},
+                "risk_level": "N/A",
+                "severity": {"score": 0, "band": "N/A", "components": {}},
+                "confidence": {"score": 0, "band": "N/A", "components": {}},
+                "conflicts": [],
+                "citations": [],
+                "citation_verification": None,
+                "latency": round(time.time() - t0, 3),
+                "tokens": 0,
+                "audit_id": None,
+            }
+
+        # Spending cap on the server's key: refuse before any model call is made
+        over_budget = budget.check(self.api_key)
+        if over_budget:
+            return {
+                "blocked":               False,
+                "budget_exceeded":       True,
+                "refused_reason":        "budget",
+                "grounded":              False,
+                "response":              over_budget,
+                "answer":                over_budget,
+                "citations":             [],
+                "risk_level":            "N/A",
+                "severity":              {"score": 0, "band": "N/A", "components": {}},
+                "confidence":            {"score": 0, "band": "N/A", "components": {}},
+                "conflicts":             [],
+                "citation_verification": None,
+                "latency":               round(time.time() - t0, 3),
+                "tokens":                0,
+                "cost_usd":              0.0,
+                "audit_id":              None,
+            }
+
+        return None
+
+    def _no_context(self, user_query: str, session: "SAGEConversationSession", t0: float) -> Dict:
+        """Nothing relevant in the documents: say so without calling a model."""
+        no_info = (
+            "I wasn't able to find any relevant information in the uploaded policy documents "
+            "to answer this question. Please make sure your documents are compliance or policy "
+            "documents that cover this topic."
+        )
+        session.add_turn(user_query, no_info)
+        return {
+            "blocked":               False,
+            "grounded":              False,
+            "refused_reason":        "no_context",
+            "response":              no_info,
+            "answer":                no_info,
+            "citations":             [],
+            "risk_level":            "N/A",
+            "reasoning":             "",
+            "severity":              {"score": 0, "band": "N/A", "components": {}},
+            "confidence":            {"score": 0, "band": "N/A", "components": {}},
+            "conflicts":             [],
+            "citation_verification": None,
+            "latency":               round(time.time() - t0, 3),
+            "tokens":                0,
+            "audit_id":              None,
+        }
+
+
+    def _output_guard(self, raw_response: str, grounded_answer: "Optional[grounding.Grounded]"):
+        """An answer that reproduces SAGE's instructions is replaced; images are removed."""
         leaked = self.leak_detector.leaked(raw_response)
         withheld = leaked >= guards.LEAK_SHINGLES
         if withheld:
@@ -1110,6 +1129,12 @@ class SAGEPipeline:
             raw_response, grounded_answer = LEAK_REPLY, None
         raw_response = guards.strip_images(raw_response)
 
+        return raw_response, grounded_answer, withheld
+
+    def _finish(self, user_query: str, session: "SAGEConversationSession", raw_response: str,
+                grounded_answer: "Optional[grounding.Grounded]", structured: bool, usage: Dict[str, int],
+                tokens: int, cost: Optional[float], withheld: bool, t0: float) -> Dict:
+        """Citation check, scores, audit entry and session turn; the result dict."""
         latency = round(time.time() - t0, 3)
 
         # L5: Citation verification — flag any hallucinated section references. A structured
@@ -1184,6 +1209,7 @@ class SAGEPipeline:
                                      else "no_evidence" if g and g.abstained else None),
             "audit_id":             audit_id,
         }
+
 
     # ── structured answers (B4, sage/grounding.py) ───────────────────────────
 

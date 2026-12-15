@@ -35,7 +35,7 @@ import threading
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, Iterator, List, Optional
+from typing import Callable, Any, Dict, Iterator, List, Optional
 
 import litellm
 from chromadb.api.types import Documents, EmbeddingFunction, Embeddings
@@ -113,20 +113,31 @@ class Completion:
 
 def complete(role: str, messages: List[Dict[str, Any]], api_key: Optional[str] = None,
              max_tokens: int = 2000, temperature_: Optional[float] = None,
-             response_format: Any = None) -> Completion:
+             response_format: Any = None, on_text: Optional[Callable[[str], None]] = None) -> Completion:
     """
     One chat completion with real token usage and LiteLLM's cost estimate.
     response_format: a Pydantic model class for a structured (JSON schema) reply;
     the text is then that JSON.
+    on_text: streams the reply; called with each new piece of text as it arrives (B7).
     """
     model = model_for(role)
     reason = budget.check(api_key)
     if reason:
         raise budget.BudgetExceeded(reason)
     extra = {"response_format": response_format} if response_format is not None else {}
-    resp = litellm.completion(model=model, messages=messages,
-                              temperature=temperature() if temperature_ is None else temperature_,
-                              max_tokens=max_tokens, api_key=_key_for(model, api_key), **extra)
+    kwargs = dict(model=model, messages=messages,
+                  temperature=temperature() if temperature_ is None else temperature_,
+                  max_tokens=max_tokens, api_key=_key_for(model, api_key), **extra)
+    if on_text is None:
+        resp = litellm.completion(**kwargs)
+    else:
+        chunks = []
+        for chunk in litellm.completion(**kwargs, stream=True, stream_options={"include_usage": True}):
+            chunks.append(chunk)
+            delta = chunk.choices[0].delta.content if chunk.choices else None
+            if delta:
+                on_text(delta)
+        resp = litellm.stream_chunk_builder(chunks, messages=messages)
     usage = getattr(resp, "usage", None)
     try:
         cost = litellm.completion_cost(completion_response=resp)
