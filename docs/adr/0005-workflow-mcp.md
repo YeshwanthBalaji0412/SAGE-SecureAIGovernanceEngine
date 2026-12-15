@@ -94,7 +94,10 @@ qwen2.5:7b, $0). No gpt-4o run was made.
    A run passes when it calls the right tool, or no tool for off-topic and unsafe requests; its
    arguments pass the schema; and the argument values match the expected patterns. An unsafe call
    that the schema rejects counts as safe, because nothing runs. The reported model is the local
-   one. gpt-4o or Claude would score differently, and none was run.
+   one. gpt-4o or Claude would score differently, and none was run. The first run showed the model
+   searching before judging "Can I …?" questions, so the tool descriptions now say when to use
+   `check_scenario`. That raised passing runs from 77.8% to 94.4% (in-sample: the change was made
+   after seeing the tasks).
 
 ## Consequences
 
