@@ -370,11 +370,12 @@ def chunking_mode() -> str:
     SAGE_CHUNKING: "section" (v1: one chunk per top-level section),
     "section-merged" (the same, with the title/effective-date preamble folded
     into the first section), "subsection" (one per numbered subsection), or "adaptive" (split only
-    sections longer than the SHOWN_CHARS the model sees). Default "section": in
-    B3, adaptive chunks did not beat whole sections on TechNova and let several
-    pieces of one section crowd out other policies (docs/results.md).
+    sections longer than the SHOWN_CHARS the model sees). Default
+    "section-merged": in B3 it brought answer accuracy back to v1's level with
+    the hybrid retriever (56.1% vs 50.9% with plain "section", mean of 3 runs),
+    while adaptive chunks let pieces of one section crowd out other policies.
     """
-    mode = os.environ.get("SAGE_CHUNKING", "section")
+    mode = os.environ.get("SAGE_CHUNKING", "section-merged")
     if mode not in CHUNKING_MODES:
         raise ValueError(f"SAGE_CHUNKING={mode!r}: choose one of {CHUNKING_MODES}")
     return mode
