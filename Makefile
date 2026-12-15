@@ -10,7 +10,7 @@
 PY ?= .venv/bin/python
 EPY ?= .venv-eval/bin/python
 
-.PHONY: hf-dataset setup lock index test redteam guards audit eval-retrieval-offline eval-retrieval ablation eval-answers \
+.PHONY: hf-dataset judge-agreement setup lock index test redteam guards audit eval-retrieval-offline eval-retrieval ablation eval-answers \
 	eval-answers-local eval-offline eval gate setup-eval lock-eval judge judge-local label-page live-gate \
 	obs-init obs-up obs-down obs-status ui api report
 
@@ -127,6 +127,10 @@ judge-local:
 # 30 answers to hand-label for the judge check: writes evals/labeling/judge_calibration.html
 label-page:
 	$(PY) evals/judge.py label-page $(ANSWERS)
+
+# Judge vs the hand labels: agreement and Cohen's kappa (JUDGE = the judge file of the labelled run)
+judge-agreement:
+	$(EPY) evals/judge.py agreement evals/labeling/judge_labels.json $(JUDGE)
 
 # A gpt-4o run + judge, compared case by case with the baseline runs in evals/gate.json
 # (about $2). The manual GitHub workflow "live eval" runs this.

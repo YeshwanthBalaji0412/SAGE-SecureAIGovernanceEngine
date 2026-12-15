@@ -3,6 +3,8 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "evals"))
 
@@ -55,7 +57,8 @@ def test_agreement(tmp_path, monkeypatch):
         "A": {"label": "faithful"}, "B": {"label": "not_faithful"}, "C": {"label": "faithful"},
         "D": {"label": "not_faithful", "note": "made up a rule"}, "E": {}}}))
     jf = tmp_path / "judge.json"
-    jf.write_text(json.dumps({"rows": [{"id": "A", "faithfulness": 1.0}, {"id": "B", "faithfulness": 0.5},
+    jf.write_text(json.dumps({"summary": {"answers_file": "answers_x.json"},
+                              "rows": [{"id": "A", "faithfulness": 1.0}, {"id": "B", "faithfulness": 0.5},
                                        {"id": "C", "faithfulness": 0.85}, {"id": "D", "faithfulness": 1.0}]}))
     judge.main(["agreement", str(labels), str(jf)])
     out = json.loads(next(tmp_path.glob("judge-agreement_*.json")).read_text())["summary"]
@@ -63,6 +66,19 @@ def test_agreement(tmp_path, monkeypatch):
     assert out["labelled"] == 4 and at1["pairs"] == 4 and at1["agreement_pct"] == 50.0
     assert sorted(at1["disagreements"]) == ["C", "D"]
     assert out["judge_faithful_at_0.8"]["agreement_pct"] == 75.0
+
+    # labels kept by the browser from an earlier page are not counted
+    for f in tmp_path.glob("judge-agreement_*.json"):
+        f.unlink()
+    (tmp_path / "judge_calibration_ids.json").write_text(json.dumps({"ids": ["A", "B", "D"]}))
+    judge.main(["agreement", str(labels), str(jf)])
+    out = json.loads(next(tmp_path.glob("judge-agreement_*.json")).read_text())["summary"]
+    assert out["labelled"] == 3 and out["labels_ignored_not_on_page"] == ["C"]
+
+    # labels of one run against the judge file of another: refused
+    jf.write_text(json.dumps({"summary": {"answers_file": "answers_y.json"}, "rows": []}))
+    with pytest.raises(SystemExit):
+        judge.main(["agreement", str(labels), str(jf)])
 
 
 def test_verdict_correct():

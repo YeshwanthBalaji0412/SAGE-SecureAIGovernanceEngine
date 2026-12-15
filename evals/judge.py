@@ -357,10 +357,22 @@ def cohen_kappa(pairs: list[tuple[bool, bool]]) -> float | None:
 
 def cmd_agreement(args) -> None:
     labels = json.loads(Path(args.labels).read_text())
-    judge = {r["id"]: r for r in json.loads(Path(args.judge).read_text())["rows"]}
+    jd = json.loads(Path(args.judge).read_text())
+    if labels.get("answers_file") != jd["summary"].get("answers_file"):
+        raise SystemExit(f"labels are for {labels.get('answers_file')}, the judge file scored "
+                         f"{jd['summary'].get('answers_file')}: use the judge file of the labelled run")
+    judge = {r["id"]: r for r in jd["rows"]}
     human = {k: v["label"] == "faithful" for k, v in labels["labels"].items() if v.get("label")}
+    # the browser keeps labels from an earlier version of the page; count only the answers on this one
+    ids_file = Path(args.labels).with_name("judge_calibration_ids.json")
+    off_page = []
+    if ids_file.exists():
+        on_page = set(json.loads(ids_file.read_text())["ids"])
+        off_page = sorted(set(human) - on_page)
+        human = {k: v for k, v in human.items() if k in on_page}
     out = {"labels_file": Path(args.labels).name, "judge_file": Path(args.judge).name,
-           "answers_file": labels.get("answers_file"), "labelled": len(human)}
+           "answers_file": labels.get("answers_file"), "labelled": len(human),
+           "labels_ignored_not_on_page": off_page}
     for cut in sorted({FAITHFUL_AT, *args.also_at}, reverse=True):
         pairs = [(human[i], judge[i]["faithfulness"] >= cut) for i in human
                  if i in judge and judge[i].get("faithfulness") is not None]
