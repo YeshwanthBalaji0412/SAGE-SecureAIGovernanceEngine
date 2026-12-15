@@ -12,7 +12,7 @@ EPY ?= .venv-eval/bin/python
 
 .PHONY: hf-dataset judge-agreement setup lock index test redteam guards audit eval-retrieval-offline eval-retrieval ablation eval-answers \
 	eval-answers-local eval-offline eval gate setup-eval lock-eval judge judge-local label-page live-gate \
-	obs-init obs-up obs-down obs-status ui api report
+	obs-init obs-up obs-down obs-status ui api report mcp eval-router eval-risk eval-tools
 
 # ── Local observability (B2): Langfuse + the SAGE query log, all on this machine ──
 OBS = docker compose --env-file infra/observability/.env -f infra/observability/docker-compose.yml
@@ -38,6 +38,11 @@ ui:
 
 api:
 	$(APP_ENV); cd app && ../$(PY) -m uvicorn api:app --port 8000
+
+# The MCP server over stdio, on the local model ($0); .mcp.json runs the same for Claude Code
+mcp:
+	cd app && SAGE_RETRIEVAL=bm25 OPENAI_API_KEY= SAGE_MODEL_AGENT=ollama_chat/$(LOCAL_MODEL) \
+		SAGE_MODEL_DIRECT=ollama_chat/$(LOCAL_MODEL) ../$(PY) -m sage.mcp_server
 
 # "What were the 10 worst answers this week, and why?"
 report:

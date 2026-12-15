@@ -59,6 +59,7 @@ from sage import observability as obs
 from sage import store as store_mod
 from sage import workflow as wf_mod
 from sage.core import SAGEConversationSession, SAGEPipeline
+from sage.serving import build_default_pipeline
 
 log = logging.getLogger("sage.api")
 
@@ -90,25 +91,6 @@ def _rate_key(request: Request) -> str:
 
 
 # ── pipeline construction ─────────────────────────────────────────────────────
-
-def build_default_pipeline() -> SAGEPipeline:
-    from sage.prompts import build_system_prompt, detect_org_type
-    from sage.rag import DEMO_ORGANIZATIONS, load_demo
-
-    org_key = os.environ.get("SAGE_CORPUS", "technova")
-    org = DEMO_ORGANIZATIONS[org_key]
-    api_key = os.environ.get("OPENAI_API_KEY", "")
-    chunks, lookup, collection, _ = load_demo(org_key, api_key)
-    corpus_text = "\n\n".join(c["text"] for c in chunks)
-    return SAGEPipeline(
-        api_key=api_key,
-        system_prompt=build_system_prompt(corpus_text, org["name"], org_type=detect_org_type(corpus_text)),
-        section_lookup=lookup,
-        collection=collection,
-        chunks=chunks,
-        company_name=org["name"],
-    )
-
 
 class SessionStore:
     """

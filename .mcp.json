@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "sage": {
+      "type": "stdio",
+      "command": "sh",
+      "args": ["-c", "cd app && exec ../.venv/bin/python -m sage.mcp_server"],
+      "env": {
+        "SAGE_CORPUS": "${SAGE_CORPUS:-technova}",
+        "SAGE_RETRIEVAL": "${SAGE_RETRIEVAL:-bm25}",
+        "SAGE_MODEL_AGENT": "${SAGE_MODEL_AGENT:-ollama_chat/qwen2.5:7b}",
+        "SAGE_MODEL_DIRECT": "${SAGE_MODEL_DIRECT:-ollama_chat/qwen2.5:7b}",
+        "OPENAI_API_KEY": "${SAGE_MCP_OPENAI_API_KEY:-}"
+      }
+    }
+  }
+}
