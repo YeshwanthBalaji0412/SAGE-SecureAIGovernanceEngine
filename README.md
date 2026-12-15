@@ -14,17 +14,25 @@ Employees ask natural-language compliance questions in plain English:
 > *"I saved customer PII to my personal laptop — is that a violation?"*
 > *"I just started 45 days ago. Am I eligible for remote work?"*
 
-SAGE reads the company's uploaded policy documents (PDF or TXT), retrieves the relevant sections using hybrid RAG, reasons through them with a LangGraph ReAct agent, and returns a structured, citation-grounded response:
+SAGE reads the company's uploaded policy documents (PDF or TXT), retrieves the relevant sections using hybrid RAG, reasons through them with a LangGraph ReAct agent, and returns a structured answer whose every citation quotes the policy word for word, checked against the document before it is shown:
 
 ```
-Answer:          You are not eligible — POL-RW-2025 §2 requires 90-day probation completion.
-Citations:       - POL-RW-2025 §2 — Eligibility
-Risk Level:      Medium
-Reasoning:       Employee tenure (45 days) is below the 90-day threshold.
-                 The request cannot proceed until probation is completed.
-Confidence:      74 / 100
-Policy Tension:  None detected.
+Q: Can I work from Portugal for 6 weeks?
+
+Answer:      You can, with approvals: prior written manager approval, and because the stay
+             exceeds 30 consecutive days, additional approval from HR and Legal. Verify
+             that your benefits extend internationally before you leave.
+Citations:   - POL-RW-2025, Section 4.1 — "Requires prior written manager approval."
+             - POL-RW-2025, Section 4.2 — "Exceeding 30 consecutive days requires ADDITIONAL
+               approval from HR AND Legal due to tax, employment law, and regulatory implications."
+             - POL-RW-2025, Section 4.4 — "Benefits (including health insurance) may NOT
+               extend internationally."
+Verdict:     REQUIRES ACTION
+Risk Level:  Medium — several approvals are required before the trip.
 ```
+(Abridged from a real answer; each quote is shown with its source file and the surrounding text.)
+
+If no quote can be verified, SAGE withholds the verdict and points to a person instead.
 
 It also blocks all prompt injection attempts — persona overrides, instruction smuggling, false attribution — before they reach the model.
 
@@ -76,7 +84,7 @@ SAGE-SecureAIGovernanceEngine/
 │   │   ├── rerank.py                 # Local ONNX cross-encoders (pinned revisions)
 │   │   └── prompts.py                # Dynamic system prompt builder (per org-type)
 │   └── tests/
-│       └── test_*.py                 # 140 tests, no API key needed (make test)
+│       └── test_*.py                 # 165 tests, no API key needed (make test)
 │
 ├── SAGE_Complete.ipynb               # Master notebook — all 5 phases, 116 cells
 │
@@ -156,6 +164,11 @@ Structured test suite with expected risk level, triggered policies, and relevant
 - Optional local cross-encoder reranker (`bge-reranker-v2-m3` on onnxruntime, `SAGE_RETRIEVAL=hybrid-rerank`): +0.03 MRR, but 1.8–5 s per search on CPU, so off by default
 - Every stage is a setting; the ablation table, the answer A/B that chose the default, and what was rejected (title context, MiniLM, LLM query rewriting, subsection chunks) are in [docs/results.md](docs/results.md) and [ADR 0001](docs/adr/0001-retrieval.md). `SAGE_RETRIEVAL=v1` restores the v1 scorer.
 - ~80% reduction in prompt token usage vs. full-corpus injection
+
+**Grounded answers (`sage/grounding.py`, B4)**
+- Answers are a schema (verdict, risk level, answer, reasoning, citations with quotes): the agent submits it through a `submit_answer` tool, the direct path through structured output
+- Every quote is checked word for word against the clause it cites; failures go back to the model once, what still fails is removed and shown as removed, and an answer with no verified citation is withheld
+- In the eval, 98.9% of quotes verified on the first attempt and 100% of shown quotes verify; section recall 0.732 vs 0.685 for free-text answers, at equal accuracy. Details in [docs/results.md](docs/results.md) and [ADR 0002](docs/adr/0002-grounded-answers.md); `SAGE_ANSWER_FORMAT=text` restores v1's free text
 
 **Fine-Tuning**
 - 57 evaluation cases converted to JSONL chat format
@@ -299,7 +312,7 @@ L2  _is_out_of_scope()   Policy grounding gate — reject non-policy topics
 L3  Grounding check      NO_CONTEXT_SIGNAL fallback prevention
 L4  ReAct agent          Tool-grounded reasoning only — no free-form generation
 L5  System prompt        Identity lock + constraint language in every call
-L6  CitationVerifier     Response groundedness check post-generation
+L6  Quote verification   Every citation's quote checked word for word; unverified removed, no evidence → withheld
 L7  AuditLogger          Full query / response / risk audit trail
 ```
 
@@ -348,7 +361,7 @@ LangGraph ReAct Agent (GPT-4o)
 GPT-4o structured response
     │
     ▼
-CitationVerifier              Cross-check every §X.X against source text
+Quote verification            Each cited quote must be in the cited clause (one retry)
 ConfidenceScorer              0–100 numeric confidence score
 SeverityWeightedScorer        0–100 severity score
 AuditLogger                   JSON record to sage_session_<id>.json
@@ -365,16 +378,17 @@ Measured with the commands in the [Makefile](Makefile); method, result files and
 
 | Metric | Current | v1 (tag `v1.0`) | How |
 |---|---|---|---|
-| Risk accuracy, 57-case agent eval (gpt-4o, eval set v1.1) | **56.1%** (v1 retriever, same session: 55.0%) | 45.0% | `make eval-answers RUNS=3` |
-| Expected-section citation recall | **0.69** | 0.53 | same |
+| Risk accuracy, 57-case agent eval (gpt-4o, eval set v1.1) | **56.1%** (free-text answers, same session: 57.3%) | 45.0% | `make eval-answers RUNS=3` |
+| Expected-section citation recall | **0.73** | 0.53 | same |
+| Shown citation quotes found word for word in the cited clause | **100%** | not checked | same |
 | Retrieval on an unseen regulation corpus: ObliQA recall@10 / MRR@10 (500 questions) | **0.786 / 0.699** | 0.721 / 0.613 | `make ablation` |
 | TechNova retrieval recall@5 / MRR (50 cases) | **0.79 / 0.73** | 0.71 / 0.67 | `make eval-retrieval` |
 | Chunks indexed under the wrong policy | **0 / 24** | 3 / 24 | `make audit` |
 | Injection filter: attacks blocked / normal questions blocked | **37 / 37** · **0 / 25** | same | `make redteam` |
-| Cost / p95 latency per question | **$0.012 / 7.1 s** | $0.011 / 6.9 s | `make eval-answers` |
+| Cost / p95 latency per question | **$0.016 / 7.3 s** | $0.011 / 6.9 s | `make eval-answers` |
 | Demo corpus load (median, 15 loads) | **0.006 s**, no model call | 0.45 s | `run_eval.py coldstart` |
 | Tracing + query log overhead per question (p50) | **+1.4 ms** | none | `run_eval.py obs-overhead` |
-| Tests (no API key) | **153** | 33 | `make test` |
+| Tests (no API key) | **178** | 33 | `make test` |
 
 | Built | |
 |---|---|
@@ -508,7 +522,7 @@ The same safety rails apply to the UI and the API:
 | Endpoint | Notes |
 |---|---|
 | `GET /healthz` | Liveness and configuration; no auth, no model call |
-| `POST /v1/query` | `{"question": "...", "session_id": "optional"}`; returns answer, risk level, citations, confidence, escalation advice, a disclaimer and a `query_id` |
+| `POST /v1/query` | `{"question": "...", "session_id": "optional"}`; returns answer, verdict, risk level, citations (with each quote's check result), confidence, escalation advice, a disclaimer and a `query_id` |
 | `POST /v1/feedback` | `{"query_id": "...", "rating": "up" \| "down", "comment": "optional"}`; only the caller who asked can rate an answer |
 
 | Variable | Default | Purpose |
@@ -552,7 +566,7 @@ cd app
 python -m pytest tests -v
 ```
 
-Expected: **140 passed** (component, LiteLLM layer, safety rails, observability, retrieval, API and headless UI tests). From the repo root, `make test` also runs the 13 eval-scoring tests (153 in all).
+Expected: **165 passed** (component, LiteLLM layer, safety rails, observability, retrieval, API and headless UI tests). From the repo root, `make test` also runs the 13 eval-scoring tests (178 in all).
 
 ---
 

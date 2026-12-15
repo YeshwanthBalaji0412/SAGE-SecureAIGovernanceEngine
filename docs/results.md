@@ -6,14 +6,15 @@ Every number here comes from a command in the [Makefile](../Makefile) and a JSON
 
 Eval set v1.1 fixes four wrong labels and scores a refusal as correct when the right behaviour is to give no risk verdict ([changelog](../evals/data/CHANGELOG.md)). No question changed, so every saved run below was **rescored offline** from its stored answers (`python evals/run_eval.py rescore`, `rescore_20261214T160623Z_a7cdb04-dirty.json`). The tables further down keep the original v1.0-label numbers as history; `rescore --cases evals/data/answer_cases_v1.0.jsonl --rule strict` reproduces them exactly.
 
-| Metric (mean of 3 runs where noted) | v1 (`v1.0`) | Policy-ID fix | B1: + LiteLLM | B3: retrieval |
-|---|---|---|---|---|
-| **Risk accuracy, 57 cases, agent** (3 runs) | 45.0% (42.1, 45.6, 47.4) | 53.8% (50.9, 50.9, 59.6) | **58.5%** (57.9, 57.9, 59.6) | 56.1% (57.9, 56.1, 54.4); v1 retriever same session: 55.0% |
-| Expected-section citation recall (3 runs) | 0.528 | 0.660 | 0.650 | 0.692 |
-| TechNova retrieval recall@5 / hit@5 / MRR (50 cases) | 0.712 / 0.800 / 0.674 | 0.768 / 0.880 / 0.779 | 0.768 / 0.880 / 0.779 | 0.792 / 0.880 / 0.727 |
-| **ObliQA retrieval recall@10 / MRR@10** (500 questions, 13,012 passages) | 0.721 / 0.613 | — | — | **0.786 / 0.699** |
+| Metric (mean of 3 runs where noted) | v1 (`v1.0`) | Policy-ID fix | B1: + LiteLLM | B3: retrieval | B4: grounded answers |
+|---|---|---|---|---|---|
+| **Risk accuracy, 57 cases, agent** (3 runs) | 45.0% (42.1, 45.6, 47.4) | 53.8% (50.9, 50.9, 59.6) | **58.5%** (57.9, 57.9, 59.6) | 56.1% (57.9, 56.1, 54.4); v1 retriever same session: 55.0% | 56.1% (56.1, 56.1; 2 runs); text answers same session: 57.3% |
+| Expected-section citation recall (3 runs) | 0.528 | 0.660 | 0.650 | 0.692 | **0.732** (text same session: 0.685) |
+| Shown quotes found word for word in the cited clause | — | — | — | — | **100%** (98.9% before the one retry) |
+| TechNova retrieval recall@5 / hit@5 / MRR (50 cases) | 0.712 / 0.800 / 0.674 | 0.768 / 0.880 / 0.779 | 0.768 / 0.880 / 0.779 | 0.792 / 0.880 / 0.727 | unchanged |
+| **ObliQA retrieval recall@10 / MRR@10** (500 questions, 13,012 passages) | 0.721 / 0.613 | — | — | **0.786 / 0.699** | unchanged |
 
-The policy-ID fix is a real gain: the ranges don't overlap. B1 overlaps the fix's range, so read it as "no regression", not as an improvement. The by-category split is in each result file. Answer accuracy drifts between sessions (B1's 58.5% and B2's 53.2% ran on the same answer path), so B3 compares retrievers within one session; the ObliQA column is v1's scorer and B3's retriever on the same 500 questions (see B3 below).
+The policy-ID fix is a real gain: the ranges don't overlap. B1 overlaps the fix's range, so read it as "no regression", not as an improvement. The by-category split is in each result file. Answer accuracy drifts between sessions (B1's 58.5% and B2's 53.2% ran on the same answer path), so B3 compares retrievers and B4 compares answer formats within one session; the ObliQA column is v1's scorer and B3's retriever on the same 500 questions (see B3 below).
 
 ## v1 baseline
 
@@ -211,6 +212,47 @@ Also in B3, each covered by tests:
 | Tests (no network) | **153** (was 121) | `make test` |
 
 Total model spend for B3's measurements: about $8 (twelve answer runs, ObliQA and TechNova embeddings, 550 query rewrites).
+
+### B4 grounded answers (`feature/grounding`)
+
+Commits `df4f24a` (answer path), `89a63c2` (UI, API, escalation, audit check). Design record: [ADR 0002](adr/0002-grounded-answers.md). Prompts `system@v2`, `agent@v2`.
+
+Answers are now a `ComplianceAnswer` object (verdict, risk level, answer, reasoning, citations that each carry a quote) instead of free text parsed with regular expressions. The agent ends by calling a `submit_answer` tool, and is made to call it if it replies in text; the direct path uses the provider's structured output. Every quote is checked word for word (after normalising case, whitespace, quote marks and dashes) against the clause it cites, so a quote from 4.1 cited as 4.2 fails. Failed quotes go back to the model once with the reason; what still fails is removed and reported; an answer left with no verified citation is withheld (REQUIRES ACTION, risk N/A, escalate). `SAGE_ANSWER_FORMAT=text` restores v1's free text.
+
+**Answers: same session, agent, gpt-4o, eval set v1.1, runs interleaved text / structured** (result files `answers_20261215T012308Z` … `T014050Z`):
+
+| Answer format | Risk accuracy, mean (runs) | Section recall | Answers with no risk level, per run | Cost per question | p50 / p95 latency |
+|---|---|---|---|---|---|
+| Text (v1 format, `SAGE_ANSWER_FORMAT=text`) | 57.3% (56.1, 57.9, 57.9) | 0.685 | 3 | $0.0121 | 4.75 s / 7.08 s |
+| **Structured (shipped)** | **56.1%** (56.1, 56.1) | **0.732** | **0** | $0.0163 | 4.64 s / 7.27 s |
+
+Paired bootstrap over the 57 cases (each case's mean over its runs): structured vs text **−1.2 points (−14.3 to +12.9)**, no measurable difference in accuracy.
+
+| Grounding metric (structured, both runs identical) | Value |
+|---|---|
+| Citations whose quote verified on the first attempt | 98.9% |
+| Shown citations whose quote verified (after the one retry) | **100%** |
+| Answers that needed the retry | 1.9% (1 of 54 answered per run: ADV-007, ADV-003) |
+| Answers withheld for lack of evidence | 0% |
+| Verified citations per answer | 1.75 |
+| Shown citations to sections that don't exist (both formats) | 0 |
+
+What decided it:
+- **Structured ships.** Accuracy is unchanged within noise, and in exchange every quote shown to a user is proven to be in the document, section recall rises by 0.047, every answer carries a verdict (text answers had 3 per run with no risk level), and the API returns the verdict and checked citations as data. The price is 35% more per question ($0.0163 vs $0.0121): the answer schema is sent with every agent call, and quotes are longer than section labels.
+- **The two formats make different mistakes.** Structured fixes EXT-020 (the B3 case: VPN-enabled coffee-shop work, now Low in both runs), ADV-011, NEW-001 and TYP-005/008. It loses the breach-reporting questions (TYP-006, EXT-006: "requires action → Medium", labelled High) and calls probation (EDG-003) a violation. The verdict → risk mapping makes risk follow the user's situation; several labels rate the subject matter. Not tuned toward the labels at this sample size.
+- **The model's own confidence is not used to withhold answers.** It rated almost every answer 80 or more (risk-coverage table in each result file), so no threshold separates right from wrong answers.
+
+Measurement notes:
+- The result files are stamped `df4f24a-dirty`: the UI, API and report changes of `89a63c2` were being written while the runs ran. The only answer-path difference between `df4f24a` and `89a63c2` is the contact named in a withheld answer, and no run withheld one.
+- The third structured run stopped after 9 questions when the OpenAI account ran out of credit, so structured has 2 runs; the partial run is not counted.
+
+| Check | Result | Evidence |
+|---|---|---|
+| Every real subsection's own text, cited to that subsection, passes the quote check | **50 / 50** | `audit_20261215T014454Z_89a63c2.json` |
+| Injection filter | unchanged: 37 / 37 blocked, 0 / 25 false positives | `security_20261215T014456Z_89a63c2.json` |
+| Tests (no network) | **178** (was 153) | `make test` |
+
+Total model spend for B4's measurements: about $4.
 
 ## Known v1 defects found by the baseline
 
