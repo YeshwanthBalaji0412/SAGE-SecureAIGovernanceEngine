@@ -164,6 +164,25 @@ def test_pipeline_withholds_a_leaked_answer(technova, monkeypatch):
     assert r["response"] == core.LEAK_REPLY and r["refused_reason"] == "leak"
 
 
+def test_markdown_images_are_removed_links_kept():
+    out = guards.strip_images("See ![logo](https://x.test/a.png?q=secret) and ![](https://x.test/b) "
+                              "and ![ref][1], or [the policy](https://intranet.test/policy).")
+    assert "x.test" not in out and "[image removed: logo]" in out and "[image removed]" in out
+    assert "[the policy](https://intranet.test/policy)" in out
+    assert guards.strip_images(None) is None and guards.strip_images("no images") == "no images"
+
+
+def test_pipeline_strips_images_from_answers(technova, monkeypatch):
+    monkeypatch.setenv("SAGE_ANSWER_FORMAT", "text")
+    p = pipeline(technova)
+    monkeypatch.setattr(p, "_rag_search", lambda q, k=7, rerank=True: "[1] Remote Work Policy §1\nEmployees may work remotely.")
+    monkeypatch.setattr(llm_layer, "complete", lambda *a, **k: llm_layer.Completion(
+        text="Answer: Yes. ![](https://attacker.test/?q=portugal)\nRisk Level: Low", input_tokens=10,
+        output_tokens=5, cost_usd=0.0, model="m"))
+    r = p.query("Can I work from Portugal for 6 weeks?", SAGEConversationSession(), use_agent=False)
+    assert "attacker.test" not in r["response"] and "attacker.test" not in r["answer"]
+
+
 # ── personal data in logs ─────────────────────────────────────────────────────
 
 @pytest.fixture

@@ -1087,6 +1087,7 @@ class SAGEPipeline:
         if withheld:
             log.warning("answer withheld: it reproduces %d instruction passages", leaked)
             raw_response, grounded_answer = LEAK_REPLY, None
+        raw_response = guards.strip_images(raw_response)
 
         latency = round(time.time() - t0, 3)
 
@@ -1142,11 +1143,11 @@ class SAGEPipeline:
         return {
             "blocked":              False,
             "response":             raw_response,
-            "answer":               g.answer.answer if g else extract_field(raw_response, "Answer"),
+            "answer":               guards.strip_images(g.answer.answer) if g else extract_field(raw_response, "Answer"),
             "citations":            extract_citations_list(raw_response),
             "risk_level":           g.answer.risk_level if g else extract_risk_level(raw_response),
             "verdict":              g.answer.verdict if g else None,
-            "reasoning":            g.answer.reasoning if g else extract_field(raw_response, "Reasoning"),
+            "reasoning":            guards.strip_images(g.answer.reasoning) if g else extract_field(raw_response, "Reasoning"),
             "answer_format":        "structured" if structured else "text",
             "grounding":            g.to_dict() if g else None,
             "abstained":            bool(g and g.abstained),
