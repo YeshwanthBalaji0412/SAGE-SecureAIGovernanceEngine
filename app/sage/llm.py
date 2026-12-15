@@ -112,15 +112,21 @@ class Completion:
 
 
 def complete(role: str, messages: List[Dict[str, Any]], api_key: Optional[str] = None,
-             max_tokens: int = 2000, temperature_: Optional[float] = None) -> Completion:
-    """One chat completion with real token usage and LiteLLM's cost estimate."""
+             max_tokens: int = 2000, temperature_: Optional[float] = None,
+             response_format: Any = None) -> Completion:
+    """
+    One chat completion with real token usage and LiteLLM's cost estimate.
+    response_format: a Pydantic model class for a structured (JSON schema) reply;
+    the text is then that JSON.
+    """
     model = model_for(role)
     reason = budget.check(api_key)
     if reason:
         raise budget.BudgetExceeded(reason)
+    extra = {"response_format": response_format} if response_format is not None else {}
     resp = litellm.completion(model=model, messages=messages,
                               temperature=temperature() if temperature_ is None else temperature_,
-                              max_tokens=max_tokens, api_key=_key_for(model, api_key))
+                              max_tokens=max_tokens, api_key=_key_for(model, api_key), **extra)
     usage = getattr(resp, "usage", None)
     try:
         cost = litellm.completion_cost(completion_response=resp)

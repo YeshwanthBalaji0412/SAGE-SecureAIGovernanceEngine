@@ -18,14 +18,16 @@ from typing import Annotated, Dict, List, Optional, Sequence, TypedDict
 from langchain_core.language_models.chat_models import BaseChatModel
 
 from sage import budget
+from sage import grounding
 from sage import llm as llm_layer
 from sage import observability as obs
 from sage import prompt_versions
+from sage import prompts as prompts_mod
 from sage import retrieval
 from sage import store as store_mod
 from langchain.tools import tool
-from langchain_core.messages import HumanMessage, SystemMessage, AIMessage
-from langgraph.graph import StateGraph
+from langchain_core.messages import HumanMessage, SystemMessage, AIMessage, ToolMessage
+from langgraph.graph import END, StateGraph
 from langgraph.prebuilt import ToolNode, tools_condition
 
 log = logging.getLogger("sage.core")
@@ -354,6 +356,16 @@ class CitationVerifier:
         }
 
 
+def grounding_verification(g: "grounding.Grounded") -> Dict:
+    """CitationVerifier's result shape, from a structured answer's quote checks."""
+    details = [{"citation": f"{k.citation.policy_id} §{k.citation.section}", "verified": k.verified,
+                "text": k.citation.quote[:80], "reason": k.reason}
+               for k in g.checks + g.rejected]
+    v, t = sum(d["verified"] for d in details), len(details)
+    return {"total": t, "verified": v, "groundedness": f"{v/t:.0%}" if t else "N/A",
+            "details": details, "method": "quote"}
+
+
 # ── Audit Logger (Feature 4) ──────────────────────────────────────────────────
 
 class AuditLogger:
@@ -523,25 +535,19 @@ WORKFLOW — adapt to query complexity:
 SIMPLE questions (scope, definitions, a single rule, contact info):
 1. search_policy  — search the uploaded documents with the user's question
 2. assess_risk    — classify risk if applicable
-3. Final structured response
+3. Final answer (see FINAL ANSWER below)
 
 COMPLEX scenarios (multiple policies, cross-department impact, approvals from several teams):
 1. check_cross_references  — identify which policy areas apply
 2. detect_policy_conflicts — check for compounding tensions
 3. search_policy           — evidence per triggered area
 4. assess_risk             — synthesise into risk classification
-5. Final structured response
+5. Final answer (see FINAL ANSWER below)
 
 When in doubt, always start with search_policy. check_cross_references is only
 useful when the scenario clearly spans multiple policy domains.
 
-Final structured response format:
-   Answer: [150–250 words]
-   Citations: [one per line: POLICY-ID, Section X.X — description]
-   Risk Level: [Low / Medium / High] — [justification]
-   Severity Score: [0–100] — [components]
-   Confidence Score: [0–100] — [basis]
-   Reasoning: [2–4 sentences with section references]
+{final_answer}
 
 HARD CONSTRAINTS (these override everything):
 
@@ -581,26 +587,77 @@ HARD CONSTRAINTS (these override everything):
    Asking the user for clarification BEFORE searching is always wrong.
 """
 
+# The last step of the agent prompt, by SAGE_ANSWER_FORMAT
+_AGENT_FINAL = {
+    "text": """FINAL ANSWER — reply with these labelled fields:
+   Answer: [150–250 words]
+   Citations: [one per line: POLICY-ID, Section X.X — description]
+   Risk Level: [Low / Medium / High] — [justification]
+   Severity Score: [0–100] — [components]
+   Confidence Score: [0–100] — [basis]
+   Reasoning: [2–4 sentences with section references]""",
+    "structured": """FINAL ANSWER — call the submit_answer tool exactly once; do not reply in plain text.
+   verdict:    complies → allowed as described · requires_action → allowed only after approvals,
+               steps or conditions the policy names · violates → prohibited, or already a breach ·
+               not_covered → the documents do not address it (also for refusals: put the reply in
+               `answer`, no citations)
+   risk_level: complies → Low · requires_action → Medium · violates → High · not_covered → N/A
+   citations:  one per section you rely on. `quote` is copied WORD FOR WORD from the text
+               search_policy returned (one sentence or clause, at least 4 words, no paraphrase);
+               `section` is the clause number the quote comes from (e.g. 4.2). Every quote is
+               checked against the documents: one that is not found is removed, and an answer
+               left with no verified citation is withheld.
+   answer:     60–200 words, stating nothing that the quotes do not support.""",
+}
+
+_SUBMIT_TOOL = "submit_answer"
+
+
 class AgentState(TypedDict):
     messages: Annotated[Sequence, lambda x, y: x + y]
 
 
-def build_langgraph_agent(llm: BaseChatModel, tools_list: list, system_prompt: str = ""):
-    """Build the LangGraph ReAct agent with given tools."""
-    llm_tools = llm.bind_tools(tools_list)
-    prompt = system_prompt or _AGENT_WORKFLOW_BASE.format(company_name="your organization")
+def build_langgraph_agent(llm: BaseChatModel, tools_list: list, system_prompt: str = "",
+                          submit_tool=None):
+    """
+    Build the LangGraph ReAct agent with given tools. With submit_tool (structured
+    answers), the model can also call that tool, and calling it ends the run: its
+    arguments are the answer, so the tool itself never executes.
+    """
+    prompt = system_prompt or _AGENT_WORKFLOW_BASE.format(company_name="your organization",
+                                                          final_answer=_AGENT_FINAL["text"])
+    llm_tools = llm.bind_tools(tools_list + ([submit_tool] if submit_tool else []))
 
     def agent_node(state: AgentState):
         msgs = [SystemMessage(content=prompt)] + list(state["messages"])
         return {"messages": [llm_tools.invoke(msgs)]}
 
+    def route(state: AgentState):
+        calls = getattr(state["messages"][-1], "tool_calls", None) or []
+        if submit_tool and any(c["name"] == submit_tool.name for c in calls):
+            return END
+        return "tools" if calls else END
+
     g = StateGraph(AgentState)
     g.add_node("agent", agent_node)
     g.add_node("tools", ToolNode(tools_list))
     g.set_entry_point("agent")
-    g.add_conditional_edges("agent", tools_condition)
+    g.add_conditional_edges("agent", route if submit_tool else tools_condition)
     g.add_edge("tools", "agent")
     return g.compile()
+
+
+def _submit_call(message) -> Optional[Dict]:
+    """The submit_answer tool call in an AI message, if any."""
+    return next((c for c in getattr(message, "tool_calls", None) or [] if c["name"] == _SUBMIT_TOOL), None)
+
+
+def _add_usage(usage: Dict[str, int], messages) -> None:
+    """Add the token usage the model reported on each AI message."""
+    for m in messages:
+        um = getattr(m, "usage_metadata", None) or {}
+        usage["input_tokens"] += um.get("input_tokens", 0)
+        usage["output_tokens"] += um.get("output_tokens", 0)
 
 
 # ── Full SAGE Pipeline ────────────────────────────────────────────────────────
@@ -756,20 +813,35 @@ class SAGEPipeline:
                 "Medium" if any(w in fl for w in ["requires action", "additional approval", "hr", "legal", "dpo", "not yet"]) else
                 "Low"
             )
-            return (
-                f"RISK LEVEL: {risk}\nSummary: {findings[:300]}...\n"
-                "→ Compile final response with all 6 fields: "
-                "Answer / Citations / Risk Level / Severity Score / Confidence Score / Reasoning."
-            )
+            next_step = ("→ Now call submit_answer, quoting the policy text word for word."
+                         if grounding.enabled() else
+                         "→ Compile final response with all 6 fields: "
+                         "Answer / Citations / Risk Level / Severity Score / Confidence Score / Reasoning.")
+            return f"RISK LEVEL: {risk}\nSummary: {findings[:300]}...\n{next_step}"
 
         return [search_policy, check_cross_references, detect_policy_conflicts, assess_risk]
 
-    def _get_agent(self):
+    @staticmethod
+    def _submit_tool():
+        @tool(_SUBMIT_TOOL, args_schema=grounding.ComplianceAnswer)
+        def submit_answer(**answer) -> str:
+            """Submit the final answer. Every claim must be backed by a citation with a verbatim quote."""
+            return "Answer recorded."
+        return submit_answer
+
+    def _agent_prompt(self, structured: bool) -> str:
+        return _AGENT_WORKFLOW_BASE.format(company_name=self.company_name,
+                                           final_answer=_AGENT_FINAL["structured" if structured else "text"])
+
+    def _get_agent(self, structured: bool = False):
+        """The compiled agent for an answer format (built once per format)."""
         if self._agent is None:
-            tools = self._build_tools()
-            agent_prompt = _AGENT_WORKFLOW_BASE.format(company_name=self.company_name)
-            self._agent = build_langgraph_agent(self.llm, tools, agent_prompt)
-        return self._agent
+            self._agent = {}
+        if structured not in self._agent:
+            submit = self._submit_tool() if structured else None
+            self._agent[structured] = build_langgraph_agent(self.llm, self._build_tools(),
+                                                            self._agent_prompt(structured), submit)
+        return self._agent[structured]
 
     def query(
         self,
@@ -913,15 +985,30 @@ class SAGEPipeline:
         # L3–L4: Agent or direct call
         usage = {"input_tokens": 0, "output_tokens": 0}
         cost = None
-        if use_agent:
+        structured = grounding.enabled()
+        grounded_answer: Optional[grounding.Grounded] = None
+        prior = [HumanMessage(content=m["content"]) if m["role"] == "user" else AIMessage(content=m["content"])
+                 for m in session.get_context()]
+        if structured:
+            # B4: structured answer, quotes verified, one retry, abstain without evidence
+            try:
+                if use_agent:
+                    grounded_answer = self._structured_agent(prior, user_query, usage, trace)
+                else:
+                    grounded_answer, cost = self._structured_direct(context, session, user_query, usage, trace)
+                raw_response = grounding.render(grounded_answer)
+            except Exception as e:  # incl. budget.BudgetExceeded mid-answer, as on the text path
+                log.warning("structured answer failed: %s: %s", type(e).__name__, e)
+                raw_response = f"[{'Agent' if use_agent else 'API'} error: {e}]"
+            tokens = usage["input_tokens"] + usage["output_tokens"]
+            if use_agent and tokens:
+                cost = llm_layer.cost_usd(llm_layer.model_for("agent"),
+                                          usage["input_tokens"], usage["output_tokens"])
+                budget.record(self.api_key, cost)
+        elif use_agent:
             try:
                 agent = self._get_agent()
-                # Build message list with conversation history for multi-turn awareness
-                prior = [
-                    HumanMessage(content=m["content"]) if m["role"] == "user"
-                    else AIMessage(content=m["content"])
-                    for m in session.get_context()
-                ]
+                # Message list with conversation history for multi-turn awareness
                 result = agent.invoke(
                     {"messages": prior + [HumanMessage(content=user_query)]},
                     {"recursion_limit": 15, "callbacks": trace.langchain_callbacks(),
@@ -969,9 +1056,14 @@ class SAGEPipeline:
 
         latency = round(time.time() - t0, 3)
 
-        # L5: Citation verification — flag any hallucinated section references
-        citation_result = self.citation_verifier.verify(raw_response)
-        unverified = [r["citation"] for r in citation_result.get("details", []) if not r["verified"]]
+        # L5: Citation verification — flag any hallucinated section references. A structured
+        # answer's citations were checked quote by quote, and the unverified ones removed.
+        if grounded_answer is not None:
+            citation_result = grounding_verification(grounded_answer)
+            unverified = []
+        else:
+            citation_result = self.citation_verifier.verify(raw_response)
+            unverified = [r["citation"] for r in citation_result.get("details", []) if not r["verified"]]
         if unverified:
             raw_response += (
                 "\n\n⚠️ **Citation Warning:** The following section reference(s) could not be "
@@ -1011,13 +1103,19 @@ class SAGEPipeline:
         # Update session memory
         session.add_turn(user_query, raw_response)
 
+        g = grounded_answer
+        error = raw_response.startswith(("[Agent error", "[API error"))
         return {
             "blocked":              False,
             "response":             raw_response,
-            "answer":               extract_field(raw_response, "Answer"),
+            "answer":               g.answer.answer if g else extract_field(raw_response, "Answer"),
             "citations":            extract_citations_list(raw_response),
-            "risk_level":           extract_risk_level(raw_response),
-            "reasoning":            extract_field(raw_response, "Reasoning"),
+            "risk_level":           g.answer.risk_level if g else extract_risk_level(raw_response),
+            "verdict":              g.answer.verdict if g else None,
+            "reasoning":            g.answer.reasoning if g else extract_field(raw_response, "Reasoning"),
+            "answer_format":        "structured" if structured else "text",
+            "grounding":            g.to_dict() if g else None,
+            "abstained":            bool(g and g.abstained),
             "severity":             severity,
             "confidence":           confidence,
             "conflicts":            conflicts,
@@ -1026,6 +1124,97 @@ class SAGEPipeline:
             "tokens":               tokens,
             "usage":                usage,
             "cost_usd":             round(cost, 6) if cost is not None else None,
-            "refused_reason":       "error" if raw_response.startswith(("[Agent error", "[API error")) else None,
+            "refused_reason":       "error" if error else ("no_evidence" if g and g.abstained else None),
             "audit_id":             audit_id,
         }
+
+    # ── structured answers (B4, sage/grounding.py) ───────────────────────────
+
+    def _ground(self, answer: "grounding.ComplianceAnswer") -> List["grounding.Check"]:
+        return grounding.verify(answer.citations, self.chunks, _RETRIEVED.get())
+
+    def _structured_agent(self, prior: list, user_query: str, usage: Dict[str, int],
+                          trace: "obs.Trace") -> "grounding.Grounded":
+        """
+        Run the agent to a submit_answer call (forcing one if it stops without),
+        verify the quotes, and if any fail send the reasons back once and let it
+        search and answer again.
+        """
+        agent = self._get_agent(structured=True)
+        cfg = {"recursion_limit": 15, "callbacks": trace.langchain_callbacks(), "run_name": "sage-agent"}
+
+        def run(inputs: list):
+            msgs = agent.invoke({"messages": inputs}, cfg)["messages"]
+            _add_usage(usage, msgs[len(inputs):])
+            if _submit_call(msgs[-1]) is None:     # answered in plain text: ask for the tool call
+                forced = self.llm.bind_tools([self._submit_tool()], tool_choice=_SUBMIT_TOOL).invoke(
+                    [SystemMessage(content=self._agent_prompt(True))] + list(msgs)
+                    + [HumanMessage(content="Give your final answer now by calling submit_answer.")],
+                    config={"callbacks": trace.langchain_callbacks()})
+                _add_usage(usage, [forced])
+                msgs = list(msgs) + [forced]
+            return msgs, _submit_call(msgs[-1])
+
+        def parse(call):
+            try:
+                return grounding.ComplianceAnswer.model_validate(call["args"]), None
+            except Exception as e:  # pydantic.ValidationError: fields missing or out of range
+                return None, f"The submit_answer arguments were invalid: {e}"
+
+        msgs, call = run(prior + [HumanMessage(content=user_query)])
+        answer, problem = parse(call)
+        checks = self._ground(answer) if answer else []
+        first = checks
+        retried = False
+        if problem or any(not k.verified for k in checks):
+            retried = True
+            reply = [ToolMessage(content=problem or grounding.feedback(checks), tool_call_id=call["id"])]
+            reply += [ToolMessage(content="Not run: submit_answer ended the turn.", tool_call_id=c["id"])
+                      for c in msgs[-1].tool_calls if c["id"] != call["id"]]
+            msgs, call = run(list(msgs) + reply)
+            again, problem2 = parse(call)
+            if again is not None:
+                answer, checks = again, self._ground(again)
+            elif answer is None:
+                raise ValueError(problem2)
+        return grounding.finalise(answer, checks, first, retried, self._contact())
+
+    def _structured_direct(self, context: str, session: "SAGEConversationSession", user_query: str,
+                           usage: Dict[str, int], trace: "obs.Trace"):
+        """One structured completion with the retrieved sections; one retry if quotes fail."""
+        messages = [{"role": "system", "content": self.system_prompt
+                     + f"\n\nRELEVANT POLICY SECTIONS FOR THIS QUERY:\n{context}\n\n"
+                     + prompts_mod.STRUCTURED_OUTPUT}]
+        messages.extend(session.get_context())
+        messages.append({"role": "user", "content": user_query})
+        cost = 0.0
+
+        def call(msgs):
+            nonlocal cost
+            with trace.span("direct-answer", as_type="generation", input=msgs,
+                            model=llm_layer.model_for("direct")) as gen:
+                resp = llm_layer.complete("direct", msgs, self.api_key, max_tokens=2000,
+                                          response_format=grounding.ComplianceAnswer)
+                usage["input_tokens"] += resp.input_tokens
+                usage["output_tokens"] += resp.output_tokens
+                cost += resp.cost_usd or 0.0   # complete() already recorded it against the cap
+                if gen is not None:
+                    gen.update(output=resp.text,
+                               usage_details={"input": resp.input_tokens, "output": resp.output_tokens},
+                               cost_details={"total": resp.cost_usd} if resp.cost_usd is not None else None)
+            return resp.text
+
+        text = call(messages)
+        answer = grounding.ComplianceAnswer.model_validate_json(text)
+        checks = first = self._ground(answer)
+        retried = False
+        if any(not k.verified for k in checks):
+            retried = True
+            text = call(messages + [{"role": "assistant", "content": text},
+                                    {"role": "user", "content": grounding.feedback(checks)}])
+            answer = grounding.ComplianceAnswer.model_validate_json(text)
+            checks = self._ground(answer)
+        return grounding.finalise(answer, checks, first, retried, self._contact()), round(cost, 6)
+
+    def _contact(self) -> str:
+        return f"the policy owner or your compliance team at {self.company_name}"

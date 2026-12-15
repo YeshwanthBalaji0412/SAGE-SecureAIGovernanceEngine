@@ -214,7 +214,42 @@ def summarize_answers(rows: list[dict]) -> dict:
         "avg_cost_per_query_usd": round(statistics.mean(r["cost_usd"] for r in rows), 5),
         "total_cost_usd": round(sum(r["cost_usd"] for r in rows), 4),
         "p50_latency_s": percentile(lat, 50), "p95_latency_s": percentile(lat, 95),
+        **grounding_metrics(rows),
     }
+
+
+def grounding_metrics(rows: list[dict]) -> dict:
+    """
+    B4 metrics. shown_citations_to_missing_sections is computed the same way for
+    both answer formats (displayed "POL-X, Section N.N" that the corpus lacks);
+    the rest need a structured answer, whose citations carry checked quotes.
+    """
+    out = {"responses_citing_missing_sections": sum(bool(r.get("shown_missing_sections")) for r in rows)}
+    st = [r for r in rows if r.get("grounding")]
+    if not st:
+        return out
+    n = len(st)
+    first_c = sum(r["grounding"]["first_attempt"]["citations"] for r in st)
+    first_v = sum(r["grounding"]["first_attempt"]["verified"] for r in st)
+    kept = sum(len(r["grounding"]["citations"]) for r in st)
+    rejected = sum(len(r["grounding"]["rejected_citations"]) for r in st)
+    answered = [r for r in st if not r["grounding"]["abstained"]]
+    curve = []
+    for t in (0, 50, 60, 70, 80, 90):
+        a = [r for r in answered if r["grounding"]["model_confidence"] >= t]
+        curve.append({"min_confidence": t, "coverage_pct": pct(len(a), n),
+                      "accuracy_pct": pct(sum(r["risk_correct"] for r in a), len(a)) if a else None})
+    return {**out, "grounding": {
+        "structured_answers": n,
+        "citation_precision_first_attempt": round(first_v / first_c, 3) if first_c else None,
+        "citation_precision_after_retry": round(kept / (kept + rejected), 3) if kept + rejected else None,
+        "citations_per_answer": round(kept / n, 2),
+        "retry_rate_pct": pct(sum(r["grounding"]["retried"] for r in st), n),
+        "abstention_rate_pct": pct(n - len(answered), n),
+        "coverage_pct": pct(len(answered), n),
+        "selective_accuracy_pct": pct(sum(r["risk_correct"] for r in answered), len(answered)) if answered else None,
+        "risk_coverage": curve,
+    }}
 
 
 def cited_sections(response: str) -> set[tuple[str, str]]:
@@ -509,6 +544,7 @@ def cmd_answers(args) -> None:
     cases = load_jsonl(Path(args.cases))
     if args.limit:
         cases = cases[: args.limit]
+    section_check = core.CitationVerifier(lookup)
     rows = []
     for i, c in enumerate(cases, 1):
         session = core.SAGEConversationSession()
@@ -536,6 +572,10 @@ def cmd_answers(args) -> None:
             "citations_found": sorted(map(list, cited)),
             "unverified_citations": [d["citation"] for d in (res.get("citation_verification") or {}).get("details", [])
                                      if not d["verified"]],
+            "shown_missing_sections": [d["citation"] for d in section_check.verify(res["response"])["details"]
+                                       if not d["verified"]],
+            "answer_format": res.get("answer_format", "text"), "verdict": res.get("verdict"),
+            "grounding": res.get("grounding"),
             "confidence": res["confidence"]["score"],
             "input_tokens": tin, "output_tokens": tout, "pipeline_reported_tokens": res["tokens"],
             "cost_usd": round(cost, 6), "latency_s": round(wall, 2),
@@ -548,6 +588,7 @@ def cmd_answers(args) -> None:
     summary = {
         "mode": "direct" if args.direct else "agent", "model": _configured_model("direct" if args.direct else "agent"),
         "cases_file": Path(args.cases).name, "rule": args.rule,
+        "answer_format": os.environ.get("SAGE_ANSWER_FORMAT", "structured"),
         **summarize_answers(rows),
         "price_per_1m_tokens_usd": {"input": args.price_in, "output": args.price_out},
         "note": "Embedding calls (text-embedding-3-small) are not included in token/cost totals.",

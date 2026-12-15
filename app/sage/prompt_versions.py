@@ -23,10 +23,15 @@ def _sha(text: str) -> str:
 
 def fingerprints() -> Dict[str, str]:
     """Hash of each prompt's current source text."""
-    from sage import core, prompts
-    agent_src = core._AGENT_WORKFLOW_BASE + inspect.getsource(core.SAGEPipeline._build_tools)
+    from sage import core, grounding, prompts
+    # The answer schema's field descriptions and the retry message are prompt text too
+    schema = "".join(inspect.getsource(o) for o in (grounding.Citation, grounding.ComplianceAnswer,
+                                                     grounding.feedback))
+    agent_src = (core._AGENT_WORKFLOW_BASE + json.dumps(core._AGENT_FINAL, sort_keys=True)
+                 + inspect.getsource(core.SAGEPipeline._build_tools)
+                 + inspect.getsource(core.SAGEPipeline._submit_tool) + schema)
     return {
-        "system": _sha(inspect.getsource(prompts)),
+        "system": _sha(inspect.getsource(prompts) + schema),
         "agent": _sha(agent_src),
     }
 
