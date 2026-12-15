@@ -48,7 +48,7 @@ from sage.core import SAGEConversationSession, SAGEPipeline
 
 log = logging.getLogger("sage.api")
 
-API_VERSION = "1.2.0"   # 1.2: verdict, abstained, checked_citations, removed_citations (B4)
+API_VERSION = "1.3.0"   # 1.2: verdict, abstained, checked_citations, removed_citations (B4); 1.3: refused_reason (B5)
 MAX_QUESTION_CHARS = 1200  # same cap as core.sanitize_query
 
 
@@ -151,6 +151,9 @@ class QueryResponse(BaseModel):
     query_id: Optional[str] = None
     audit_id: Optional[str]
     blocked: bool
+    # why no policy answer was given: injection, off_topic, leak (answer withheld), no_context,
+    # no_evidence (no quote verified); None for an answer
+    refused_reason: Optional[str] = None
     grounded: bool
     answer: str
     response: str
@@ -234,6 +237,7 @@ def create_app(pipeline_factory: Callable[[], SAGEPipeline] = build_default_pipe
             query_id=result.get("query_id"),
             audit_id=result.get("audit_id"),
             blocked=bool(result.get("blocked")),
+            refused_reason=result.get("refused_reason"),
             grounded=result.get("grounded", True) is not False,
             answer=result.get("answer") or text,
             response=text,

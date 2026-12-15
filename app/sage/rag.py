@@ -515,11 +515,17 @@ def chunk_documents(
     files: List[Tuple[bytes, str]],   # [(file_bytes, filename), ...]
     chunking: Optional[str] = None,   # default: SAGE_CHUNKING
     context: Optional[str] = None,    # default: SAGE_CONTEXT
+    scan: bool = True,                # indirect-injection scan (sage/guards.py)
 ) -> Tuple[List[Dict], Dict[str, str], List[dict]]:
     """
-    Extract, validate and chunk documents. No model call.
+    Extract, validate, chunk and scan documents. No API call (the injection
+    classifier runs locally).
     Each chunk carries its source filename, its document title and, for PDFs,
-    the page it starts on.
+    the page it starts on. A chunk carrying instructions aimed at the model is
+    either quarantined (left out of the returned chunks, so it is never indexed,
+    put in a prompt or used to verify a quote) and listed in its file's
+    validation under "quarantined", or kept and listed under "review"
+    (guards.doc_action).
     Returns (chunks, section_lookup, validations).
     """
     chunking = chunking or chunking_mode()
@@ -562,6 +568,15 @@ def chunk_documents(
         all_chunks.extend(contextualize(doc_chunks, context))
         section_lookup.update(build_section_lookup(text, policy_id))
 
+    if scan and all_chunks:
+        from sage import guards
+        flagged = guards.scan_chunks(all_chunks)
+        bad = {f["chunk_id"] for f in flagged if f["action"] == "quarantine"}
+        for v in validations:
+            mine = [f for f in flagged if f["source"] == v["filename"]]
+            v["quarantined"] = [f for f in mine if f["action"] == "quarantine"]
+            v["review"] = [f for f in mine if f["action"] == "review"]
+        all_chunks = [c for c in all_chunks if c.get("chunk_id") not in bad]
     return all_chunks, section_lookup, validations
 
 

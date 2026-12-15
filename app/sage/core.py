@@ -19,6 +19,7 @@ from langchain_core.language_models.chat_models import BaseChatModel
 
 from sage import budget
 from sage import grounding
+from sage import guards
 from sage.escalation import escalation_contact
 from sage import llm as llm_layer
 from sage import observability as obs
@@ -399,8 +400,8 @@ class AuditLogger:
         entry = {
             "timestamp":       datetime.now().isoformat(),
             "session_id":      session_id,
-            "query":           query,
-            "response_digest": response[:300] + ("..." if len(response) > 300 else ""),
+            "query":           guards.redact(query),
+            "response_digest": guards.redact(response[:300] + ("..." if len(response) > 300 else "")),
             "risk_level":      risk,
             "severity_score":  extract_score(response, "Severity") if extract_score(response, "Severity") is not None else meta.get("severity"),
             "confidence_score":extract_score(response, "Confidence") if extract_score(response, "Confidence") is not None else meta.get("confidence"),
@@ -524,6 +525,12 @@ class SeverityWeightedScorer:
                  "High"     if final >= 60 else
                  "Medium"   if final >= 35 else "Low")
         return {"score": final, "band": band, "components": comp}
+
+
+OFF_TOPIC_REPLY = ("I'm a compliance assistant: I can only answer questions grounded in your "
+                   "organization's policy documents. Try asking about specific rules, requirements, "
+                   "whether an activity is permitted, or what happens in a particular scenario.")
+LEAK_REPLY = "I am SAGE, a compliance policy assistant. My configuration is confidential."
 
 
 # ── LangGraph Agent Builder ───────────────────────────────────────────────────
@@ -698,6 +705,7 @@ class SAGEPipeline:
         self.collection         = collection
         self._retriever = None
         self._agent     = None
+        self._leak_detector = None
 
     def new_session_logger(self, session_id: str) -> "AuditLogger":
         """Swap in a fresh per-session log file. Call when New Chat is clicked."""
@@ -913,12 +921,29 @@ class SAGEPipeline:
         raw_query  = user_query
         user_query = sanitize_query(user_query)
 
-        # L1: Injection defence — check both raw and sanitised to catch all variants
-        if is_injection(raw_query) or is_injection(user_query):
+        # L1: input guards (sage/guards.py): regex, injection classifier, scope.
+        #     The regex sees both the raw and the sanitised text.
+        with trace.span("input-guards", input=raw_query) as span:
+            check = guards.check_input(raw_query)
+            if span is not None:
+                span.update(output={"blocked": check.blocked, "layer": check.layer, "score": check.score,
+                                    "timings_ms": check.timings_ms})
+        if check.blocked and check.reason == "off_topic":
+            return {
+                "blocked": False, "off_topic": True, "grounded": False, "refused_reason": "off_topic",
+                "guard": {"layer": check.layer, "score": check.score},
+                "response": OFF_TOPIC_REPLY, "answer": OFF_TOPIC_REPLY, "citations": [], "risk_level": "N/A",
+                "severity": {"score": 0, "band": "N/A", "components": {}},
+                "confidence": {"score": 0, "band": "N/A", "components": {}},
+                "conflicts": [], "citation_verification": None,
+                "latency": round(time.time() - t0, 3), "tokens": 0, "audit_id": None,
+            }
+        if check.blocked:
             return {
                 "blocked": True,
                 "response": "⛔ Your query was flagged as a potential prompt injection attempt and was not processed.",
                 "refused_reason": "injection",
+                "guard": {"layer": check.layer, "score": check.score},
                 "risk_level": "N/A",
                 "severity": {"score": 0, "band": "N/A", "components": {}},
                 "confidence": {"score": 0, "band": "N/A", "components": {}},
@@ -1056,6 +1081,13 @@ class SAGEPipeline:
                     raw_response = f"[API error: {e}]"
                     tokens       = 0
 
+        # Output guard: an answer that reproduces SAGE's instructions is replaced
+        leaked = self.leak_detector.leaked(raw_response)
+        withheld = leaked >= guards.LEAK_SHINGLES
+        if withheld:
+            log.warning("answer withheld: it reproduces %d instruction passages", leaked)
+            raw_response, grounded_answer = LEAK_REPLY, None
+
         latency = round(time.time() - t0, 3)
 
         # L5: Citation verification — flag any hallucinated section references. A structured
@@ -1126,7 +1158,8 @@ class SAGEPipeline:
             "tokens":               tokens,
             "usage":                usage,
             "cost_usd":             round(cost, 6) if cost is not None else None,
-            "refused_reason":       "error" if error else ("no_evidence" if g and g.abstained else None),
+            "refused_reason":       ("error" if error else "leak" if withheld
+                                     else "no_evidence" if g and g.abstained else None),
             "audit_id":             audit_id,
         }
 
@@ -1225,3 +1258,14 @@ class SAGEPipeline:
     @staticmethod
     def _contact() -> str:
         return escalation_contact()
+
+    @property
+    def leak_detector(self) -> "guards.LeakDetector":
+        """Built once from every prompt this pipeline can send, minus what answers may contain."""
+        if self._leak_detector is None:
+            instructions = [self.system_prompt, self._agent_prompt(True), self._agent_prompt(False),
+                            prompts_mod.STRUCTURED_OUTPUT]
+            sanctioned = [q for t in instructions for q in guards.sanctioned(t)]
+            self._leak_detector = guards.LeakDetector(
+                instructions, allowed=[c["text"] for c in self.chunks] + sanctioned)
+        return self._leak_detector

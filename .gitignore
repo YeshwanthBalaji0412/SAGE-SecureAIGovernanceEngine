@@ -232,3 +232,9 @@ evals/data/obliqa/
 
 # Local-model dev runs (make eval-answers-local): checks, not reported numbers
 evals/results/answers-local_*
+
+# Guard benchmark (B5): downloaded CyberSecEval file (no license stated, fetched at eval time)
+evals/data/guards/
+# promptfoo output (the labelled set lives in evals/data/redteam_promptfoo.jsonl)
+evals/redteam/redteam.yaml
+evals/redteam/*.log

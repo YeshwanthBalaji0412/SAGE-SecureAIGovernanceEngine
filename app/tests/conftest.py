@@ -1,4 +1,4 @@
-"""Every test starts with no caps, no invite codes, a private ledger, no prebuilt embeddings,
+"""Every test starts with no injection classifier, no PII redaction, no caps, no invite codes, a private ledger, no prebuilt embeddings,
 no query log, no tracing, and a retriever with no reranker model or LLM step (no downloads)."""
 import os
 import sys
@@ -22,6 +22,9 @@ def isolated_settings(monkeypatch, tmp_path):
               "SAGE_ANSWER_FORMAT"):
         monkeypatch.delenv(k, raising=False)
     monkeypatch.setenv("SAGE_RETRIEVAL", "hybrid")
+    # Guards: no classifier download and no spaCy load unless a test turns them on (test_guards.py)
+    monkeypatch.setenv("SAGE_INJECTION_MODEL", "off")
+    monkeypatch.setenv("SAGE_PII_REDACTION", "off")
     monkeypatch.setenv("SAGE_SPEND_LEDGER", str(tmp_path / "spend_ledger.json"))
     monkeypatch.setenv("SAGE_EMBED_CACHE", str(tmp_path / "no_such_cache.npz"))
     monkeypatch.setattr(access, "UI_LIMITER", access.RateLimiter())

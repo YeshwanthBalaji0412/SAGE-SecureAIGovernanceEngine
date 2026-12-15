@@ -107,6 +107,11 @@ class QueryStore:
         values.update(id=qid, created_at=row.get("created_at") or _now(),
                       client_hash=hash_client(client) if client else None)
         values["question"] = (values.get("question") or "")[:4000]
+        # Personal data never reaches the log (sage/guards.py, SAGE_PII_REDACTION)
+        from sage.guards import redact
+        for k in ("question", "answer", "error"):
+            if values.get(k):
+                values[k] = redact(values[k])
         try:
             with self.engine.begin() as conn:
                 conn.execute(insert(queries).values(**values))
@@ -124,7 +129,8 @@ class QueryStore:
         if rating not in (1, -1):
             raise ValueError("rating must be +1 or -1")
         ch = hash_client(client)
-        comment = (comment or "").strip()[:MAX_COMMENT_CHARS] or None
+        from sage.guards import redact
+        comment = redact((comment or "").strip()[:MAX_COMMENT_CHARS]) or None
         with self.engine.begin() as conn:
             q = conn.execute(select(queries.c.id, queries.c.trace_id, queries.c.client_hash)
                              .where(queries.c.id == query_id)).mappings().first()

@@ -7,7 +7,7 @@
 
 PY ?= .venv/bin/python
 
-.PHONY: setup lock index test redteam audit eval-retrieval-offline eval-retrieval ablation eval-answers \
+.PHONY: setup lock index test redteam guards audit eval-retrieval-offline eval-retrieval ablation eval-answers \
 	eval-answers-local eval-offline eval \
 	obs-init obs-up obs-down obs-status ui api report
 
@@ -60,6 +60,11 @@ test:
 redteam:
 	$(PY) evals/run_eval.py security
 
+# B5: each guard layer alone and combined on public attack / legit / document / PII sets.
+# No key; downloads the pinned datasets and the classifier on first use (~1 GB).
+guards:
+	$(PY) evals/run_eval.py guards
+
 audit:
 	$(PY) evals/run_eval.py audit
 
@@ -91,6 +96,6 @@ LIMIT ?= 10
 eval-answers-local:
 	$(PY) evals/run_eval.py answers --local $(LOCAL_MODEL) --limit $(LIMIT)
 
-eval-offline: test redteam audit eval-retrieval-offline
+eval-offline: test redteam guards audit eval-retrieval-offline
 
 eval: eval-offline eval-retrieval eval-answers

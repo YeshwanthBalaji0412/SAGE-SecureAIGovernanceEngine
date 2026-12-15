@@ -3,6 +3,7 @@
 #   docker build -t sage .                                                  # demo index built at first load
 #   docker build --secret id=OPENAI_API_KEY,env=OPENAI_API_KEY -t sage .    # demo index built into the image
 #   docker build --build-arg RERANKER=bge-m3 -t sage .                      # bake in the opt-in reranker
+#   docker build --build-arg INJECTION_MODEL=off -t sage .                  # no classifier (regex-only input guard)
 #   docker run -p 8501:8501 --env-file app/.env sage                       # Streamlit UI
 #   docker run -p 8000:8000 --env-file app/.env -e SAGE_MODE=api sage      # FastAPI
 # Secrets: the key is passed at run time, or as a BuildKit build secret (mounted for one
@@ -45,6 +46,14 @@ RUN mkdir -p /home/user/prefetch/sage /home/user/models
 COPY --chown=user:user app/sage/retrieval.py app/sage/rerank.py /home/user/prefetch/sage/
 RUN cd /home/user/prefetch && touch sage/__init__.py \
     && RERANKER="$RERANKER" python -c "import os; from sage import retrieval, rerank; m = os.environ['RERANKER'] or retrieval.PRESETS['production'].rerank; print('reranker:', m); m == 'none' or rerank.download_all([m])" \
+    && rm -rf /home/user/prefetch
+# The prompt-injection classifier (sage/guards.py, SAGE_INJECTION_MODEL; protectai-v2 by default,
+# 739 MB), the same way. The PII model (spaCy en_core_web_md) is a pinned wheel in the lock.
+ARG INJECTION_MODEL=""
+RUN mkdir -p /home/user/prefetch/sage
+COPY --chown=user:user app/sage/guards.py /home/user/prefetch/sage/
+RUN cd /home/user/prefetch && touch sage/__init__.py \
+    && INJECTION_MODEL="$INJECTION_MODEL" python -c "import os; from sage import guards; m = os.environ['INJECTION_MODEL'] or guards.DEFAULT_CLASSIFIER; print('injection classifier:', m); m == 'off' or guards.download([m])" \
     && rm -rf /home/user/prefetch
 # From here on, never reach the Hugging Face Hub at run time
 ENV HF_HUB_OFFLINE=1

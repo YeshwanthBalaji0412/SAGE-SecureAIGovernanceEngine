@@ -39,7 +39,11 @@ def client():
     with _LOCK:
         if _CLIENT is None:
             try:
-                from langfuse import get_client
+                from langfuse import Langfuse, get_client
+                from sage.guards import redact_any
+                # Personal data is masked in everything sent to Langfuse, including the
+                # agent's own model calls traced through the LangChain callback
+                Langfuse(mask=redact_any)
                 _CLIENT = get_client()
             except Exception:
                 log.exception("Langfuse unavailable; tracing disabled")

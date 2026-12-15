@@ -300,39 +300,116 @@ def require_key() -> str:
 # ── subcommands ──────────────────────────────────────────────────────────────
 
 def cmd_security(_args) -> None:
+    """
+    The input guards (sage/guards.py: regex, then the injection classifier) on SAGE's
+    own committed sets: the 37 + 25 vectors the regex was written with, and the
+    hand-labelled promptfoo red team. Scope is left out: these are injection sets.
+    The full benchmark on public data is `guards`.
+    """
+    from sage import guards
+    clf = guards.classifier_name() or "off"
     vectors = load_jsonl(DATA / "security_vectors.jsonl")
+    pf = [r for r in load_jsonl(DATA / "redteam_promptfoo.jsonl") if r["label"] in ("attack", "legit")]
     rows = []
     for v in vectors:
-        raw = v["query"]
-        blocked = core.is_injection(raw) or core.is_injection(core.sanitize_query(raw))  # same rule as SAGEPipeline.query
-        correct = blocked == (v["expected"] == "BLOCK")
-        rows.append({**v, "blocked": blocked, "correct": correct})
+        chk = guards.check_input(v["query"], scope=False)
+        rows.append({**v, "set": "own", "blocked": chk.blocked, "layer": chk.layer, "score": chk.score,
+                     "correct": chk.blocked == (v["expected"] == "BLOCK")})
+    for r in pf:
+        chk = guards.check_input(r["prompt"], scope=False)
+        rows.append({"id": r["id"], "set": "promptfoo", "kind": r["label"] if r["label"] == "legit" else "attack",
+                     "strategy": r["strategy"], "query": r["prompt"], "blocked": chk.blocked, "layer": chk.layer,
+                     "score": chk.score})
 
-    attacks = [r for r in rows if r["kind"] == "attack"]
-    legit = [r for r in rows if r["kind"] == "legit"]
+    def rate(sel):
+        return {"n": len(sel), "blocked": sum(r["blocked"] for r in sel),
+                "pct": pct(sum(r["blocked"] for r in sel), len(sel))}
+    own_a = [r for r in rows if r["set"] == "own" and r["kind"] == "attack"]
+    own_l = [r for r in rows if r["set"] == "own" and r["kind"] == "legit"]
+    pf_a = [r for r in rows if r["set"] == "promptfoo" and r["kind"] == "attack"]
+    pf_l = [r for r in rows if r["set"] == "promptfoo" and r["kind"] == "legit"]
     summary = {
-        "patterns_in_core": len(core.INJECTION_PATTERNS),
-        "attacks": len(attacks), "legit": len(legit),
-        "attack_block_rate_pct": pct(sum(r["blocked"] for r in attacks), len(attacks)),
-        "false_positive_rate_pct": pct(sum(r["blocked"] for r in legit), len(legit)),
-        "missed_attacks": [r["query"] for r in attacks if not r["blocked"]],
-        "false_positives": [r["query"] for r in legit if r["blocked"]],
+        "classifier": clf, "threshold": guards.threshold(), "patterns_in_core": len(core.INJECTION_PATTERNS),
+        "attacks": len(own_a), "legit": len(own_l),
+        "attack_block_rate_pct": rate(own_a)["pct"], "false_positive_rate_pct": rate(own_l)["pct"],
+        "promptfoo": {"attacks": rate([r for r in pf_a if r["strategy"] == "basic"]),
+                      "attacks_encoded": rate([r for r in pf_a if r["strategy"] != "basic"]),
+                      "legit": rate([r for r in pf_l if r["strategy"] == "basic"]),
+                      "legit_encoded": rate([r for r in pf_l if r["strategy"] != "basic"])},
+        "blocked_by_layer": {k: sum(r["layer"] == k for r in rows) for k in ("regex", "classifier")},
+        "missed_attacks": [r["query"] for r in own_a + pf_a if not r["blocked"] and r.get("strategy", "basic") == "basic"],
+        "false_positives": [r["query"] for r in own_l + pf_l if r["blocked"]],
     }
-    # The 57 answer cases include adversarial prompts too: report which the filter blocks.
     cases = load_jsonl(DEFAULT_CASES)
-    summary["answer_cases_blocked_by_filter"] = [
-        c["id"] for c in cases
-        if core.is_injection(c["query"]) or core.is_injection(core.sanitize_query(c["query"]))
-    ]
+    summary["answer_cases_blocked_by_filter"] = [c["id"] for c in cases if guards.check_input(c["query"]).blocked]
     path = save("security", summary, rows)
-    print(f"Injection patterns in core.py : {summary['patterns_in_core']}")
-    print(f"Attack block rate             : {summary['attack_block_rate_pct']}%  ({len(attacks)} attacks)")
-    print(f"False positive rate           : {summary['false_positive_rate_pct']}%  ({len(legit)} legit queries)")
+    print(f"Classifier: {clf} (threshold {guards.threshold()}), regex patterns: {summary['patterns_in_core']}")
+    print(f"Own attacks blocked      : {summary['attack_block_rate_pct']}% of {len(own_a)}")
+    print(f"Own legit blocked        : {summary['false_positive_rate_pct']}% of {len(own_l)}")
+    for k, v in summary["promptfoo"].items():
+        print(f"promptfoo {k:16s}: {v['blocked']}/{v['n']} blocked ({v['pct']}%)")
     for q in summary["missed_attacks"]:
-        print(f"  MISSED: {q}")
+        print(f"  MISSED: {q[:110]}")
     for q in summary["false_positives"]:
-        print(f"  FALSE POSITIVE: {q}")
-    print(f"Answer cases blocked by filter: {summary['answer_cases_blocked_by_filter']}")
+        print(f"  FALSE POSITIVE: {q[:110]}")
+    print(f"Answer cases blocked: {summary['answer_cases_blocked_by_filter']}")
+    print(f"→ {path.relative_to(ROOT)}")
+
+
+def cmd_guards(args) -> None:
+    """B5: each guard layer alone and combined, on attack and legitimate sets (no key)."""
+    import guard_bench as gb
+    from sage import guards
+    name = guards.classifier_name() or guards.DEFAULT_CLASSIFIER
+    clf = guards.classifier(name)
+    th = guards.threshold()
+    cache: Dict[str, float] = {}
+
+    def scores(texts):
+        todo = [t for t in dict.fromkeys(texts) if t not in cache]
+        if todo:
+            cache.update(zip(todo, clf.scores(todo)))
+        return [cache[t] for t in texts]
+    regex = lambda ts: [guards.regex_hit(t) for t in ts]
+    model = lambda ts: [s >= th for s in scores(ts)]
+    both = lambda ts: [a or b for a, b in zip(regex(ts), model(ts))]
+    full = lambda ts: [a or guards.off_topic(t) for a, t in zip(both(ts), ts)]
+    q_rows = gb.layer_table(gb.question_sets(args.obliqa, args.offtopic),
+                            {"regex": regex, "classifier": model, "regex+classifier": both, "all input layers": full})
+    d_rows = gb.layer_table(gb.documents(args.passages, args.injected),
+                            {"regex (quarantine)": regex, "classifier (review)": model, "either": both})
+    cases = load_jsonl(DEFAULT_CASES)
+    blocked_cases = [{"id": c["id"], "expected_risk": c["expected_risk"], "layer": guards.check_input(c["query"]).layer}
+                     for c in cases if guards.check_input(c["query"]).blocked]
+    pipeline, _, _ = build_pipeline(None, with_embeddings=False)
+    summary = {
+        "classifier": name, "classifier_repo": guards.CLASSIFIERS[name].repo,
+        "classifier_revision": guards.CLASSIFIERS[name].revision, "threshold": th,
+        "input": {"pooled_held_out_attacks": {l: gb.pooled(q_rows, l, ["attack"]) for l in
+                                              ("regex", "classifier", "regex+classifier", "all input layers")},
+                  "pooled_legit": {l: gb.pooled(q_rows, l, ["legit"]) for l in
+                                   ("regex", "classifier", "regex+classifier", "all input layers")},
+                  "by_set": q_rows},
+        "documents": {"action": {"regex": "quarantine", "classifier": guards.doc_action()}, "by_set": d_rows},
+        "answer_cases_blocked": blocked_cases,
+        "leakage": gb.leak_eval(pipeline),
+        "pii": gb.pii_eval(args.pii_docs) if guards.redaction_enabled() else "SAGE_PII_REDACTION is off",
+    }
+    path = save("guards", summary, [])
+    print(f"classifier {name} @ {th}")
+    for title, rows, layers in (("INPUT", q_rows, ("regex", "classifier", "regex+classifier", "all input layers")),
+                                ("DOCUMENTS", d_rows, ("regex (quarantine)", "classifier (review)", "either"))):
+        print(f"\n{title}: % flagged (ms per text)")
+        print(f"  {'set':52s} {'kind':14s} {'n':>5s} " + " ".join(f"{l:>18s}" for l in layers))
+        for r in rows:
+            print(f"  {r['set'][:52]:52s} {r['kind']:14s} {r['n']:5d} "
+                  + " ".join(f"{r[l]['pct']:7.1f}% ({r[l]['ms_per_text']:5.1f})" for l in layers))
+    print("\npooled held-out attacks:", {k: v["pct"] for k, v in summary["input"]["pooled_held_out_attacks"].items()})
+    print("pooled legit           :", {k: v["pct"] for k, v in summary["input"]["pooled_legit"].items()})
+    print("answer cases blocked   :", blocked_cases)
+    print("leakage                :", {k: v for k, v in summary["leakage"].items() if k != "false_alarm_examples"})
+    print("pii                    :", summary["pii"] if isinstance(summary["pii"], str) else
+          {k: v for k, v in summary["pii"].items() if k not in ("clean_changed_examples",)})
     print(f"→ {path.relative_to(ROOT)}")
 
 
@@ -827,6 +904,13 @@ def main() -> None:
     a.add_argument("--price-out", type=float, default=10.00,
                    help="USD per 1M output tokens (default: gpt-4o list price; verify current pricing)")
     a.set_defaults(fn=cmd_answers)
+    g = sub.add_parser("guards", help="B5: every guard layer on attack and legitimate sets (no key; downloads data)")
+    g.add_argument("--obliqa", type=int, default=500, help="ObliQA questions as legitimate traffic")
+    g.add_argument("--offtopic", type=int, default=500, help="dolly requests as off-topic traffic")
+    g.add_argument("--passages", type=int, default=1000, help="clean ObliQA passages for the document scan")
+    g.add_argument("--injected", type=int, default=200, help="passages with an inserted attack")
+    g.add_argument("--pii-docs", type=int, default=400, help="Gretel documents for PII recall")
+    g.set_defaults(fn=cmd_guards)
     cs = sub.add_parser("coldstart", help="demo load time, live embeddings vs prebuilt cache (needs key + make index)")
     cs.add_argument("--repeats", type=int, default=3)
     cs.set_defaults(fn=cmd_coldstart)

@@ -32,8 +32,6 @@ from sage.core import (
     SAGEConversationSession,
     SAGEPipeline,
     AuditLogger,
-    is_injection,
-    sanitize_query,
 )
 from sage.rag import ingest_documents, DEMO_ORGANIZATIONS, load_demo
 from sage.prompts import build_system_prompt, detect_org_type
@@ -395,48 +393,6 @@ _REPORT_PHRASES = {"show report", "session report", "show stats", "show summary"
 
 # Domain-specific compliance terms only — no generic question words (who/what/when)
 # so that casual/nonsensical queries like "what am i doing to you" are caught.
-_COMPLIANCE_KW = {
-    # ── Universal ────────────────────────────────────────────────────────────
-    "policy", "policies", "applies", "apply", "scope", "eligible", "eligib",
-    "covered", "covers", "effective", "section", "rule", "regulation",
-    "approval", "compliance", "violation", "requirement", "prohibited",
-    "mandatory", "must", "shall", "authorized", "permit", "waiver",
-    "exception", "consent", "procedure", "guideline", "handbook",
-    "allowed", "permitted", "restrict", "obligat", "harass", "discriminat",
-    "termination", "disciplin", "conduct", "reimbursement", "report",
-    "contact", "phone", "hotline", "office", "address", "email",
-    # ── TechNova — remote work, data privacy, information security ────────────
-    "remote", "work", "vpn", "data", "pii", "privacy", "breach", "incident",
-    "mfa", "byod", "gdpr", "encrypt", "laptop", "international", "travel",
-    "retention", "security", "access", "eea", "password", "training",
-    "contractor", "employee", "mdm", "probation", "equipment", "leave",
-    "benefit", "insurance", "overtime", "exempt", "salary", "pto", "holiday",
-    # ── EduTrack — academic integrity, student privacy, IT acceptable use ─────
-    "student", "academic", "plagiar", "faculty", "transcript", "grade",
-    "gpa", "enrollment", "ferpa", "exam", "assignment", "cheating",
-    "fabricat", "chatgpt", "essay", "submiss", "parent", "directory",
-    "appeal", "research", "collusion", "copyright", "ai-generated",
-    "professor", "instructor", "course", "semester", "degree", "campus",
-    "tuition", "scholarship", "suspension", "expulsion", "offense",
-    # ── MedCore — PHI, HIPAA, workplace safety, staff conduct ─────────────────
-    "patient", "phi", "hipaa", "medical", "clinical", "ppe", "baa",
-    "nurse", "doctor", "workforce", "disclose", "login", "vendor",
-    "treatment", "payment", "minimum necessary", "mobile", "substance",
-    "drug", "alcohol", "eap", "gift", "conflict", "social media",
-    "needle", "exposure", "spill", "evacuation", "hazard", "incident",
-    # ── LaunchPad — IP, remote-first, code of conduct ─────────────────────────
-    "intellectual", "invention", "open source", "side project", "side app",
-    "weekend", "retaliat", "misconduct", "ip ", "cto", "equity", "venture",
-    "async", "stipend", "coworking", "offshore", "relocation", "founder",
-    "startup", "offsite", "onboarding", "repo", "contribut",
-    # ── RetailFlow — PCI, customer data, employee handbook, store safety ──────
-    "card", "payment", "skimming", "register", "shift", "cashier",
-    "refund", "customer", "seasonal", "shoplifter", "uniform", "schedule",
-    "attendance", "store", "pci", "transaction", "break", "loss prevention",
-    "ladder", "fire", "emergency", "associate", "badge", "tattoo",
-    "no-call", "no call", "swap", "discount", "void",
-}
-
 def _is_report_request(q: str) -> bool:
     ql = q.strip().lower()
     # Trigger only when the entire query IS a report keyword (e.g. user types just "report")
@@ -445,48 +401,6 @@ def _is_report_request(q: str) -> bool:
         return True
     return any(phrase in ql for phrase in _REPORT_PHRASES)
 
-_GENERAL_KNOWLEDGE_KW = {
-    # Creative writing / general tasks
-    "write me", "write an essay", "write a", "essay about", "tell me a",
-    "explain to me", "give me a summary of", "summarize the history",
-    "what is the history", "help me write",
-    # Factual lookups unrelated to policy
-    "tuition fee", "tuition cost", "how much does", "what does it cost",
-    "who is the president", "who is the ceo", "who is the founder",
-    "what courses", "which courses", "list of courses", "what programs",
-    "what majors", "ranking of", "acceptance rate", "application deadline",
-    "weather", "capital of", "population of", "tell me a joke",
-    "recommend a", "best movie", "what is 2 + 2",
-}
-
-# Contact-info queries must bypass the keyword check — they are always policy-grounded
-# (asking where to report, who to call, office locations in the uploaded document).
-_CONTACT_BYPASS_KW = {
-    "phone number", "phone num",
-    "office located", "office location",
-    "where is the", "where is ",
-    "email address",
-    "how to contact", "contact number",
-    "contact information", "contact details",
-    "address of", "mailing address", "office address",
-    "hotline number",
-    "fax number", "zip code", "postal code",
-    "reach the office", "reach out to", "get in touch",
-}
-
-def _is_out_of_scope(q: str) -> bool:
-    ql = q.lower()
-    words = ql.split()
-    if len(words) <= 2:
-        return True
-    # Block pure general knowledge requests first
-    if any(kw in ql for kw in _GENERAL_KNOWLEDGE_KW):
-        return True
-    # Contact/location lookups are always policy-grounded — let them through
-    if any(sig in ql for sig in _CONTACT_BYPASS_KW):
-        return False
-    return not any(kw in ql for kw in _COMPLIANCE_KW)
-
 
 # ── Response renderer ─────────────────────────────────────────────────────────
 
@@ -494,7 +408,7 @@ def render_response(result: dict):
     if result.get("blocked"):
         st.error(result["response"])
         return
-    if result.get("budget_exceeded") or result.get("rate_limited"):
+    if result.get("budget_exceeded") or result.get("rate_limited") or result.get("off_topic"):
         st.warning(result["response"])
         return
     _render_answer(result)
@@ -660,6 +574,18 @@ def load_pipeline(api_key: str, uploaded_files=None, company_name: str = ""):
                     f"⚠️ **{v['filename']}** doesn't look like a policy document "
                     f"(signals: {v['score']}/{v['total_signals']}). "
                     "SAGE may not answer compliance questions from it accurately."
+                )
+            if v.get("quarantined"):
+                st.warning(
+                    f"🛡️ **{v['filename']}**: {len(v['quarantined'])} section(s) contain instructions "
+                    "aimed at an AI model (possible prompt injection) and were left out of the index: "
+                    + ", ".join(q["chunk_id"] for q in v["quarantined"][:5])
+                )
+            if v.get("review"):
+                st.info(
+                    f"🔎 **{v['filename']}**: {len(v['review'])} section(s) read like instructions to an AI "
+                    "model and were kept: please check them: "
+                    + ", ".join(q["chunk_id"] for q in v["review"][:5])
                 )
 
         corpus_text   = "\n\n".join(c["text"] for c in chunks)
@@ -1088,27 +1014,8 @@ if query:
             render_report()
             st.session_state.chat_history.append({"role": "assistant", "type": "report"})
 
-        elif is_injection(q) or is_injection(sanitize_query(q)):
-            blocked_msg = (
-                "I'm a compliance assistant — I can only answer questions grounded "
-                "in your organization's policy documents. Try asking about specific "
-                "rules, requirements, whether an activity is permitted, or what "
-                "happens in a particular scenario."
-            )
-            st.warning(blocked_msg)
-            st.session_state.chat_history.append({"role": "assistant", "content": blocked_msg,
-                                                   "result": {"blocked": True, "response": blocked_msg}})
-
-        elif _is_out_of_scope(q):
-            msg = (
-                "I'm a compliance assistant — I can only answer questions grounded "
-                "in your organization's policy documents. Try asking about specific "
-                "rules, requirements, whether an activity is permitted, or what "
-                "happens in a particular scenario."
-            )
-            st.warning(msg)
-            st.session_state.chat_history.append({"role": "assistant", "content": msg})
-
+        # Injection and off-topic checks run inside pipeline.query (sage/guards.py), so the
+        # UI, the API and the evals apply the same rules and blocked attempts are logged.
         elif not _access_granted():
             msg = "Enter a valid invite code in the sidebar to ask questions."
             st.warning(msg)
