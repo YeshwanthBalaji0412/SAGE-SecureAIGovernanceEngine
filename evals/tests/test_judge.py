@@ -110,3 +110,14 @@ def test_live_compare_flags_only_drops_outside_noise(tmp_path):
     one_case, _ = _run(tmp_path, "one.json", [False] + [True] * 39 + [False] * 20)
     out = run_eval.live_compare(one_case, [b for b, _ in base])      # one flipped case: noise, not a drop
     assert out["passed"] and not out["risk_accuracy"]["significant_drop"]
+
+
+def test_hf_export_writes_every_case_with_every_field(tmp_path, monkeypatch):
+    monkeypatch.setattr(run_eval, "HF_DIR", tmp_path)
+    run_eval.cmd_hf_export(None)
+    rows = [json.loads(line) for line in (tmp_path / "data" / "questions.jsonl").read_text().splitlines()]
+    n_cases = sum(1 for line in run_eval.DEFAULT_CASES.read_text().splitlines() if line.strip())
+    assert len(rows) == n_cases
+    assert all(set(r) == set(run_eval.HF_FIELDS) for r in rows)
+    corpus = [json.loads(line) for line in (tmp_path / "data" / "corpus.jsonl").read_text().splitlines()]
+    assert {c["policy_id"] for c in corpus} == {"POL-RW-2025", "POL-DP-2025", "POL-IS-2025"}

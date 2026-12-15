@@ -10,7 +10,7 @@
 PY ?= .venv/bin/python
 EPY ?= .venv-eval/bin/python
 
-.PHONY: setup lock index test redteam guards audit eval-retrieval-offline eval-retrieval ablation eval-answers \
+.PHONY: hf-dataset setup lock index test redteam guards audit eval-retrieval-offline eval-retrieval ablation eval-answers \
 	eval-answers-local eval-offline eval gate setup-eval lock-eval judge judge-local label-page live-gate \
 	obs-init obs-up obs-down obs-status ui api report
 
@@ -107,6 +107,10 @@ LOCAL_MODEL ?= qwen2.5:7b
 LIMIT ?= 10
 eval-answers-local:
 	$(PY) evals/run_eval.py answers --local $(LOCAL_MODEL) --limit $(LIMIT)
+
+# B6: the eval set as Hugging Face dataset files next to the card (evals/hf_dataset/README.md).
+hf-dataset:
+	$(PY) evals/run_eval.py hf-export
 
 # B6: what every PR runs. Guards, audit and BM25 retrieval against evals/gate.json; exits 1 on a drop.
 gate:

@@ -700,6 +700,12 @@ def cmd_answers(args) -> None:
         with get_usage_metadata_callback() as cb:
             res = pipeline.query(c["query"], session, use_agent=not args.direct, source="eval")
         wall = time.perf_counter() - t0
+        if res.get("refused_reason") == "error":
+            # The app shows an API failure (no credits, rate limit, outage) as an answer. Scored, it
+            # would count as a wrong answer, or as a right one on N/A cases; a run with one is not a
+            # measurement, so stop before spending more and save nothing.
+            raise SystemExit(f"[{i}/{len(cases)}] {c['id']}: model call failed, run stopped, nothing saved:\n"
+                             f"  {res['response'][:300]}")
         usage = cb.usage_metadata  # {model_name: {input_tokens, output_tokens, total_tokens, ...}}
         tin = sum(u.get("input_tokens", 0) for u in usage.values())
         tout = sum(u.get("output_tokens", 0) for u in usage.values())
@@ -1051,11 +1057,37 @@ def cmd_live_gate(args) -> None:
         sys.exit(1)
 
 
+HF_DIR = ROOT / "evals" / "hf_dataset"
+HF_FIELDS = ("id", "category", "difficulty", "added_in", "query", "expected_risk", "expected_verdict",
+             "expected_policies", "expected_sections", "expected_clauses", "note")
+
+
+def cmd_hf_export(args) -> None:
+    """Write the Hugging Face dataset files next to the card (evals/hf_dataset/README.md).
+    Two configs: the questions, and the TechNova corpus they are written against.
+    Every field is present in every row (None when a case doesn't have it), as datasets expects."""
+    cases = [json.loads(line) for line in DEFAULT_CASES.read_text().splitlines() if line.strip()]
+    unknown = {k for c in cases for k in c} - set(HF_FIELDS)
+    if unknown:
+        raise SystemExit(f"fields not in HF_FIELDS (add them, and to the card): {sorted(unknown)}")
+    out = HF_DIR / "data"
+    out.mkdir(parents=True, exist_ok=True)
+    with open(out / "questions.jsonl", "w") as f:
+        for c in cases:
+            f.write(json.dumps({k: c.get(k) for k in HF_FIELDS}) + "\n")
+    with open(out / "corpus.jsonl", "w") as f:
+        for pid, (title, text) in DEMO_ORGANIZATIONS[ORG_KEY]["policies"].items():
+            f.write(json.dumps({"policy_id": pid, "title": title, "text": text}) + "\n")
+    print(f"{len(cases)} questions, {len(DEMO_ORGANIZATIONS[ORG_KEY]['policies'])} policies "
+          f"→ {out}/ (card: {HF_DIR / 'README.md'})")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("security").set_defaults(fn=cmd_security)
     sub.add_parser("gate", help="B6: free CI gate (deterministic checks vs evals/gate.json)").set_defaults(fn=cmd_gate)
+    sub.add_parser("hf-export", help="B6: write the Hugging Face dataset files (evals/hf_dataset/data/)").set_defaults(fn=cmd_hf_export)
     lg = sub.add_parser("live-gate", help="B6: gpt-4o run + judge vs the baseline runs (needs key; ~$2)")
     lg.add_argument("--limit", type=int, default=0)
     lg.add_argument("--candidate", default="", help="compare an existing answers file instead of running")
