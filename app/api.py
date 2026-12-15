@@ -48,7 +48,7 @@ from sage.core import SAGEConversationSession, SAGEPipeline
 
 log = logging.getLogger("sage.api")
 
-API_VERSION = "1.1.0"
+API_VERSION = "1.2.0"   # 1.2: verdict, abstained, checked_citations, removed_citations (B4)
 MAX_QUESTION_CHARS = 1200  # same cap as core.sanitize_query
 
 
