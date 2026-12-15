@@ -76,6 +76,19 @@ def judgeable(row: dict) -> bool:
     return bool(row.get("contexts")) and not row.get("blocked")
 
 
+ANSWER_METRICS = ("faithfulness", "answer_relevancy")
+
+
+def abstains(row: dict) -> bool:
+    """SAGE said the documents don't cover the question, or withheld its answer for lack of evidence.
+    Such an answer makes no claim about the policy for the judge to check, and Ragas scores it at random
+    (the same refusal text got 0.0, 0.33 and 0.67 faithfulness) and gives it 0 answer relevancy by
+    design. So it gets no faithfulness or relevancy score; verdict accuracy already scores whether the
+    refusal was right. Its context precision and recall still say whether retrieval found the clauses."""
+    return (row.get("verdict") == "not_covered" or row.get("grounded") is False
+            or bool((row.get("grounding") or {}).get("abstained")))
+
+
 # ── score ────────────────────────────────────────────────────────────────────
 
 class Usage:
@@ -140,7 +153,7 @@ def build_metrics(args, usage: Usage):
 async def score_row(row: dict, metrics: dict, sem: asyncio.Semaphore) -> dict:
     contexts = list(row["contexts"].values())
     question, answer, reference = row["query"], row.get("answer") or row["response"], row.get("reference") or ""
-    calls = {
+    calls = {} if abstains(row) else {
         "faithfulness": dict(user_input=question, response=answer, retrieved_contexts=contexts),
         "answer_relevancy": dict(user_input=question, response=answer),
     }
@@ -157,7 +170,8 @@ async def score_row(row: dict, metrics: dict, sem: asyncio.Semaphore) -> dict:
             except Exception as e:      # one failed metric must not lose the run
                 out[name] = None
                 errors[name] = f"{type(e).__name__}: {str(e)[:200]}"
-    return {"id": row["id"], "category": row["category"], **out, **({"errors": errors} if errors else {})}
+    return {"id": row["id"], "category": row["category"], "abstained": abstains(row), **out,
+            **({"errors": errors} if errors else {})}
 
 
 def summarise(scored: list[dict]) -> dict:
@@ -170,7 +184,29 @@ def summarise(scored: list[dict]) -> dict:
     f = [r["faithfulness"] for r in scored if r.get("faithfulness") is not None]
     out["fully_faithful_pct"] = round(100 * sum(v >= FAITHFUL_AT for v in f) / len(f), 1) if f else None
     out["metric_errors"] = sum(len(r.get("errors", {})) for r in scored)
+    out["abstained_no_answer_metrics"] = sum(bool(r.get("abstained")) for r in scored)
     return out
+
+
+def cmd_resummarise(args) -> None:
+    """Apply the abstention rule to a judge file written before it (B6, first runs): drop the answer
+    metrics of abstaining rows and summarise again. No model calls. The original file is kept; the new
+    one names it in `resummarised_from`."""
+    src = Path(args.judge)
+    d = json.loads(src.read_text())
+    answers = {r["id"]: r for r in load_rows(RESULTS / d["summary"]["answers_file"])}
+    rows = []
+    for r in d["rows"]:
+        a = abstains(answers[r["id"]])
+        rows.append({**r, "abstained": a, **({m: None for m in ANSWER_METRICS} if a else {})})
+    keep = {k: v for k, v in d["summary"].items() if k not in (*METRICS, "by_category", "fully_faithful_pct",
+                                                              "metric_errors")}
+    summary = {**keep, **summarise(rows), "resummarised_from": src.name}
+    ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    out = RESULTS / f"{d['kind']}_{ts}_{git_commit()}.json"
+    out.write_text(json.dumps({"kind": d["kind"], "timestamp_utc": ts, "summary": summary, "rows": rows}, indent=2))
+    print(json.dumps({k: v for k, v in summary.items() if k != "by_category"}, indent=2))
+    print(f"→ {shown(out)}")
 
 
 def cmd_score(args) -> None:
@@ -274,7 +310,7 @@ ITEM = """<div class="item" data-id="{id}">
 
 def cmd_label_page(args) -> None:
     src = Path(args.answers)
-    rows = [r for r in load_rows(src) if judgeable(r)]
+    rows = [r for r in load_rows(src) if judgeable(r) and not abstains(r)]
     # stratified by category so every kind of question is represented; seeded, and blind to any judge score
     rnd = random.Random(args.seed)
     by_cat: dict = {}
@@ -352,6 +388,9 @@ def main(argv=None) -> None:
     s.add_argument("--concurrency", type=int, default=8)
     s.add_argument("--max-tokens", type=int, default=4096)
     s.set_defaults(fn=cmd_score)
+    rsm = sub.add_parser("resummarise", help="apply the abstention rule to a judge file written before it (no model calls)")
+    rsm.add_argument("judge")
+    rsm.set_defaults(fn=cmd_resummarise)
     lp = sub.add_parser("label-page", help="HTML page to hand-label answers (blind to judge scores)")
     lp.add_argument("answers")
     lp.add_argument("--n", type=int, default=30)

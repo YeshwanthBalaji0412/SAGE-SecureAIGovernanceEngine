@@ -121,3 +121,23 @@ def test_hf_export_writes_every_case_with_every_field(tmp_path, monkeypatch):
     assert all(set(r) == set(run_eval.HF_FIELDS) for r in rows)
     corpus = [json.loads(line) for line in (tmp_path / "data" / "corpus.jsonl").read_text().splitlines()]
     assert {c["policy_id"] for c in corpus} == {"POL-RW-2025", "POL-DP-2025", "POL-IS-2025"}
+
+
+def test_abstaining_answers_get_no_answer_metrics_and_are_not_labelled(tmp_path, monkeypatch):
+    refusal = {**_row(1), "verdict": "not_covered"}
+    withheld = {**_row(2), "verdict": "violates", "grounding": {"abstained": True}}
+    answered = {**_row(3), "verdict": "violates", "grounded": True}
+    assert judge.abstains(refusal) and judge.abstains(withheld) and not judge.abstains(answered)
+
+    monkeypatch.setattr(judge, "RESULTS", tmp_path)
+    (tmp_path / "answers_x.json").write_text(json.dumps({"rows": [refusal, withheld, answered]}))
+    old = {"kind": "judge", "summary": {"answers_file": "answers_x.json", "judge_cost_usd": 0.1},
+           "rows": [{"id": r["id"], "category": r["category"], "faithfulness": 0.0, "answer_relevancy": 0.0,
+                     "context_recall": 1.0} for r in (refusal, withheld, answered)]}
+    (tmp_path / "judge_old.json").write_text(json.dumps(old))
+    judge.cmd_resummarise(type("A", (), {"judge": str(tmp_path / "judge_old.json")})())
+    new = json.loads(max(tmp_path.glob("judge_2*.json")).read_text())
+    s = new["summary"]
+    assert s["faithfulness"]["n"] == 1 and s["context_recall"]["n"] == 3
+    assert s["abstained_no_answer_metrics"] == 2 and s["judge_cost_usd"] == 0.1
+    assert s["resummarised_from"] == "judge_old.json"
