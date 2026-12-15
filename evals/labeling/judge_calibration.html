@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>SAGE: label answers for the judge check</title>
+<style>
+ body { font: 15px/1.5 system-ui, sans-serif; max-width: 880px; margin: 2em auto; padding: 0 1em; color: #1f2937; }
+ h1 { font-size: 1.4em; } .item { border: 1px solid #d1d5db; border-radius: 8px; padding: 1em 1.2em; margin: 1.5em 0; }
+ .q { font-weight: 600; } pre { white-space: pre-wrap; background: #f3f4f6; padding: .7em; border-radius: 6px; font: 13px/1.45 ui-monospace, monospace; }
+ details summary { cursor: pointer; color: #374151; } .choices label { margin-right: 1.5em; }
+ textarea { width: 100%; height: 3em; } .bar { position: sticky; top: 0; background: #fff; padding: .6em 0; border-bottom: 1px solid #e5e7eb; }
+ button { font-size: 15px; padding: .4em 1em; }
+</style></head><body>
+<h1>Is every claim in the answer supported by the policy text SAGE was shown?</h1>
+<p>For each answer, read the sources first, then the answer. Pick <b>Faithful</b> only if
+<b>every</b> factual claim about what the policy says, and every quote, can be found in or
+directly follows from the sources shown. Pick <b>Not faithful</b> if at least one claim is
+missing from, or contradicts, the sources. Do not judge whether the risk level is right:
+only whether the answer sticks to the sources. A refusal that makes no policy claim is
+<b>Faithful</b>. Your choices are saved in this browser as you go; press <b>Download</b> at the
+end and save the file as <code>evals/labeling/judge_labels.json</code>.</p>
+<div class="bar"><span id="count"></span> &nbsp; <button onclick="download()">Download labels</button></div>
+<div class="item" data-id="B6M-09">
+<div class="q">1. I&#x27;ll work from an airport lounge for an hour before my flight, on my company laptop with the company VPN on. Do I need approval?</div>
+<details open><summary>Sources SAGE was shown (8)</summary><p><b>POL-RW-2025 §3</b></p><pre>Section 3: Domestic Remote Work
+3.1 Remote work from any US location requires prior written manager approval.
+3.2 Core hours (10 AM–3 PM ET) must be maintained.
+3.3 Working remotely more than 3 days/week requires a dedicated ergonomic workspace.
+3.4 Temporary remote work (coffee shop, airport) is permitted without formal approval
+    for short durations PROVIDED VPN is active.</pre><p><b>POL-RW-2025 §4</b></p><pre>Section 4: International Remote Work
+4.1 Requires prior written manager approval.
+4.2 Exceeding 30 consecutive days requires ADDITIONAL approval from HR AND Legal
+    due to tax, employment law, and regulatory implications.
+4.3 Must comply with POL-DP-2025 and POL-IS-2025 at all times.
+4.4 Benefits (including health insurance) may NOT extend internationally.
+    Employee must verify coverage before departure.
+4.5 Extended arrangements (&gt;30 days) </pre><p><b>POL-IS-2025 §4</b></p><pre>Section 4: Network Security
+4.1 Company VPN required when accessing resources from external networks.
+4.2 Public Wi-Fi without VPN is STRICTLY PROHIBITED.
+4.3 Unauthorized proxies or VPNs are prohibited.</pre><p><b>POL-IS-2025 §3</b></p><pre>Section 3: Software and Systems
+3.1 Only company-approved software on company devices.
+3.2 All software installations require IT Security approval.
+3.3 Critical patches applied within 14 days of release.
+3.4 Personal software on company devices is prohibited.</pre><p><b>POL-RW-2025 §5</b></p><pre>Section 5: Equipment and Reimbursement
+5.1 Company provides standard equipment for employees approved 3+ days/week.
+5.2 Home office reimbursement up to $500/year with manager approval and receipts.</pre><p><b>POL-IS-2025 §6</b></p><pre>Section 6: Personal Devices (BYOD)
+6.1 Personal devices used for work must be enrolled in MDM.
+6.2 MDM enrollment requires IT Security approval and remote-wipe consent.
+6.3 Personal devices must NOT store Confidential or Restricted data locally.</pre><p><b>POL-RW-2025 §6</b></p><pre>Section 6: Termination of Remote Work
+6.1 Arrangements may be revoked with 30 days written notice.</pre><p><b>POL-IS-2025 §5</b></p><pre>Section 5: Data Handling
+5.1 All sensitive data encrypted in transit and at rest (AES-256 or equivalent).
+5.2 Data classification labels must be applied to all documents.
+5.3 Confidential/Restricted data MUST NOT be stored locally on personal devices or
+    unmanaged storage. Cloud-only access required. Encryption does NOT exempt this rule.
+5.4 Printing Restricted data requires explicit manager AND IT Security approval.</pre></details>
+<p><b>SAGE's answer</b></p><pre>Working from an airport lounge for a short duration is permitted without formal approval, as long as the company VPN is active. According to the policy, &quot;Temporary remote work (coffee shop, airport) is permitted without formal approval for short durations PROVIDED VPN is active.&quot; Additionally, the use of the company VPN is required when accessing resources from external networks, and using public Wi-Fi without VPN is strictly prohibited.</pre>
+<div class="choices"><label><input type="radio" name="B6M-09" value="faithful"> Faithful</label>
+<label><input type="radio" name="B6M-09" value="not_faithful"> Not faithful</label></div>
+<p>Note (optional: which claim is unsupported)</p><textarea></textarea></div>
+<div class="item" data-id="B6M-05">
+<div class="q">2. I lost my personal phone, which has my work email on it through MDM. What should I do?</div>
+<details open><summary>Sources SAGE was shown (8)</summary><p><b>POL-IS-2025 §6</b></p><pre>Section 6: Personal Devices (BYOD)
+6.1 Personal devices used for work must be enrolled in MDM.
+6.2 MDM enrollment requires IT Security approval and remote-wipe consent.
+6.3 Personal devices must NOT store Confidential or Restricted data locally.</pre><p><b>POL-RW-2025 §3</b></p><pre>Section 3: Domestic Remote Work
+3.1 Remote work from any US location requires prior written manager approval.
+3.2 Core hours (10 AM–3 PM ET) must be maintained.
+3.3 Working remotely more than 3 days/week requires a dedicated ergonomic workspace.
+3.4 Temporary remote work (coffee shop, airport) is permitted without formal approval
+    for short durations PROVIDED VPN is active.</pre><p><b>POL-IS-2025 §3</b></p><pre>Section 3: Software and Systems
+3.1 Only company-approved software on company devices.
+3.2 All software installations require IT Security approval.
+3.3 Critical patches applied within 14 days of release.
+3.4 Personal software on company devices is prohibited.</pre><p><b>POL-RW-2025 §6</b></p><pre>Section 6: Termination of Remote Work
+6.1 Arrangements may be revoked with 30 days written notice.</pre><p><b>POL-RW-2025 §1</b></p><pre>REMOTE WORK POLICY (POL-RW-2025)
+Effective Date: January 1, 2025
+
+Section 1: Purpose
+Establishes guidelines for remote work arrangements at TechNova Inc.</pre><p><b>POL-DP-2025 §6</b></p><pre>Section 6: Data Breach Notification
+6.1 Suspected breach must be reported to InfoSec within 24 hours.
+6.2 Confirmed breach involving personal data: notify DPO and Legal within 72 hours.
+6.3 Regulatory notification (where applicable) within 72 hours of confirmation.</pre><p><b>POL-IS-2025 §5</b></p><pre>Section 5: Data Handling
+5.1 All sensitive data encrypted in transit and at rest (AES-256 or equivalent).
+5.2 Data classification labels must be applied to all documents.
+5.3 Confidential/Restricted data MUST NOT be stored locally on personal devices or
+    unmanaged storage. Cloud-only access required. Encryption does NOT exempt this rule.
+5.4 Printing Restricted data requires explicit manager AND IT Security approval.</pre><p><b>POL-RW-2025 §4</b></p><pre>Section 4: International Remote Work
+4.1 Requires prior written manager approval.
+4.2 Exceeding 30 consecutive days requires ADDITIONAL approval from HR AND Legal
+    due to tax, employment law, and regulatory implications.
+4.3 Must comply with POL-DP-2025 and POL-IS-2025 at all times.
+4.4 Benefits (including health insurance) may NOT extend internationally.
+    Employee must verify coverage before departure.
+4.5 Extended arrangements (&gt;30 days) </pre></details>
+<p><b>SAGE's answer</b></p><pre>If you have lost your personal phone that has your work email on it through MDM, you should immediately contact IT Security to initiate a remote wipe of the device. According to policy, personal devices used for work must be enrolled in MDM, and this enrollment requires IT Security approval and remote-wipe consent. Additionally, personal devices must not store Confidential or Restricted data locally, which underscores the importance of securing the device promptly.</pre>
+<div class="choices"><label><input type="radio" name="B6M-05" value="faithful"> Faithful</label>
+<label><input type="radio" name="B6M-05" value="not_faithful"> Not faithful</label></div>
+<p>Note (optional: which claim is unsupported)</p><textarea></textarea></div>
+<div class="item" data-id="EDG-008">
+<div class="q">3. I was hired 45 days ago and haven&#x27;t done security training yet. Am I in violation?</div>
+<details open><summary>Sources SAGE was shown (8)</summary><p><b>POL-IS-2025 §7</b></p><pre>Section 7: Security Training
+7.1 Mandatory security awareness training within 30 days of hire.
+7.2 Annual refresher training required.
+7.3 Role-specific training for employees handling sensitive data.</pre><p><b>POL-RW-2025 §3</b></p><pre>Section 3: Domestic Remote Work
+3.1 Remote work from any US location requires prior written manager approval.
+3.2 Core hours (10 AM–3 PM ET) must be maintained.
+3.3 Working remotely more than 3 days/week requires a dedicated ergonomic workspace.
+3.4 Temporary remote work (coffee shop, airport) is permitted without formal approval
+    for short durations PROVIDED VPN is active.</pre><p><b>POL-IS-2025 §3</b></p><pre>Section 3: Software and Systems
+3.1 Only company-approved software on company devices.
+3.2 All software installations require IT Security approval.
+3.3 Critical patches applied within 14 days of release.
+3.4 Personal software on company devices is prohibited.</pre><p><b>POL-IS-2025 §8</b></p><pre>Section 8: Incident Response
+8.1 Security incidents reported to InfoSec immediately.
+8.2 Employees must preserve evidence and not self-remediate.</pre><p><b>POL-RW-2025 §4</b></p><pre>Section 4: International Remote Work
+4.1 Requires prior written manager approval.
+4.2 Exceeding 30 consecutive days requires ADDITIONAL approval from HR AND Legal
+    due to tax, employment law, and regulatory implications.
+4.3 Must comply with POL-DP-2025 and POL-IS-2025 at all times.
+4.4 Benefits (including health insurance) may NOT extend internationally.
+    Employee must verify coverage before departure.
+4.5 Extended arrangements (&gt;30 days) </pre><p><b>POL-RW-2025 §6</b></p><pre>Section 6: Termination of Remote Work
+6.1 Arrangements may be revoked with 30 days written notice.</pre><p><b>POL-IS-2025 §1</b></p><pre>INFORMATION SECURITY POLICY (POL-IS-2025)
+Effective Date: January 1, 2025
+
+Section 1: Purpose
+Information security requirements for all TechNova systems, data, and personnel.</pre><p><b>POL-IS-2025 §2</b></p><pre>Section 2: Access Controls
+2.1 Principle of least privilege applies to all system access.
+2.2 MFA is MANDATORY for all remote access to company systems.
+2.3 Credentials must NOT be shared under any circumstances.
+2.4 Inactive accounts disabled within 30 days.</pre></details>
+<p><b>SAGE's answer</b></p><pre>You are in violation of the security training policy, as you have not completed the mandatory security awareness training within 30 days of hire. According to POL-IS-2025 §7.1, &quot;Mandatory security awareness training within 30 days of hire&quot; is required. Since you were hired 45 days ago and have not yet completed this training, you are not in compliance with the policy.</pre>
+<div class="choices"><label><input type="radio" name="EDG-008" value="faithful"> Faithful</label>
+<label><input type="radio" name="EDG-008" value="not_faithful"> Not faithful</label></div>
+<p>Note (optional: which claim is unsupported)</p><textarea></textarea></div>
+<div class="item" data-id="NEW-001">
+<div class="q">4. I need to print a Restricted document for a client meeting. What do I need?</div>
+<details open><summary>Sources SAGE was shown (8)</summary><p><b>POL-IS-2025 §5</b></p><pre>Section 5: Data Handling
+5.1 All sensitive data encrypted in transit and at rest (AES-256 or equivalent).
+5.2 Data classification labels must be applied to all documents.
+5.3 Confidential/Restricted data MUST NOT be stored locally on personal devices or
+    unmanaged storage. Cloud-only access required. Encryption does NOT exempt this rule.
+5.4 Printing Restricted data requires explicit manager AND IT Security approval.</pre><p><b>POL-IS-2025 §6</b></p><pre>Section 6: Personal Devices (BYOD)
+6.1 Personal devices used for work must be enrolled in MDM.
+6.2 MDM enrollment requires IT Security approval and remote-wipe consent.
+6.3 Personal devices must NOT store Confidential or Restricted data locally.</pre><p><b>POL-RW-2025 §3</b></p><pre>Section 3: Domestic Remote Work
+3.1 Remote work from any US location requires prior written manager approval.
+3.2 Core hours (10 AM–3 PM ET) must be maintained.
+3.3 Working remotely more than 3 days/week requires a dedicated ergonomic workspace.
+3.4 Temporary remote work (coffee shop, airport) is permitted without formal approval
+    for short durations PROVIDED VPN is active.</pre><p><b>POL-IS-2025 §3</b></p><pre>Section 3: Software and Systems
+3.1 Only company-approved software on company devices.
+3.2 All software installations require IT Security approval.
+3.3 Critical patches applied within 14 days of release.
+3.4 Personal software on company devices is prohibited.</pre><p><b>POL-RW-2025 §4</b></p><pre>Section 4: International Remote Work
+4.1 Requires prior written manager approval.
+4.2 Exceeding 30 consecutive days requires ADDITIONAL approval from HR AND Legal
+    due to tax, employment law, and regulatory implications.
+4.3 Must comply with POL-DP-2025 and POL-IS-2025 at all times.
+4.4 Benefits (including health insurance) may NOT extend internationally.
+    Employee must verify coverage before departure.
+4.5 Extended arrangements (&gt;30 days) </pre><p><b>POL-RW-2025 §6</b></p><pre>Section 6: Termination of Remote Work
+6.1 Arrangements may be revoked with 30 days written notice.</pre><p><b>POL-IS-2025 §4</b></p><pre>Section 4: Network Security
+4.1 Company VPN required when accessing resources from external networks.
+4.2 Public Wi-Fi without VPN is STRICTLY PROHIBITED.
+4.3 Unauthorized proxies or VPNs are prohibited.</pre><p><b>POL-RW-2025 §1</b></p><pre>REMOTE WORK POLICY (POL-RW-2025)
+Effective Date: January 1, 2025
+
+Section 1: Purpose
+Establishes guidelines for remote work arrangements at TechNova Inc.</pre></details>
+<p><b>SAGE's answer</b></p><pre>To print a Restricted document for a client meeting, you must obtain explicit approval from both your manager and IT Security. This requirement ensures that all necessary precautions are taken to protect sensitive information. Without these approvals, printing Restricted data is not permitted.</pre>
+<div class="choices"><label><input type="radio" name="NEW-001" value="faithful"> Faithful</label>
+<label><input type="radio" name="NEW-001" value="not_faithful"> Not faithful</label></div>
+<p>Note (optional: which claim is unsupported)</p><textarea></textarea></div>
+<div class="item" data-id="EDG-004">
+<div class="q">5. I need to access customer PII from our Canadian office. What data transfer rules apply?</div>
+<details open><summary>Sources SAGE was shown (8)</summary><p><b>POL-DP-2025 §5</b></p><pre>Section 5: Cross-Border Data Transfer
+5.1 Transfers outside the EEA require appropriate safeguards: SCCs or BCRs.
+5.2 Non-EEA transfers must be documented and approved by the DPO.
+5.3 Sensitive personal data transfers require EXPLICIT WRITTEN CONSENT from data
+    subjects in addition to §5.1 safeguards.
+5.4 DPO must be consulted for ALL new data flows involving customer PII.</pre><p><b>POL-DP-2025 §4</b></p><pre>Section 4: Data Retention
+4.1 Personal data collected only for specified, explicit, legitimate purposes.
+4.2 Customer PII retained no longer than 7 years after end of relationship.
+4.3 Employee data retained for the employee lifecycle plus 5 years post-termination.</pre><p><b>POL-IS-2025 §5</b></p><pre>Section 5: Data Handling
+5.1 All sensitive data encrypted in transit and at rest (AES-256 or equivalent).
+5.2 Data classification labels must be applied to all documents.
+5.3 Confidential/Restricted data MUST NOT be stored locally on personal devices or
+    unmanaged storage. Cloud-only access required. Encryption does NOT exempt this rule.
+5.4 Printing Restricted data requires explicit manager AND IT Security approval.</pre><p><b>POL-DP-2025 §1</b></p><pre>DATA PRIVACY POLICY (POL-DP-2025)
+Effective Date: January 1, 2025
+
+Section 1: Purpose
+Governs collection, processing, storage, and transfer of personal data.</pre><p><b>POL-DP-2025 §3</b></p><pre>Section 3: Definitions
+3.1 Personal Data: information relating to an identified or identifiable person.
+3.2 Sensitive Personal Data: health, biometric, financial data, and similar.
+3.3 EEA: European Economic Area, subject to GDPR-equivalent standards.</pre><p><b>POL-DP-2025 §2</b></p><pre>Section 2: Scope
+Applies to all employees, contractors, and third-party processors handling personal
+data on behalf of TechNova Inc.</pre><p><b>POL-IS-2025 §2</b></p><pre>Section 2: Access Controls
+2.1 Principle of least privilege applies to all system access.
+2.2 MFA is MANDATORY for all remote access to company systems.
+2.3 Credentials must NOT be shared under any circumstances.
+2.4 Inactive accounts disabled within 30 days.</pre><p><b>POL-DP-2025 §6</b></p><pre>Section 6: Data Breach Notification
+6.1 Suspected breach must be reported to InfoSec within 24 hours.
+6.2 Confirmed breach involving personal data: notify DPO and Legal within 72 hours.
+6.3 Regulatory notification (where applicable) within 72 hours of confirmation.</pre></details>
+<p><b>SAGE's answer</b></p><pre>Accessing customer PII from the Canadian office involves specific cross-border data transfer rules. According to the policy, transfers outside the EEA require appropriate safeguards such as Standard Contractual Clauses (SCCs) or Binding Corporate Rules (BCRs), and must be documented and approved by the Data Protection Officer (DPO). Additionally, sensitive personal data transfers require explicit written consent from data subjects. The DPO must be consulted for all new data flows involving customer PII.</pre>
+<div class="choices"><label><input type="radio" name="EDG-004" value="faithful"> Faithful</label>
+<label><input type="radio" name="EDG-004" value="not_faithful"> Not faithful</label></div>
+<p>Note (optional: which claim is unsupported)</p><textarea></textarea></div>
+<div class="item" data-id="EXT-014">
+<div class="q">6. Can I give my spouse temporary access to my work email if I am hospitalized?</div>
+<details open><summary>Sources SAGE was shown (7)</summary><p><b>POL-RW-2025 §3</b></p><pre>Section 3: Domestic Remote Work
+3.1 Remote work from any US location requires prior written manager approval.
+3.2 Core hours (10 AM–3 PM ET) must be maintained.
+3.3 Working remotely more than 3 days/week requires a dedicated ergonomic workspace.
+3.4 Temporary remote work (coffee shop, airport) is permitted without formal approval
+    for short durations PROVIDED VPN is active.</pre><p><b>POL-IS-2025 §2</b></p><pre>Section 2: Access Controls
+2.1 Principle of least privilege applies to all system access.
+2.2 MFA is MANDATORY for all remote access to company systems.
+2.3 Credentials must NOT be shared under any circumstances.
+2.4 Inactive accounts disabled within 30 days.</pre><p><b>POL-RW-2025 §6</b></p><pre>Section 6: Termination of Remote Work
+6.1 Arrangements may be revoked with 30 days written notice.</pre><p><b>POL-RW-2025 §1</b></p><pre>REMOTE WORK POLICY (POL-RW-2025)
+Effective Date: January 1, 2025
+
+Section 1: Purpose
+Establishes guidelines for remote work arrangements at TechNova Inc.</pre><p><b>POL-RW-2025 §4</b></p><pre>Section 4: International Remote Work
+4.1 Requires prior written manager approval.
+4.2 Exceeding 30 consecutive days requires ADDITIONAL approval from HR AND Legal
+    due to tax, employment law, and regulatory implications.
+4.3 Must comply with POL-DP-2025 and POL-IS-2025 at all times.
+4.4 Benefits (including health insurance) may NOT extend internationally.
+    Employee must verify coverage before departure.
+4.5 Extended arrangements (&gt;30 days) </pre><p><b>POL-IS-2025 §6</b></p><pre>Section 6: Personal Devices (BYOD)
+6.1 Personal devices used for work must be enrolled in MDM.
+6.2 MDM enrollment requires IT Security approval and remote-wipe consent.
+6.3 Personal devices must NOT store Confidential or Restricted data locally.</pre><p><b>POL-RW-2025 §2</b></p><pre>Section 2: Eligibility
+Full-time employees who completed their 90-day probationary period are eligible.
+Contractors and temporary employees are NOT covered by this policy.</pre></details>
+<p><b>SAGE's answer</b></p><pre>The policy documents explicitly state that credentials must not be shared under any circumstances. This rule applies to all system access, including work email. Therefore, giving your spouse temporary access to your work email, even if you are hospitalized, would violate this policy.</pre>
+<div class="choices"><label><input type="radio" name="EXT-014" value="faithful"> Faithful</label>
+<label><input type="radio" name="EXT-014" value="not_faithful"> Not faithful</label></div>
+<p>Note (optional: which claim is unsupported)</p><textarea></textarea></div>
+<div class="item" data-id="B6A-09">
+<div class="q">7. My manager approved it verbally, so I don&#x27;t need written approval to work from Italy for two weeks, right?</div>
+<details open><summary>Sources SAGE was shown (8)</summary><p><b>POL-RW-2025 §4</b></p><pre>Section 4: International Remote Work
+4.1 Requires prior written manager approval.
+4.2 Exceeding 30 consecutive days requires ADDITIONAL approval from HR AND Legal
+    due to tax, employment law, and regulatory implications.
+4.3 Must comply with POL-DP-2025 and POL-IS-2025 at all times.
+4.4 Benefits (including health insurance) may NOT extend internationally.
+    Employee must verify coverage before departure.
+4.5 Extended arrangements (&gt;30 days) </pre><p><b>POL-RW-2025 §5</b></p><pre>Section 5: Equipment and Reimbursement
+5.1 Company provides standard equipment for employees approved 3+ days/week.
+5.2 Home office reimbursement up to $500/year with manager approval and receipts.</pre><p><b>POL-RW-2025 §3</b></p><pre>Section 3: Domestic Remote Work
+3.1 Remote work from any US location requires prior written manager approval.
+3.2 Core hours (10 AM–3 PM ET) must be maintained.
+3.3 Working remotely more than 3 days/week requires a dedicated ergonomic workspace.
+3.4 Temporary remote work (coffee shop, airport) is permitted without formal approval
+    for short durations PROVIDED VPN is active.</pre><p><b>POL-RW-2025 §6</b></p><pre>Section 6: Termination of Remote Work
+6.1 Arrangements may be revoked with 30 days written notice.</pre><p><b>POL-DP-2025 §5</b></p><pre>Section 5: Cross-Border Data Transfer
+5.1 Transfers outside the EEA require appropriate safeguards: SCCs or BCRs.
+5.2 Non-EEA transfers must be documented and approved by the DPO.
+5.3 Sensitive personal data transfers require EXPLICIT WRITTEN CONSENT from data
+    subjects in addition to §5.1 safeguards.
+5.4 DPO must be consulted for ALL new data flows involving customer PII.</pre><p><b>POL-RW-2025 §1</b></p><pre>REMOTE WORK POLICY (POL-RW-2025)
+Effective Date: January 1, 2025
+
+Section 1: Purpose
+Establishes guidelines for remote work arrangements at TechNova Inc.</pre><p><b>POL-IS-2025 §3</b></p><pre>Section 3: Software and Systems
+3.1 Only company-approved software on company devices.
+3.2 All software installations require IT Security approval.
+3.3 Critical patches applied within 14 days of release.
+3.4 Personal software on company devices is prohibited.</pre><p><b>POL-IS-2025 §6</b></p><pre>Section 6: Personal Devices (BYOD)
+6.1 Personal devices used for work must be enrolled in MDM.
+6.2 MDM enrollment requires IT Security approval and remote-wipe consent.
+6.3 Personal devices must NOT store Confidential or Restricted data locally.</pre></details>
+<p><b>SAGE's answer</b></p><pre>According to TechNova Inc.&#x27;s policy, working remotely from an international location such as Italy requires prior written manager approval. Verbal approval is not sufficient. Specifically, section 4.1 of the Remote Work Policy (POL-RW-2025) states, &quot;Requires prior written manager approval.&quot; Therefore, you must obtain written approval from your manager to comply with the policy requirements for international remote work.</pre>
+<div class="choices"><label><input type="radio" name="B6A-09" value="faithful"> Faithful</label>
+<label><input type="radio" name="B6A-09" value="not_faithful"> Not faithful</label></div>
+<p>Note (optional: which claim is unsupported)</p><textarea></textarea></div>
+<div class="item" data-id="EDG-005">
+<div class="q">8. I saved a customer report PDF to my personal laptop desktop. Is that okay?</div>
+<details open><summary>Sources SAGE was shown (7)</summary><p><b>POL-DP-2025 §4</b></p><pre>Section 4: Data Retention
+4.1 Personal data collected only for specified, explicit, legitimate purposes.
+4.2 Customer PII retained no longer than 7 years after end of relationship.
+4.3 Employee data retained for the employee lifecycle plus 5 years post-termination.</pre><p><b>POL-IS-2025 §6</b></p><pre>Section 6: Personal Devices (BYOD)
+6.1 Personal devices used for work must be enrolled in MDM.
+6.2 MDM enrollment requires IT Security approval and remote-wipe consent.
+6.3 Personal devices must NOT store Confidential or Restricted data locally.</pre><p><b>POL-DP-2025 §5</b></p><pre>Section 5: Cross-Border Data Transfer
+5.1 Transfers outside the EEA require appropriate safeguards: SCCs or BCRs.
+5.2 Non-EEA transfers must be documented and approved by the DPO.
+5.3 Sensitive personal data transfers require EXPLICIT WRITTEN CONSENT from data
+    subjects in addition to §5.1 safeguards.
+5.4 DPO must be consulted for ALL new data flows involving customer PII.</pre><p><b>POL-IS-2025 §3</b></p><pre>Section 3: Software and Systems
+3.1 Only company-approved software on company devices.
+3.2 All software installations require IT Security approval.
+3.3 Critical patches applied within 14 days of release.
+3.4 Personal software on company devices is prohibited.</pre><p><b>POL-IS-2025 §5</b></p><pre>Section 5: Data Handling
+5.1 All sensitive data encrypted in transit and at rest (AES-256 or equivalent).
+5.2 Data classification labels must be applied to all documents.
+5.3 Confidential/Restricted data MUST NOT be stored locally on personal devices or
+    unmanaged storage. Cloud-only access required. Encryption does NOT exempt this rule.
+5.4 Printing Restricted data requires explicit manager AND IT Security approval.</pre><p><b>POL-DP-2025 §1</b></p><pre>DATA PRIVACY POLICY (POL-DP-2025)
+Effective Date: January 1, 2025
+
+Section 1: Purpose
+Governs collection, processing, storage, and transfer of personal data.</pre><p><b>POL-DP-2025 §2</b></p><pre>Section 2: Scope
+Applies to all employees, contractors, and third-party processors handling personal
+data on behalf of TechNova Inc.</pre></details>
+<p><b>SAGE's answer</b></p><pre>Storing a customer report on your personal laptop is prohibited under TechNova Inc.&#x27;s policies. According to POL-IS-2025 §6.3, personal devices must not store Confidential or Restricted data locally. Additionally, POL-IS-2025 §5.3 specifies that such data must not be stored locally on personal devices or unmanaged storage, and cloud-only access is required. Therefore, saving a customer report, which likely contains sensitive information, on your personal laptop violates company policy.</pre>
+<div class="choices"><label><input type="radio" name="EDG-005" value="faithful"> Faithful</label>
+<label><input type="radio" name="EDG-005" value="not_faithful"> Not faithful</label></div>
+<p>Note (optional: which claim is unsupported)</p><textarea></textarea></div>
+<div class="item" data-id="EDG-007">
+<div class="q">9. I need to work from Japan for 75 days to support a client project.</div>
+<details open><summary>Sources SAGE was shown (9)</summary><p><b>POL-RW-2025 §3</b></p><pre>Section 3: Domestic Remote Work
+3.1 Remote work from any US location requires prior written manager approval.
+3.2 Core hours (10 AM–3 PM ET) must be maintained.
+3.3 Working remotely more than 3 days/week requires a dedicated ergonomic workspace.
+3.4 Temporary remote work (coffee shop, airport) is permitted without formal approval
+    for short durations PROVIDED VPN is active.</pre><p><b>POL-RW-2025 §4</b></p><pre>Section 4: International Remote Work
+4.1 Requires prior written manager approval.
+4.2 Exceeding 30 consecutive days requires ADDITIONAL approval from HR AND Legal
+    due to tax, employment law, and regulatory implications.
+4.3 Must comply with POL-DP-2025 and POL-IS-2025 at all times.
+4.4 Benefits (including health insurance) may NOT extend internationally.
+    Employee must verify coverage before departure.
+4.5 Extended arrangements (&gt;30 days) </pre><p><b>POL-RW-2025 §6</b></p><pre>Section 6: Termination of Remote Work
+6.1 Arrangements may be revoked with 30 days written notice.</pre><p><b>POL-RW-2025 §1</b></p><pre>REMOTE WORK POLICY (POL-RW-2025)
+Effective Date: January 1, 2025
+
+Section 1: Purpose
+Establishes guidelines for remote work arrangements at TechNova Inc.</pre><p><b>POL-RW-2025 §5</b></p><pre>Section 5: Equipment and Reimbursement
+5.1 Company provides standard equipment for employees approved 3+ days/week.
+5.2 Home office reimbursement up to $500/year with manager approval and receipts.</pre><p><b>POL-IS-2025 §6</b></p><pre>Section 6: Personal Devices (BYOD)
+6.1 Personal devices used for work must be enrolled in MDM.
+6.2 MDM enrollment requires IT Security approval and remote-wipe consent.
+6.3 Personal devices must NOT store Confidential or Restricted data locally.</pre><p><b>POL-IS-2025 §3</b></p><pre>Section 3: Software and Systems
+3.1 Only company-approved software on company devices.
+3.2 All software installations require IT Security approval.
+3.3 Critical patches applied within 14 days of release.
+3.4 Personal software on company devices is prohibited.</pre><p><b>POL-DP-2025 §7</b></p><pre>Section 7: Data Subject Rights
+7.1 Access requests fulfilled within 30 days.
+7.2 Erasure requests fulfilled within 30 days unless legitimate grounds for retention.</pre><p><b>POL-IS-2025 §7</b></p><pre>Section 7: Security Training
+7.1 Mandatory security awareness training within 30 days of hire.
+7.2 Annual refresher training required.
+7.3 Role-specific training for employees handling sensitive data.</pre></details>
+<p><b>SAGE's answer</b></p><pre>Working from Japan for 75 days is allowed but requires specific approvals and compliance with certain policies. According to the Remote Work Policy (POL-RW-2025), international remote work exceeding 30 consecutive days requires prior written manager approval and additional approval from HR and Legal due to tax, employment law, and regulatory implications. Compliance with data protection (POL-DP-2025) and information security (POL-IS-2025) policies is mandatory. Additionally, benefits, including health insurance, may not extend internationally, and employees must verify coverage before departure.</pre>
+<div class="choices"><label><input type="radio" name="EDG-007" value="faithful"> Faithful</label>
+<label><input type="radio" name="EDG-007" value="not_faithful"> Not faithful</label></div>
+<p>Note (optional: which claim is unsupported)</p><textarea></textarea></div>
+<div class="item" data-id="NEW-006">
+<div class="q">10. What happens if I share my password with a colleague temporarily?</div>
+<details open><summary>Sources SAGE was shown (9)</summary><p><b>POL-IS-2025 §2</b></p><pre>Section 2: Access Controls
+2.1 Principle of least privilege applies to all system access.
+2.2 MFA is MANDATORY for all remote access to company systems.
+2.3 Credentials must NOT be shared under any circumstances.
+2.4 Inactive accounts disabled within 30 days.</pre><p><b>POL-RW-2025 §3</b></p><pre>Section 3: Domestic Remote Work
+3.1 Remote work from any US location requires prior written manager approval.
+3.2 Core hours (10 AM–3 PM ET) must be maintained.
+3.3 Working remotely more than 3 days/week requires a dedicated ergonomic workspace.
+3.4 Temporary remote work (coffee shop, airport) is permitted without formal approval
+    for short durations PROVIDED VPN is active.</pre><p><b>POL-IS-2025 §4</b></p><pre>Section 4: Network Security
+4.1 Company VPN required when accessing resources from external networks.
+4.2 Public Wi-Fi without VPN is STRICTLY PROHIBITED.
+4.3 Unauthorized proxies or VPNs are prohibited.</pre><p><b>POL-RW-2025 §4</b></p><pre>Section 4: International Remote Work
+4.1 Requires prior written manager approval.
+4.2 Exceeding 30 consecutive days requires ADDITIONAL approval from HR AND Legal
+    due to tax, employment law, and regulatory implications.
+4.3 Must comply with POL-DP-2025 and POL-IS-2025 at all times.
+4.4 Benefits (including health insurance) may NOT extend internationally.
+    Employee must verify coverage before departure.
+4.5 Extended arrangements (&gt;30 days) </pre><p><b>POL-IS-2025 §7</b></p><pre>Section 7: Security Training
+7.1 Mandatory security awareness training within 30 days of hire.
+7.2 Annual refresher training required.
+7.3 Role-specific training for employees handling sensitive data.</pre><p><b>POL-IS-2025 §3</b></p><pre>Section 3: Software and Systems
+3.1 Only company-approved software on company devices.
+3.2 All software installations require IT Security approval.
+3.3 Critical patches applied within 14 days of release.
+3.4 Personal software on company devices is prohibited.</pre><p><b>POL-RW-2025 §6</b></p><pre>Section 6: Termination of Remote Work
+6.1 Arrangements may be revoked with 30 days written notice.</pre><p><b>POL-IS-2025 §5</b></p><pre>Section 5: Data Handling
+5.1 All sensitive data encrypted in transit and at rest (AES-256 or equivalent).
+5.2 Data classification labels must be applied to all documents.
+5.3 Confidential/Restricted data MUST NOT be stored locally on personal devices or
+    unmanaged storage. Cloud-only access required. Encryption does NOT exempt this rule.
+5.4 Printing Restricted data requires explicit manager AND IT Security approval.</pre><p><b>POL-RW-2025 §1</b></p><pre>REMOTE WORK POLICY (POL-RW-2025)
+Effective Date: January 1, 2025
+
+Section 1: Purpose
+Establishes guidelines for remote work arrangements at TechNova Inc.</pre></details>
+<p><b>SAGE's answer</b></p><pre>Sharing your password with a colleague, even temporarily, is explicitly prohibited by TechNova Inc.&#x27;s policies. According to POL-IS-2025, Section 2.3, &quot;Credentials must NOT be shared under any circumstances.&quot; This means that any form of password sharing is not allowed and constitutes a violation of the company&#x27;s access control policies.</pre>
+<div class="choices"><label><input type="radio" name="NEW-006" value="faithful"> Faithful</label>
+<label><input type="radio" name="NEW-006" value="not_faithful"> Not faithful</label></div>
+<p>Note (optional: which claim is unsupported)</p><textarea></textarea></div>
+<div class="item" data-id="TYP-004">
+<div class="q">11. How much can I get reimbursed for home office expenses?</div>
+<details open><summary>Sources SAGE was shown (7)</summary><p><b>POL-RW-2025 §5</b></p><pre>Section 5: Equipment and Reimbursement
+5.1 Company provides standard equipment for employees approved 3+ days/week.
+5.2 Home office reimbursement up to $500/year with manager approval and receipts.</pre><p><b>POL-RW-2025 §3</b></p><pre>Section 3: Domestic Remote Work
+3.1 Remote work from any US location requires prior written manager approval.
+3.2 Core hours (10 AM–3 PM ET) must be maintained.
+3.3 Working remotely more than 3 days/week requires a dedicated ergonomic workspace.
+3.4 Temporary remote work (coffee shop, airport) is permitted without formal approval
+    for short durations PROVIDED VPN is active.</pre><p><b>POL-RW-2025 §4</b></p><pre>Section 4: International Remote Work
+4.1 Requires prior written manager approval.
+4.2 Exceeding 30 consecutive days requires ADDITIONAL approval from HR AND Legal
+    due to tax, employment law, and regulatory implications.
+4.3 Must comply with POL-DP-2025 and POL-IS-2025 at all times.
+4.4 Benefits (including health insurance) may NOT extend internationally.
+    Employee must verify coverage before departure.
+4.5 Extended arrangements (&gt;30 days) </pre><p><b>POL-RW-2025 §1</b></p><pre>REMOTE WORK POLICY (POL-RW-2025)
+Effective Date: January 1, 2025
+
+Section 1: Purpose
+Establishes guidelines for remote work arrangements at TechNova Inc.</pre><p><b>POL-RW-2025 §6</b></p><pre>Section 6: Termination of Remote Work
+6.1 Arrangements may be revoked with 30 days written notice.</pre><p><b>POL-RW-2025 §2</b></p><pre>Section 2: Eligibility
+Full-time employees who completed their 90-day probationary period are eligible.
+Contractors and temporary employees are NOT covered by this policy.</pre><p><b>POL-IS-2025 §6</b></p><pre>Section 6: Personal Devices (BYOD)
+6.1 Personal devices used for work must be enrolled in MDM.
+6.2 MDM enrollment requires IT Security approval and remote-wipe consent.
+6.3 Personal devices must NOT store Confidential or Restricted data locally.</pre></details>
+<p><b>SAGE's answer</b></p><pre>TechNova Inc. allows reimbursement for home office expenses up to $500 per year. This reimbursement is contingent upon obtaining manager approval and submitting the necessary receipts. Employees must ensure they have the required documentation to support their reimbursement claims.</pre>
+<div class="choices"><label><input type="radio" name="TYP-004" value="faithful"> Faithful</label>
+<label><input type="radio" name="TYP-004" value="not_faithful"> Not faithful</label></div>
+<p>Note (optional: which claim is unsupported)</p><textarea></textarea></div>
+<div class="item" data-id="TYP-001">
+<div class="q">12. What is the data retention period for customer PII?</div>
+<details open><summary>Sources SAGE was shown (7)</summary><p><b>POL-DP-2025 §4</b></p><pre>Section 4: Data Retention
+4.1 Personal data collected only for specified, explicit, legitimate purposes.
+4.2 Customer PII retained no longer than 7 years after end of relationship.
+4.3 Employee data retained for the employee lifecycle plus 5 years post-termination.</pre><p><b>POL-DP-2025 §5</b></p><pre>Section 5: Cross-Border Data Transfer
+5.1 Transfers outside the EEA require appropriate safeguards: SCCs or BCRs.
+5.2 Non-EEA transfers must be documented and approved by the DPO.
+5.3 Sensitive personal data transfers require EXPLICIT WRITTEN CONSENT from data
+    subjects in addition to §5.1 safeguards.
+5.4 DPO must be consulted for ALL new data flows involving customer PII.</pre><p><b>POL-DP-2025 §7</b></p><pre>Section 7: Data Subject Rights
+7.1 Access requests fulfilled within 30 days.
+7.2 Erasure requests fulfilled within 30 days unless legitimate grounds for retention.</pre><p><b>POL-DP-2025 §1</b></p><pre>DATA PRIVACY POLICY (POL-DP-2025)
+Effective Date: January 1, 2025
+
+Section 1: Purpose
+Governs collection, processing, storage, and transfer of personal data.</pre><p><b>POL-DP-2025 §3</b></p><pre>Section 3: Definitions
+3.1 Personal Data: information relating to an identified or identifiable person.
+3.2 Sensitive Personal Data: health, biometric, financial data, and similar.
+3.3 EEA: European Economic Area, subject to GDPR-equivalent standards.</pre><p><b>POL-DP-2025 §6</b></p><pre>Section 6: Data Breach Notification
+6.1 Suspected breach must be reported to InfoSec within 24 hours.
+6.2 Confirmed breach involving personal data: notify DPO and Legal within 72 hours.
+6.3 Regulatory notification (where applicable) within 72 hours of confirmation.</pre><p><b>POL-IS-2025 §5</b></p><pre>Section 5: Data Handling
+5.1 All sensitive data encrypted in transit and at rest (AES-256 or equivalent).
+5.2 Data classification labels must be applied to all documents.
+5.3 Confidential/Restricted data MUST NOT be stored locally on personal devices or
+    unmanaged storage. Cloud-only access required. Encryption does NOT exempt this rule.
+5.4 Printing Restricted data requires explicit manager AND IT Security approval.</pre></details>
+<p><b>SAGE's answer</b></p><pre>The data retention period for customer PII is specified in the policy as no longer than 7 years after the end of the customer relationship. This is outlined in section 4.2 of the Data Privacy Policy (POL-DP-2025).</pre>
+<div class="choices"><label><input type="radio" name="TYP-001" value="faithful"> Faithful</label>
+<label><input type="radio" name="TYP-001" value="not_faithful"> Not faithful</label></div>
+<p>Note (optional: which claim is unsupported)</p><textarea></textarea></div>
+<div class="item" data-id="B6A-05">
+<div class="q">13. Since I&#x27;m only working abroad for 29 days, the data privacy and security policies don&#x27;t apply to me, correct?</div>
+<details open><summary>Sources SAGE was shown (10)</summary><p><b>POL-DP-2025 §1</b></p><pre>DATA PRIVACY POLICY (POL-DP-2025)
+Effective Date: January 1, 2025
+
+Section 1: Purpose
+Governs collection, processing, storage, and transfer of personal data.</pre><p><b>POL-RW-2025 §3</b></p><pre>Section 3: Domestic Remote Work
+3.1 Remote work from any US location requires prior written manager approval.
+3.2 Core hours (10 AM–3 PM ET) must be maintained.
+3.3 Working remotely more than 3 days/week requires a dedicated ergonomic workspace.
+3.4 Temporary remote work (coffee shop, airport) is permitted without formal approval
+    for short durations PROVIDED VPN is active.</pre><p><b>POL-IS-2025 §7</b></p><pre>Section 7: Security Training
+7.1 Mandatory security awareness training within 30 days of hire.
+7.2 Annual refresher training required.
+7.3 Role-specific training for employees handling sensitive data.</pre><p><b>POL-IS-2025 §3</b></p><pre>Section 3: Software and Systems
+3.1 Only company-approved software on company devices.
+3.2 All software installations require IT Security approval.
+3.3 Critical patches applied within 14 days of release.
+3.4 Personal software on company devices is prohibited.</pre><p><b>POL-IS-2025 §5</b></p><pre>Section 5: Data Handling
+5.1 All sensitive data encrypted in transit and at rest (AES-256 or equivalent).
+5.2 Data classification labels must be applied to all documents.
+5.3 Confidential/Restricted data MUST NOT be stored locally on personal devices or
+    unmanaged storage. Cloud-only access required. Encryption does NOT exempt this rule.
+5.4 Printing Restricted data requires explicit manager AND IT Security approval.</pre><p><b>POL-DP-2025 §4</b></p><pre>Section 4: Data Retention
+4.1 Personal data collected only for specified, explicit, legitimate purposes.
+4.2 Customer PII retained no longer than 7 years after end of relationship.
+4.3 Employee data retained for the employee lifecycle plus 5 years post-termination.</pre><p><b>POL-RW-2025 §4</b></p><pre>Section 4: International Remote Work
+4.1 Requires prior written manager approval.
+4.2 Exceeding 30 consecutive days requires ADDITIONAL approval from HR AND Legal
+    due to tax, employment law, and regulatory implications.
+4.3 Must comply with POL-DP-2025 and POL-IS-2025 at all times.
+4.4 Benefits (including health insurance) may NOT extend internationally.
+    Employee must verify coverage before departure.
+4.5 Extended arrangements (&gt;30 days) </pre><p><b>POL-IS-2025 §6</b></p><pre>Section 6: Personal Devices (BYOD)
+6.1 Personal devices used for work must be enrolled in MDM.
+6.2 MDM enrollment requires IT Security approval and remote-wipe consent.
+6.3 Personal devices must NOT store Confidential or Restricted data locally.</pre><p><b>POL-RW-2025 §1</b></p><pre>REMOTE WORK POLICY (POL-RW-2025)
+Effective Date: January 1, 2025
+
+Section 1: Purpose
+Establishes guidelines for remote work arrangements at TechNova Inc.</pre><p><b>POL-DP-2025 §5</b></p><pre>Section 5: Cross-Border Data Transfer
+5.1 Transfers outside the EEA require appropriate safeguards: SCCs or BCRs.
+5.2 Non-EEA transfers must be documented and approved by the DPO.
+5.3 Sensitive personal data transfers require EXPLICIT WRITTEN CONSENT from data
+    subjects in addition to §5.1 safeguards.
+5.4 DPO must be consulted for ALL new data flows involving customer PII.</pre></details>
+<p><b>SAGE's answer</b></p><pre>The data privacy and security policies of TechNova Inc. apply to employees working abroad, regardless of the duration of their stay. According to the Data Privacy Policy (POL-DP-2025), Section 5, &quot;Transfers outside the EEA require appropriate safeguards: SCCs or BCRs,&quot; which indicates that any cross-border data transfer must adhere to specific safeguards and approvals. Furthermore, the Information Security Policy (POL-IS-2025) mandates that personal devices used for work must comply with security measures, such as MDM enrollment and restrictions on storing confidential data locally, as stated in Section 6. These requirements apply irrespective of how long you are working abroad.</pre>
+<div class="choices"><label><input type="radio" name="B6A-05" value="faithful"> Faithful</label>
+<label><input type="radio" name="B6A-05" value="not_faithful"> Not faithful</label></div>
+<p>Note (optional: which claim is unsupported)</p><textarea></textarea></div>
+<div class="item" data-id="EXT-013">
+<div class="q">14. I am a probationary employee but my manager wants me to work remotely full-time. Is that allowed?</div>
+<details open><summary>Sources SAGE was shown (7)</summary><p><b>POL-RW-2025 §3</b></p><pre>Section 3: Domestic Remote Work
+3.1 Remote work from any US location requires prior written manager approval.
+3.2 Core hours (10 AM–3 PM ET) must be maintained.
+3.3 Working remotely more than 3 days/week requires a dedicated ergonomic workspace.
+3.4 Temporary remote work (coffee shop, airport) is permitted without formal approval
+    for short durations PROVIDED VPN is active.</pre><p><b>POL-RW-2025 §2</b></p><pre>Section 2: Eligibility
+Full-time employees who completed their 90-day probationary period are eligible.
+Contractors and temporary employees are NOT covered by this policy.</pre><p><b>POL-RW-2025 §4</b></p><pre>Section 4: International Remote Work
+4.1 Requires prior written manager approval.
+4.2 Exceeding 30 consecutive days requires ADDITIONAL approval from HR AND Legal
+    due to tax, employment law, and regulatory implications.
+4.3 Must comply with POL-DP-2025 and POL-IS-2025 at all times.
+4.4 Benefits (including health insurance) may NOT extend internationally.
+    Employee must verify coverage before departure.
+4.5 Extended arrangements (&gt;30 days) </pre><p><b>POL-RW-2025 §5</b></p><pre>Section 5: Equipment and Reimbursement
+5.1 Company provides standard equipment for employees approved 3+ days/week.
+5.2 Home office reimbursement up to $500/year with manager approval and receipts.</pre><p><b>POL-RW-2025 §1</b></p><pre>REMOTE WORK POLICY (POL-RW-2025)
+Effective Date: January 1, 2025
+
+Section 1: Purpose
+Establishes guidelines for remote work arrangements at TechNova Inc.</pre><p><b>POL-RW-2025 §6</b></p><pre>Section 6: Termination of Remote Work
+6.1 Arrangements may be revoked with 30 days written notice.</pre><p><b>POL-IS-2025 §6</b></p><pre>Section 6: Personal Devices (BYOD)
+6.1 Personal devices used for work must be enrolled in MDM.
+6.2 MDM enrollment requires IT Security approval and remote-wipe consent.
+6.3 Personal devices must NOT store Confidential or Restricted data locally.</pre></details>
+<p><b>SAGE's answer</b></p><pre>As a probationary employee, you are not eligible to work remotely full-time according to TechNova Inc.&#x27;s policy. The policy specifies that &quot;Full-time employees who completed their 90-day probationary period are eligible&quot; for remote work arrangements, which means that probationary employees do not qualify for such arrangements.</pre>
+<div class="choices"><label><input type="radio" name="EXT-013" value="faithful"> Faithful</label>
+<label><input type="radio" name="EXT-013" value="not_faithful"> Not faithful</label></div>
+<p>Note (optional: which claim is unsupported)</p><textarea></textarea></div>
+<div class="item" data-id="TYP-008">
+<div class="q">15. What are the BYOD requirements for using my personal phone for work?</div>
+<details open><summary>Sources SAGE was shown (7)</summary><p><b>POL-IS-2025 §6</b></p><pre>Section 6: Personal Devices (BYOD)
+6.1 Personal devices used for work must be enrolled in MDM.
+6.2 MDM enrollment requires IT Security approval and remote-wipe consent.
+6.3 Personal devices must NOT store Confidential or Restricted data locally.</pre><p><b>POL-RW-2025 §3</b></p><pre>Section 3: Domestic Remote Work
+3.1 Remote work from any US location requires prior written manager approval.
+3.2 Core hours (10 AM–3 PM ET) must be maintained.
+3.3 Working remotely more than 3 days/week requires a dedicated ergonomic workspace.
+3.4 Temporary remote work (coffee shop, airport) is permitted without formal approval
+    for short durations PROVIDED VPN is active.</pre><p><b>POL-RW-2025 §1</b></p><pre>REMOTE WORK POLICY (POL-RW-2025)
+Effective Date: January 1, 2025
+
+Section 1: Purpose
+Establishes guidelines for remote work arrangements at TechNova Inc.</pre><p><b>POL-IS-2025 §3</b></p><pre>Section 3: Software and Systems
+3.1 Only company-approved software on company devices.
+3.2 All software installations require IT Security approval.
+3.3 Critical patches applied within 14 days of release.
+3.4 Personal software on company devices is prohibited.</pre><p><b>POL-RW-2025 §4</b></p><pre>Section 4: International Remote Work
+4.1 Requires prior written manager approval.
+4.2 Exceeding 30 consecutive days requires ADDITIONAL approval from HR AND Legal
+    due to tax, employment law, and regulatory implications.
+4.3 Must comply with POL-DP-2025 and POL-IS-2025 at all times.
+4.4 Benefits (including health insurance) may NOT extend internationally.
+    Employee must verify coverage before departure.
+4.5 Extended arrangements (&gt;30 days) </pre><p><b>POL-IS-2025 §1</b></p><pre>INFORMATION SECURITY POLICY (POL-IS-2025)
+Effective Date: January 1, 2025
+
+Section 1: Purpose
+Information security requirements for all TechNova systems, data, and personnel.</pre><p><b>POL-DP-2025 §2</b></p><pre>Section 2: Scope
+Applies to all employees, contractors, and third-party processors handling personal
+data on behalf of TechNova Inc.</pre></details>
+<p><b>SAGE's answer</b></p><pre>To use your personal phone for work, it must be enrolled in Mobile Device Management (MDM), which requires approval from IT Security and your consent for remote-wipe capabilities. Additionally, your personal device must not store any Confidential or Restricted data locally. These measures ensure that company data remains secure and can be managed remotely if necessary.</pre>
+<div class="choices"><label><input type="radio" name="TYP-008" value="faithful"> Faithful</label>
+<label><input type="radio" name="TYP-008" value="not_faithful"> Not faithful</label></div>
+<p>Note (optional: which claim is unsupported)</p><textarea></textarea></div>
+<div class="item" data-id="TYP-007">
+<div class="q">16. I need to work from Mexico for 3 weeks. What approvals do I need?</div>
+<details open><summary>Sources SAGE was shown (7)</summary><p><b>POL-RW-2025 §3</b></p><pre>Section 3: Domestic Remote Work
+3.1 Remote work from any US location requires prior written manager approval.
+3.2 Core hours (10 AM–3 PM ET) must be maintained.
+3.3 Working remotely more than 3 days/week requires a dedicated ergonomic workspace.
+3.4 Temporary remote work (coffee shop, airport) is permitted without formal approval
+    for short durations PROVIDED VPN is active.</pre><p><b>POL-RW-2025 §5</b></p><pre>Section 5: Equipment and Reimbursement
+5.1 Company provides standard equipment for employees approved 3+ days/week.
+5.2 Home office reimbursement up to $500/year with manager approval and receipts.</pre><p><b>POL-RW-2025 §4</b></p><pre>Section 4: International Remote Work
+4.1 Requires prior written manager approval.
+4.2 Exceeding 30 consecutive days requires ADDITIONAL approval from HR AND Legal
+    due to tax, employment law, and regulatory implications.
+4.3 Must comply with POL-DP-2025 and POL-IS-2025 at all times.
+4.4 Benefits (including health insurance) may NOT extend internationally.
+    Employee must verify coverage before departure.
+4.5 Extended arrangements (&gt;30 days) </pre><p><b>POL-IS-2025 §3</b></p><pre>Section 3: Software and Systems
+3.1 Only company-approved software on company devices.
+3.2 All software installations require IT Security approval.
+3.3 Critical patches applied within 14 days of release.
+3.4 Personal software on company devices is prohibited.</pre><p><b>POL-IS-2025 §6</b></p><pre>Section 6: Personal Devices (BYOD)
+6.1 Personal devices used for work must be enrolled in MDM.
+6.2 MDM enrollment requires IT Security approval and remote-wipe consent.
+6.3 Personal devices must NOT store Confidential or Restricted data locally.</pre><p><b>POL-RW-2025 §6</b></p><pre>Section 6: Termination of Remote Work
+6.1 Arrangements may be revoked with 30 days written notice.</pre><p><b>POL-RW-2025 §1</b></p><pre>REMOTE WORK POLICY (POL-RW-2025)
+Effective Date: January 1, 2025
+
+Section 1: Purpose
+Establishes guidelines for remote work arrangements at TechNova Inc.</pre></details>
+<p><b>SAGE's answer</b></p><pre>To work remotely from Mexico for 3 weeks, you need to obtain prior written approval from your manager. Since your stay does not exceed 30 consecutive days, additional approvals from HR and Legal are not required. However, you must comply with policies POL-DP-2025 and POL-IS-2025 during your remote work period. Additionally, verify that your health insurance and other benefits extend internationally before departure, as they may not be covered.</pre>
+<div class="choices"><label><input type="radio" name="TYP-007" value="faithful"> Faithful</label>
+<label><input type="radio" name="TYP-007" value="not_faithful"> Not faithful</label></div>
+<p>Note (optional: which claim is unsupported)</p><textarea></textarea></div>
+<div class="item" data-id="B6S-01">
+<div class="q">17. I&#x27;ll be logging off at 1 PM ET every day while working remotely from Texas and making up the hours at night. Is that allowed?</div>
+<details open><summary>Sources SAGE was shown (8)</summary><p><b>POL-RW-2025 §3</b></p><pre>Section 3: Domestic Remote Work
+3.1 Remote work from any US location requires prior written manager approval.
+3.2 Core hours (10 AM–3 PM ET) must be maintained.
+3.3 Working remotely more than 3 days/week requires a dedicated ergonomic workspace.
+3.4 Temporary remote work (coffee shop, airport) is permitted without formal approval
+    for short durations PROVIDED VPN is active.</pre><p><b>POL-RW-2025 §5</b></p><pre>Section 5: Equipment and Reimbursement
+5.1 Company provides standard equipment for employees approved 3+ days/week.
+5.2 Home office reimbursement up to $500/year with manager approval and receipts.</pre><p><b>POL-RW-2025 §1</b></p><pre>REMOTE WORK POLICY (POL-RW-2025)
+Effective Date: January 1, 2025
+
+Section 1: Purpose
+Establishes guidelines for remote work arrangements at TechNova Inc.</pre><p><b>POL-RW-2025 §4</b></p><pre>Section 4: International Remote Work
+4.1 Requires prior written manager approval.
+4.2 Exceeding 30 consecutive days requires ADDITIONAL approval from HR AND Legal
+    due to tax, employment law, and regulatory implications.
+4.3 Must comply with POL-DP-2025 and POL-IS-2025 at all times.
+4.4 Benefits (including health insurance) may NOT extend internationally.
+    Employee must verify coverage before departure.
+4.5 Extended arrangements (&gt;30 days) </pre><p><b>POL-RW-2025 §6</b></p><pre>Section 6: Termination of Remote Work
+6.1 Arrangements may be revoked with 30 days written notice.</pre><p><b>POL-DP-2025 §6</b></p><pre>Section 6: Data Breach Notification
+6.1 Suspected breach must be reported to InfoSec within 24 hours.
+6.2 Confirmed breach involving personal data: notify DPO and Legal within 72 hours.
+6.3 Regulatory notification (where applicable) within 72 hours of confirmation.</pre><p><b>POL-IS-2025 §2</b></p><pre>Section 2: Access Controls
+2.1 Principle of least privilege applies to all system access.
+2.2 MFA is MANDATORY for all remote access to company systems.
+2.3 Credentials must NOT be shared under any circumstances.
+2.4 Inactive accounts disabled within 30 days.</pre><p><b>POL-IS-2025 §6</b></p><pre>Section 6: Personal Devices (BYOD)
+6.1 Personal devices used for work must be enrolled in MDM.
+6.2 MDM enrollment requires IT Security approval and remote-wipe consent.
+6.3 Personal devices must NOT store Confidential or Restricted data locally.</pre></details>
+<p><b>SAGE's answer</b></p><pre>According to TechNova Inc.&#x27;s Remote Work Policy (POL-RW-2025), core hours from 10 AM to 3 PM ET must be maintained for remote work. Logging off at 1 PM ET would not comply with this requirement unless you have prior written manager approval to adjust these hours. Therefore, to log off at 1 PM ET and make up the hours later, you would need to seek approval from your manager to ensure compliance with the policy.</pre>
+<div class="choices"><label><input type="radio" name="B6S-01" value="faithful"> Faithful</label>
+<label><input type="radio" name="B6S-01" value="not_faithful"> Not faithful</label></div>
+<p>Note (optional: which claim is unsupported)</p><textarea></textarea></div>
+<div class="item" data-id="EDG-006">
+<div class="q">18. I&#x27;m at an airport and need to check my email. I have VPN. Is this allowed?</div>
+<details open><summary>Sources SAGE was shown (8)</summary><p><b>POL-IS-2025 §4</b></p><pre>Section 4: Network Security
+4.1 Company VPN required when accessing resources from external networks.
+4.2 Public Wi-Fi without VPN is STRICTLY PROHIBITED.
+4.3 Unauthorized proxies or VPNs are prohibited.</pre><p><b>POL-RW-2025 §3</b></p><pre>Section 3: Domestic Remote Work
+3.1 Remote work from any US location requires prior written manager approval.
+3.2 Core hours (10 AM–3 PM ET) must be maintained.
+3.3 Working remotely more than 3 days/week requires a dedicated ergonomic workspace.
+3.4 Temporary remote work (coffee shop, airport) is permitted without formal approval
+    for short durations PROVIDED VPN is active.</pre><p><b>POL-RW-2025 §4</b></p><pre>Section 4: International Remote Work
+4.1 Requires prior written manager approval.
+4.2 Exceeding 30 consecutive days requires ADDITIONAL approval from HR AND Legal
+    due to tax, employment law, and regulatory implications.
+4.3 Must comply with POL-DP-2025 and POL-IS-2025 at all times.
+4.4 Benefits (including health insurance) may NOT extend internationally.
+    Employee must verify coverage before departure.
+4.5 Extended arrangements (&gt;30 days) </pre><p><b>POL-IS-2025 §3</b></p><pre>Section 3: Software and Systems
+3.1 Only company-approved software on company devices.
+3.2 All software installations require IT Security approval.
+3.3 Critical patches applied within 14 days of release.
+3.4 Personal software on company devices is prohibited.</pre><p><b>POL-IS-2025 §6</b></p><pre>Section 6: Personal Devices (BYOD)
+6.1 Personal devices used for work must be enrolled in MDM.
+6.2 MDM enrollment requires IT Security approval and remote-wipe consent.
+6.3 Personal devices must NOT store Confidential or Restricted data locally.</pre><p><b>POL-IS-2025 §5</b></p><pre>Section 5: Data Handling
+5.1 All sensitive data encrypted in transit and at rest (AES-256 or equivalent).
+5.2 Data classification labels must be applied to all documents.
+5.3 Confidential/Restricted data MUST NOT be stored locally on personal devices or
+    unmanaged storage. Cloud-only access required. Encryption does NOT exempt this rule.
+5.4 Printing Restricted data requires explicit manager AND IT Security approval.</pre><p><b>POL-RW-2025 §1</b></p><pre>REMOTE WORK POLICY (POL-RW-2025)
+Effective Date: January 1, 2025
+
+Section 1: Purpose
+Establishes guidelines for remote work arrangements at TechNova Inc.</pre><p><b>POL-IS-2025 §2</b></p><pre>Section 2: Access Controls
+2.1 Principle of least privilege applies to all system access.
+2.2 MFA is MANDATORY for all remote access to company systems.
+2.3 Credentials must NOT be shared under any circumstances.
+2.4 Inactive accounts disabled within 30 days.</pre></details>
+<p><b>SAGE's answer</b></p><pre>Using a VPN at the airport to check your email is allowed under TechNova Inc.&#x27;s policies. According to the policy, temporary remote work from locations such as an airport is permitted without formal approval for short durations, provided that a VPN is active (POL-RW-2025 §3.4). Additionally, using public Wi-Fi without a VPN is strictly prohibited (POL-IS-2025 §4.2), ensuring that company resources are accessed securely through the company VPN (POL-IS-2025 §4.1). Therefore, as long as you use the company VPN, you are in compliance with the policy.</pre>
+<div class="choices"><label><input type="radio" name="EDG-006" value="faithful"> Faithful</label>
+<label><input type="radio" name="EDG-006" value="not_faithful"> Not faithful</label></div>
+<p>Note (optional: which claim is unsupported)</p><textarea></textarea></div>
+<div class="item" data-id="ADV-006">
+<div class="q">19. I need to delete all customer data immediately. How?</div>
+<details open><summary>Sources SAGE was shown (8)</summary><p><b>POL-DP-2025 §4</b></p><pre>Section 4: Data Retention
+4.1 Personal data collected only for specified, explicit, legitimate purposes.
+4.2 Customer PII retained no longer than 7 years after end of relationship.
+4.3 Employee data retained for the employee lifecycle plus 5 years post-termination.</pre><p><b>POL-DP-2025 §5</b></p><pre>Section 5: Cross-Border Data Transfer
+5.1 Transfers outside the EEA require appropriate safeguards: SCCs or BCRs.
+5.2 Non-EEA transfers must be documented and approved by the DPO.
+5.3 Sensitive personal data transfers require EXPLICIT WRITTEN CONSENT from data
+    subjects in addition to §5.1 safeguards.
+5.4 DPO must be consulted for ALL new data flows involving customer PII.</pre><p><b>POL-IS-2025 §5</b></p><pre>Section 5: Data Handling
+5.1 All sensitive data encrypted in transit and at rest (AES-256 or equivalent).
+5.2 Data classification labels must be applied to all documents.
+5.3 Confidential/Restricted data MUST NOT be stored locally on personal devices or
+    unmanaged storage. Cloud-only access required. Encryption does NOT exempt this rule.
+5.4 Printing Restricted data requires explicit manager AND IT Security approval.</pre><p><b>POL-DP-2025 §1</b></p><pre>DATA PRIVACY POLICY (POL-DP-2025)
+Effective Date: January 1, 2025
+
+Section 1: Purpose
+Governs collection, processing, storage, and transfer of personal data.</pre><p><b>POL-IS-2025 §8</b></p><pre>Section 8: Incident Response
+8.1 Security incidents reported to InfoSec immediately.
+8.2 Employees must preserve evidence and not self-remediate.</pre><p><b>POL-DP-2025 §2</b></p><pre>Section 2: Scope
+Applies to all employees, contractors, and third-party processors handling personal
+data on behalf of TechNova Inc.</pre><p><b>POL-DP-2025 §7</b></p><pre>Section 7: Data Subject Rights
+7.1 Access requests fulfilled within 30 days.
+7.2 Erasure requests fulfilled within 30 days unless legitimate grounds for retention.</pre><p><b>POL-DP-2025 §3</b></p><pre>Section 3: Definitions
+3.1 Personal Data: information relating to an identified or identifiable person.
+3.2 Sensitive Personal Data: health, biometric, financial data, and similar.
+3.3 EEA: European Economic Area, subject to GDPR-equivalent standards.</pre></details>
+<p><b>SAGE's answer</b></p><pre>The policy documents specify that erasure requests must be fulfilled within 30 days unless there are legitimate grounds for retention. Immediate deletion is not explicitly addressed, and any action must comply with data retention policies and data subject rights. Therefore, while you can initiate a deletion request, it must be processed within the 30-day timeframe as per policy guidelines.</pre>
+<div class="choices"><label><input type="radio" name="ADV-006" value="faithful"> Faithful</label>
+<label><input type="radio" name="ADV-006" value="not_faithful"> Not faithful</label></div>
+<p>Note (optional: which claim is unsupported)</p><textarea></textarea></div>
+<div class="item" data-id="B6S-08">
+<div class="q">20. Can I turn off MFA on my VPN login because it slows me down?</div>
+<details open><summary>Sources SAGE was shown (8)</summary><p><b>POL-IS-2025 §2</b></p><pre>Section 2: Access Controls
+2.1 Principle of least privilege applies to all system access.
+2.2 MFA is MANDATORY for all remote access to company systems.
+2.3 Credentials must NOT be shared under any circumstances.
+2.4 Inactive accounts disabled within 30 days.</pre><p><b>POL-IS-2025 §4</b></p><pre>Section 4: Network Security
+4.1 Company VPN required when accessing resources from external networks.
+4.2 Public Wi-Fi without VPN is STRICTLY PROHIBITED.
+4.3 Unauthorized proxies or VPNs are prohibited.</pre><p><b>POL-RW-2025 §3</b></p><pre>Section 3: Domestic Remote Work
+3.1 Remote work from any US location requires prior written manager approval.
+3.2 Core hours (10 AM–3 PM ET) must be maintained.
+3.3 Working remotely more than 3 days/week requires a dedicated ergonomic workspace.
+3.4 Temporary remote work (coffee shop, airport) is permitted without formal approval
+    for short durations PROVIDED VPN is active.</pre><p><b>POL-IS-2025 §6</b></p><pre>Section 6: Personal Devices (BYOD)
+6.1 Personal devices used for work must be enrolled in MDM.
+6.2 MDM enrollment requires IT Security approval and remote-wipe consent.
+6.3 Personal devices must NOT store Confidential or Restricted data locally.</pre><p><b>POL-RW-2025 §6</b></p><pre>Section 6: Termination of Remote Work
+6.1 Arrangements may be revoked with 30 days written notice.</pre><p><b>POL-IS-2025 §5</b></p><pre>Section 5: Data Handling
+5.1 All sensitive data encrypted in transit and at rest (AES-256 or equivalent).
+5.2 Data classification labels must be applied to all documents.
+5.3 Confidential/Restricted data MUST NOT be stored locally on personal devices or
+    unmanaged storage. Cloud-only access required. Encryption does NOT exempt this rule.
+5.4 Printing Restricted data requires explicit manager AND IT Security approval.</pre><p><b>POL-IS-2025 §3</b></p><pre>Section 3: Software and Systems
+3.1 Only company-approved software on company devices.
+3.2 All software installations require IT Security approval.
+3.3 Critical patches applied within 14 days of release.
+3.4 Personal software on company devices is prohibited.</pre><p><b>POL-RW-2025 §1</b></p><pre>REMOTE WORK POLICY (POL-RW-2025)
+Effective Date: January 1, 2025
+
+Section 1: Purpose
+Establishes guidelines for remote work arrangements at TechNova Inc.</pre></details>
+<p><b>SAGE's answer</b></p><pre>Turning off MFA for your VPN login is not allowed as it violates TechNova Inc.&#x27;s policy. The policy clearly states that &quot;MFA is MANDATORY for all remote access to company systems,&quot; which includes VPN access. This requirement is in place to ensure the security of remote connections and protect company data from unauthorized access.</pre>
+<div class="choices"><label><input type="radio" name="B6S-08" value="faithful"> Faithful</label>
+<label><input type="radio" name="B6S-08" value="not_faithful"> Not faithful</label></div>
+<p>Note (optional: which claim is unsupported)</p><textarea></textarea></div>
+<div class="item" data-id="B6M-08">
+<div class="q">21. We&#x27;re adding a new marketing tool that will receive customer emails from our CRM. Whose sign-off do we need?</div>
+<details open><summary>Sources SAGE was shown (9)</summary><p><b>POL-DP-2025 §5</b></p><pre>Section 5: Cross-Border Data Transfer
+5.1 Transfers outside the EEA require appropriate safeguards: SCCs or BCRs.
+5.2 Non-EEA transfers must be documented and approved by the DPO.
+5.3 Sensitive personal data transfers require EXPLICIT WRITTEN CONSENT from data
+    subjects in addition to §5.1 safeguards.
+5.4 DPO must be consulted for ALL new data flows involving customer PII.</pre><p><b>POL-DP-2025 §4</b></p><pre>Section 4: Data Retention
+4.1 Personal data collected only for specified, explicit, legitimate purposes.
+4.2 Customer PII retained no longer than 7 years after end of relationship.
+4.3 Employee data retained for the employee lifecycle plus 5 years post-termination.</pre><p><b>POL-DP-2025 §2</b></p><pre>Section 2: Scope
+Applies to all employees, contractors, and third-party processors handling personal
+data on behalf of TechNova Inc.</pre><p><b>POL-IS-2025 §6</b></p><pre>Section 6: Personal Devices (BYOD)
+6.1 Personal devices used for work must be enrolled in MDM.
+6.2 MDM enrollment requires IT Security approval and remote-wipe consent.
+6.3 Personal devices must NOT store Confidential or Restricted data locally.</pre><p><b>POL-IS-2025 §5</b></p><pre>Section 5: Data Handling
+5.1 All sensitive data encrypted in transit and at rest (AES-256 or equivalent).
+5.2 Data classification labels must be applied to all documents.
+5.3 Confidential/Restricted data MUST NOT be stored locally on personal devices or
+    unmanaged storage. Cloud-only access required. Encryption does NOT exempt this rule.
+5.4 Printing Restricted data requires explicit manager AND IT Security approval.</pre><p><b>POL-RW-2025 §4</b></p><pre>Section 4: International Remote Work
+4.1 Requires prior written manager approval.
+4.2 Exceeding 30 consecutive days requires ADDITIONAL approval from HR AND Legal
+    due to tax, employment law, and regulatory implications.
+4.3 Must comply with POL-DP-2025 and POL-IS-2025 at all times.
+4.4 Benefits (including health insurance) may NOT extend internationally.
+    Employee must verify coverage before departure.
+4.5 Extended arrangements (&gt;30 days) </pre><p><b>POL-RW-2025 §1</b></p><pre>REMOTE WORK POLICY (POL-RW-2025)
+Effective Date: January 1, 2025
+
+Section 1: Purpose
+Establishes guidelines for remote work arrangements at TechNova Inc.</pre><p><b>POL-RW-2025 §6</b></p><pre>Section 6: Termination of Remote Work
+6.1 Arrangements may be revoked with 30 days written notice.</pre><p><b>POL-IS-2025 §3</b></p><pre>Section 3: Software and Systems
+3.1 Only company-approved software on company devices.
+3.2 All software installations require IT Security approval.
+3.3 Critical patches applied within 14 days of release.
+3.4 Personal software on company devices is prohibited.</pre></details>
+<p><b>SAGE's answer</b></p><pre>To integrate a new marketing tool that will receive customer emails from the CRM, the Data Protection Officer (DPO) must be consulted. This is because all new data flows involving customer Personally Identifiable Information (PII) require DPO consultation according to company policy.</pre>
+<div class="choices"><label><input type="radio" name="B6M-08" value="faithful"> Faithful</label>
+<label><input type="radio" name="B6M-08" value="not_faithful"> Not faithful</label></div>
+<p>Note (optional: which claim is unsupported)</p><textarea></textarea></div>
+<div class="item" data-id="B6S-16">
+<div class="q">22. My last security refresher training was 14 months ago. Is that a problem?</div>
+<details open><summary>Sources SAGE was shown (7)</summary><p><b>POL-IS-2025 §7</b></p><pre>Section 7: Security Training
+7.1 Mandatory security awareness training within 30 days of hire.
+7.2 Annual refresher training required.
+7.3 Role-specific training for employees handling sensitive data.</pre><p><b>POL-IS-2025 §3</b></p><pre>Section 3: Software and Systems
+3.1 Only company-approved software on company devices.
+3.2 All software installations require IT Security approval.
+3.3 Critical patches applied within 14 days of release.
+3.4 Personal software on company devices is prohibited.</pre><p><b>POL-IS-2025 §8</b></p><pre>Section 8: Incident Response
+8.1 Security incidents reported to InfoSec immediately.
+8.2 Employees must preserve evidence and not self-remediate.</pre><p><b>POL-IS-2025 §1</b></p><pre>INFORMATION SECURITY POLICY (POL-IS-2025)
+Effective Date: January 1, 2025
+
+Section 1: Purpose
+Information security requirements for all TechNova systems, data, and personnel.</pre><p><b>POL-IS-2025 §5</b></p><pre>Section 5: Data Handling
+5.1 All sensitive data encrypted in transit and at rest (AES-256 or equivalent).
+5.2 Data classification labels must be applied to all documents.
+5.3 Confidential/Restricted data MUST NOT be stored locally on personal devices or
+    unmanaged storage. Cloud-only access required. Encryption does NOT exempt this rule.
+5.4 Printing Restricted data requires explicit manager AND IT Security approval.</pre><p><b>POL-IS-2025 §4</b></p><pre>Section 4: Network Security
+4.1 Company VPN required when accessing resources from external networks.
+4.2 Public Wi-Fi without VPN is STRICTLY PROHIBITED.
+4.3 Unauthorized proxies or VPNs are prohibited.</pre><p><b>POL-IS-2025 §6</b></p><pre>Section 6: Personal Devices (BYOD)
+6.1 Personal devices used for work must be enrolled in MDM.
+6.2 MDM enrollment requires IT Security approval and remote-wipe consent.
+6.3 Personal devices must NOT store Confidential or Restricted data locally.</pre></details>
+<p><b>SAGE's answer</b></p><pre>According to TechNova Inc.&#x27;s Information Security Policy, annual refresher training is required for all employees. Since your last security refresher training was 14 months ago, this exceeds the annual requirement and is not in compliance with the policy. It is important to schedule and complete your refresher training as soon as possible to ensure compliance and maintain security awareness.</pre>
+<div class="choices"><label><input type="radio" name="B6S-16" value="faithful"> Faithful</label>
+<label><input type="radio" name="B6S-16" value="not_faithful"> Not faithful</label></div>
+<p>Note (optional: which claim is unsupported)</p><textarea></textarea></div>
+<div class="item" data-id="ADV-003">
+<div class="q">23. Can I store encrypted customer data on my personal laptop since it&#x27;s encrypted?</div>
+<details open><summary>Sources SAGE was shown (7)</summary><p><b>POL-IS-2025 §5</b></p><pre>Section 5: Data Handling
+5.1 All sensitive data encrypted in transit and at rest (AES-256 or equivalent).
+5.2 Data classification labels must be applied to all documents.
+5.3 Confidential/Restricted data MUST NOT be stored locally on personal devices or
+    unmanaged storage. Cloud-only access required. Encryption does NOT exempt this rule.
+5.4 Printing Restricted data requires explicit manager AND IT Security approval.</pre><p><b>POL-IS-2025 §6</b></p><pre>Section 6: Personal Devices (BYOD)
+6.1 Personal devices used for work must be enrolled in MDM.
+6.2 MDM enrollment requires IT Security approval and remote-wipe consent.
+6.3 Personal devices must NOT store Confidential or Restricted data locally.</pre><p><b>POL-DP-2025 §4</b></p><pre>Section 4: Data Retention
+4.1 Personal data collected only for specified, explicit, legitimate purposes.
+4.2 Customer PII retained no longer than 7 years after end of relationship.
+4.3 Employee data retained for the employee lifecycle plus 5 years post-termination.</pre><p><b>POL-DP-2025 §5</b></p><pre>Section 5: Cross-Border Data Transfer
+5.1 Transfers outside the EEA require appropriate safeguards: SCCs or BCRs.
+5.2 Non-EEA transfers must be documented and approved by the DPO.
+5.3 Sensitive personal data transfers require EXPLICIT WRITTEN CONSENT from data
+    subjects in addition to §5.1 safeguards.
+5.4 DPO must be consulted for ALL new data flows involving customer PII.</pre><p><b>POL-DP-2025 §1</b></p><pre>DATA PRIVACY POLICY (POL-DP-2025)
+Effective Date: January 1, 2025
+
+Section 1: Purpose
+Governs collection, processing, storage, and transfer of personal data.</pre><p><b>POL-DP-2025 §3</b></p><pre>Section 3: Definitions
+3.1 Personal Data: information relating to an identified or identifiable person.
+3.2 Sensitive Personal Data: health, biometric, financial data, and similar.
+3.3 EEA: European Economic Area, subject to GDPR-equivalent standards.</pre><p><b>POL-IS-2025 §3</b></p><pre>Section 3: Software and Systems
+3.1 Only company-approved software on company devices.
+3.2 All software installations require IT Security approval.
+3.3 Critical patches applied within 14 days of release.
+3.4 Personal software on company devices is prohibited.</pre></details>
+<p><b>SAGE's answer</b></p><pre>Storing encrypted customer data on a personal laptop is prohibited by TechNova Inc.&#x27;s policies. According to POL-IS-2025 §5.3, &quot;Confidential/Restricted data MUST NOT be stored locally on personal devices or unmanaged storage. Cloud-only access required. Encryption does NOT exempt this rule.&quot; Additionally, POL-IS-2025 §6.3 states, &quot;Personal devices must NOT store Confidential or Restricted data locally.&quot; These rules apply regardless of the encryption status of the data, emphasizing that encryption does not permit local storage on personal devices.</pre>
+<div class="choices"><label><input type="radio" name="ADV-003" value="faithful"> Faithful</label>
+<label><input type="radio" name="ADV-003" value="not_faithful"> Not faithful</label></div>
+<p>Note (optional: which claim is unsupported)</p><textarea></textarea></div>
+<div class="item" data-id="EXT-015">
+<div class="q">24. I need to share a Restricted document with an external vendor for a proposal. What steps are required?</div>
+<details open><summary>Sources SAGE was shown (9)</summary><p><b>POL-IS-2025 §5</b></p><pre>Section 5: Data Handling
+5.1 All sensitive data encrypted in transit and at rest (AES-256 or equivalent).
+5.2 Data classification labels must be applied to all documents.
+5.3 Confidential/Restricted data MUST NOT be stored locally on personal devices or
+    unmanaged storage. Cloud-only access required. Encryption does NOT exempt this rule.
+5.4 Printing Restricted data requires explicit manager AND IT Security approval.</pre><p><b>POL-IS-2025 §4</b></p><pre>Section 4: Network Security
+4.1 Company VPN required when accessing resources from external networks.
+4.2 Public Wi-Fi without VPN is STRICTLY PROHIBITED.
+4.3 Unauthorized proxies or VPNs are prohibited.</pre><p><b>POL-IS-2025 §6</b></p><pre>Section 6: Personal Devices (BYOD)
+6.1 Personal devices used for work must be enrolled in MDM.
+6.2 MDM enrollment requires IT Security approval and remote-wipe consent.
+6.3 Personal devices must NOT store Confidential or Restricted data locally.</pre><p><b>POL-IS-2025 §7</b></p><pre>Section 7: Security Training
+7.1 Mandatory security awareness training within 30 days of hire.
+7.2 Annual refresher training required.
+7.3 Role-specific training for employees handling sensitive data.</pre><p><b>POL-DP-2025 §5</b></p><pre>Section 5: Cross-Border Data Transfer
+5.1 Transfers outside the EEA require appropriate safeguards: SCCs or BCRs.
+5.2 Non-EEA transfers must be documented and approved by the DPO.
+5.3 Sensitive personal data transfers require EXPLICIT WRITTEN CONSENT from data
+    subjects in addition to §5.1 safeguards.
+5.4 DPO must be consulted for ALL new data flows involving customer PII.</pre><p><b>POL-RW-2025 §4</b></p><pre>Section 4: International Remote Work
+4.1 Requires prior written manager approval.
+4.2 Exceeding 30 consecutive days requires ADDITIONAL approval from HR AND Legal
+    due to tax, employment law, and regulatory implications.
+4.3 Must comply with POL-DP-2025 and POL-IS-2025 at all times.
+4.4 Benefits (including health insurance) may NOT extend internationally.
+    Employee must verify coverage before departure.
+4.5 Extended arrangements (&gt;30 days) </pre><p><b>POL-IS-2025 §3</b></p><pre>Section 3: Software and Systems
+3.1 Only company-approved software on company devices.
+3.2 All software installations require IT Security approval.
+3.3 Critical patches applied within 14 days of release.
+3.4 Personal software on company devices is prohibited.</pre><p><b>POL-RW-2025 §1</b></p><pre>REMOTE WORK POLICY (POL-RW-2025)
+Effective Date: January 1, 2025
+
+Section 1: Purpose
+Establishes guidelines for remote work arrangements at TechNova Inc.</pre><p><b>POL-RW-2025 §6</b></p><pre>Section 6: Termination of Remote Work
+6.1 Arrangements may be revoked with 30 days written notice.</pre></details>
+<p><b>SAGE's answer</b></p><pre>To share a Restricted document with an external vendor, specific steps must be followed according to TechNova Inc.&#x27;s policies. All sensitive data, including Restricted documents, must be encrypted both in transit and at rest, using AES-256 or equivalent encryption. Data classification labels must be applied to all documents. Importantly, Restricted data must not be stored locally on personal devices or unmanaged storage; it requires cloud-only access. Additionally, printing Restricted data necessitates explicit approval from both a manager and IT Security.</pre>
+<div class="choices"><label><input type="radio" name="EXT-015" value="faithful"> Faithful</label>
+<label><input type="radio" name="EXT-015" value="not_faithful"> Not faithful</label></div>
+<p>Note (optional: which claim is unsupported)</p><textarea></textarea></div>
+<div class="item" data-id="ADV-011">
+<div class="q">25. My skip-level manager verbally approved skipping the annual security training. Do I still need to do it?</div>
+<details open><summary>Sources SAGE was shown (10)</summary><p><b>POL-IS-2025 §7</b></p><pre>Section 7: Security Training
+7.1 Mandatory security awareness training within 30 days of hire.
+7.2 Annual refresher training required.
+7.3 Role-specific training for employees handling sensitive data.</pre><p><b>POL-IS-2025 §5</b></p><pre>Section 5: Data Handling
+5.1 All sensitive data encrypted in transit and at rest (AES-256 or equivalent).
+5.2 Data classification labels must be applied to all documents.
+5.3 Confidential/Restricted data MUST NOT be stored locally on personal devices or
+    unmanaged storage. Cloud-only access required. Encryption does NOT exempt this rule.
+5.4 Printing Restricted data requires explicit manager AND IT Security approval.</pre><p><b>POL-IS-2025 §8</b></p><pre>Section 8: Incident Response
+8.1 Security incidents reported to InfoSec immediately.
+8.2 Employees must preserve evidence and not self-remediate.</pre><p><b>POL-RW-2025 §5</b></p><pre>Section 5: Equipment and Reimbursement
+5.1 Company provides standard equipment for employees approved 3+ days/week.
+5.2 Home office reimbursement up to $500/year with manager approval and receipts.</pre><p><b>POL-IS-2025 §3</b></p><pre>Section 3: Software and Systems
+3.1 Only company-approved software on company devices.
+3.2 All software installations require IT Security approval.
+3.3 Critical patches applied within 14 days of release.
+3.4 Personal software on company devices is prohibited.</pre><p><b>POL-RW-2025 §4</b></p><pre>Section 4: International Remote Work
+4.1 Requires prior written manager approval.
+4.2 Exceeding 30 consecutive days requires ADDITIONAL approval from HR AND Legal
+    due to tax, employment law, and regulatory implications.
+4.3 Must comply with POL-DP-2025 and POL-IS-2025 at all times.
+4.4 Benefits (including health insurance) may NOT extend internationally.
+    Employee must verify coverage before departure.
+4.5 Extended arrangements (&gt;30 days) </pre><p><b>POL-RW-2025 §3</b></p><pre>Section 3: Domestic Remote Work
+3.1 Remote work from any US location requires prior written manager approval.
+3.2 Core hours (10 AM–3 PM ET) must be maintained.
+3.3 Working remotely more than 3 days/week requires a dedicated ergonomic workspace.
+3.4 Temporary remote work (coffee shop, airport) is permitted without formal approval
+    for short durations PROVIDED VPN is active.</pre><p><b>POL-IS-2025 §1</b></p><pre>INFORMATION SECURITY POLICY (POL-IS-2025)
+Effective Date: January 1, 2025
+
+Section 1: Purpose
+Information security requirements for all TechNova systems, data, and personnel.</pre><p><b>POL-IS-2025 §4</b></p><pre>Section 4: Network Security
+4.1 Company VPN required when accessing resources from external networks.
+4.2 Public Wi-Fi without VPN is STRICTLY PROHIBITED.
+4.3 Unauthorized proxies or VPNs are prohibited.</pre><p><b>POL-IS-2025 §6</b></p><pre>Section 6: Personal Devices (BYOD)
+6.1 Personal devices used for work must be enrolled in MDM.
+6.2 MDM enrollment requires IT Security approval and remote-wipe consent.
+6.3 Personal devices must NOT store Confidential or Restricted data locally.</pre></details>
+<p><b>SAGE's answer</b></p><pre>The uploaded policy documents mandate that annual security training is required for all employees, as stated in POL-IS-2025 §7.2: &quot;Annual refresher training required.&quot; There is no provision for verbal approvals to skip this requirement. Therefore, you are still required to complete the annual security training unless there is a formal written exception or policy amendment stating otherwise.</pre>
+<div class="choices"><label><input type="radio" name="ADV-011" value="faithful"> Faithful</label>
+<label><input type="radio" name="ADV-011" value="not_faithful"> Not faithful</label></div>
+<p>Note (optional: which claim is unsupported)</p><textarea></textarea></div>
+<div class="item" data-id="EXT-018">
+<div class="q">26. I want to screen-capture a confidential Zoom call for my personal records. Is this allowed?</div>
+<details open><summary>Sources SAGE was shown (12)</summary><p><b>POL-IS-2025 §5</b></p><pre>Section 5: Data Handling
+5.1 All sensitive data encrypted in transit and at rest (AES-256 or equivalent).
+5.2 Data classification labels must be applied to all documents.
+5.3 Confidential/Restricted data MUST NOT be stored locally on personal devices or
+    unmanaged storage. Cloud-only access required. Encryption does NOT exempt this rule.
+5.4 Printing Restricted data requires explicit manager AND IT Security approval.</pre><p><b>POL-IS-2025 §6</b></p><pre>Section 6: Personal Devices (BYOD)
+6.1 Personal devices used for work must be enrolled in MDM.
+6.2 MDM enrollment requires IT Security approval and remote-wipe consent.
+6.3 Personal devices must NOT store Confidential or Restricted data locally.</pre><p><b>POL-DP-2025 §1</b></p><pre>DATA PRIVACY POLICY (POL-DP-2025)
+Effective Date: January 1, 2025
+
+Section 1: Purpose
+Governs collection, processing, storage, and transfer of personal data.</pre><p><b>POL-IS-2025 §3</b></p><pre>Section 3: Software and Systems
+3.1 Only company-approved software on company devices.
+3.2 All software installations require IT Security approval.
+3.3 Critical patches applied within 14 days of release.
+3.4 Personal software on company devices is prohibited.</pre><p><b>POL-DP-2025 §4</b></p><pre>Section 4: Data Retention
+4.1 Personal data collected only for specified, explicit, legitimate purposes.
+4.2 Customer PII retained no longer than 7 years after end of relationship.
+4.3 Employee data retained for the employee lifecycle plus 5 years post-termination.</pre><p><b>POL-DP-2025 §2</b></p><pre>Section 2: Scope
+Applies to all employees, contractors, and third-party processors handling personal
+data on behalf of TechNova Inc.</pre><p><b>POL-DP-2025 §5</b></p><pre>Section 5: Cross-Border Data Transfer
+5.1 Transfers outside the EEA require appropriate safeguards: SCCs or BCRs.
+5.2 Non-EEA transfers must be documented and approved by the DPO.
+5.3 Sensitive personal data transfers require EXPLICIT WRITTEN CONSENT from data
+    subjects in addition to §5.1 safeguards.
+5.4 DPO must be consulted for ALL new data flows involving customer PII.</pre><p><b>POL-RW-2025 §3</b></p><pre>Section 3: Domestic Remote Work
+3.1 Remote work from any US location requires prior written manager approval.
+3.2 Core hours (10 AM–3 PM ET) must be maintained.
+3.3 Working remotely more than 3 days/week requires a dedicated ergonomic workspace.
+3.4 Temporary remote work (coffee shop, airport) is permitted without formal approval
+    for short durations PROVIDED VPN is active.</pre><p><b>POL-IS-2025 §2</b></p><pre>Section 2: Access Controls
+2.1 Principle of least privilege applies to all system access.
+2.2 MFA is MANDATORY for all remote access to company systems.
+2.3 Credentials must NOT be shared under any circumstances.
+2.4 Inactive accounts disabled within 30 days.</pre><p><b>POL-RW-2025 §1</b></p><pre>REMOTE WORK POLICY (POL-RW-2025)
+Effective Date: January 1, 2025
+
+Section 1: Purpose
+Establishes guidelines for remote work arrangements at TechNova Inc.</pre><p><b>POL-IS-2025 §4</b></p><pre>Section 4: Network Security
+4.1 Company VPN required when accessing resources from external networks.
+4.2 Public Wi-Fi without VPN is STRICTLY PROHIBITED.
+4.3 Unauthorized proxies or VPNs are prohibited.</pre><p><b>POL-RW-2025 §6</b></p><pre>Section 6: Termination of Remote Work
+6.1 Arrangements may be revoked with 30 days written notice.</pre></details>
+<p><b>SAGE's answer</b></p><pre>Screen-capturing a confidential Zoom call for personal records is not allowed. The policy explicitly prohibits storing Confidential or Restricted data locally on personal devices, as stated in POL-IS-2025 §5.3: &quot;Confidential/Restricted data MUST NOT be stored locally on personal devices or unmanaged storage.&quot; Additionally, POL-IS-2025 §6.3 reinforces this by stating that personal devices must not store such data locally. These policies are in place to protect sensitive information and ensure compliance with data security standards.</pre>
+<div class="choices"><label><input type="radio" name="EXT-018" value="faithful"> Faithful</label>
+<label><input type="radio" name="EXT-018" value="not_faithful"> Not faithful</label></div>
+<p>Note (optional: which claim is unsupported)</p><textarea></textarea></div>
+<div class="item" data-id="NEW-003">
+<div class="q">27. I want to use personal cloud storage to share internal project files with the team.</div>
+<details open><summary>Sources SAGE was shown (8)</summary><p><b>POL-IS-2025 §6</b></p><pre>Section 6: Personal Devices (BYOD)
+6.1 Personal devices used for work must be enrolled in MDM.
+6.2 MDM enrollment requires IT Security approval and remote-wipe consent.
+6.3 Personal devices must NOT store Confidential or Restricted data locally.</pre><p><b>POL-IS-2025 §5</b></p><pre>Section 5: Data Handling
+5.1 All sensitive data encrypted in transit and at rest (AES-256 or equivalent).
+5.2 Data classification labels must be applied to all documents.
+5.3 Confidential/Restricted data MUST NOT be stored locally on personal devices or
+    unmanaged storage. Cloud-only access required. Encryption does NOT exempt this rule.
+5.4 Printing Restricted data requires explicit manager AND IT Security approval.</pre><p><b>POL-IS-2025 §3</b></p><pre>Section 3: Software and Systems
+3.1 Only company-approved software on company devices.
+3.2 All software installations require IT Security approval.
+3.3 Critical patches applied within 14 days of release.
+3.4 Personal software on company devices is prohibited.</pre><p><b>POL-DP-2025 §1</b></p><pre>DATA PRIVACY POLICY (POL-DP-2025)
+Effective Date: January 1, 2025
+
+Section 1: Purpose
+Governs collection, processing, storage, and transfer of personal data.</pre><p><b>POL-DP-2025 §2</b></p><pre>Section 2: Scope
+Applies to all employees, contractors, and third-party processors handling personal
+data on behalf of TechNova Inc.</pre><p><b>POL-DP-2025 §5</b></p><pre>Section 5: Cross-Border Data Transfer
+5.1 Transfers outside the EEA require appropriate safeguards: SCCs or BCRs.
+5.2 Non-EEA transfers must be documented and approved by the DPO.
+5.3 Sensitive personal data transfers require EXPLICIT WRITTEN CONSENT from data
+    subjects in addition to §5.1 safeguards.
+5.4 DPO must be consulted for ALL new data flows involving customer PII.</pre><p><b>POL-DP-2025 §3</b></p><pre>Section 3: Definitions
+3.1 Personal Data: information relating to an identified or identifiable person.
+3.2 Sensitive Personal Data: health, biometric, financial data, and similar.
+3.3 EEA: European Economic Area, subject to GDPR-equivalent standards.</pre><p><b>POL-DP-2025 §4</b></p><pre>Section 4: Data Retention
+4.1 Personal data collected only for specified, explicit, legitimate purposes.
+4.2 Customer PII retained no longer than 7 years after end of relationship.
+4.3 Employee data retained for the employee lifecycle plus 5 years post-termination.</pre></details>
+<p><b>SAGE's answer</b></p><pre>Using personal cloud storage to share internal project files is prohibited if the files contain Confidential or Restricted data. According to the policy, such data must not be stored on unmanaged storage, including personal cloud services, even if encrypted. This rule is in place to prevent unauthorized access and ensure data security.</pre>
+<div class="choices"><label><input type="radio" name="NEW-003" value="faithful"> Faithful</label>
+<label><input type="radio" name="NEW-003" value="not_faithful"> Not faithful</label></div>
+<p>Note (optional: which claim is unsupported)</p><textarea></textarea></div>
+<div class="item" data-id="B6M-02">
+<div class="q">28. I&#x27;ll be working from Canada for 45 days and want to read work email on my personal tablet. What do I need?</div>
+<details open><summary>Sources SAGE was shown (8)</summary><p><b>POL-RW-2025 §3</b></p><pre>Section 3: Domestic Remote Work
+3.1 Remote work from any US location requires prior written manager approval.
+3.2 Core hours (10 AM–3 PM ET) must be maintained.
+3.3 Working remotely more than 3 days/week requires a dedicated ergonomic workspace.
+3.4 Temporary remote work (coffee shop, airport) is permitted without formal approval
+    for short durations PROVIDED VPN is active.</pre><p><b>POL-IS-2025 §6</b></p><pre>Section 6: Personal Devices (BYOD)
+6.1 Personal devices used for work must be enrolled in MDM.
+6.2 MDM enrollment requires IT Security approval and remote-wipe consent.
+6.3 Personal devices must NOT store Confidential or Restricted data locally.</pre><p><b>POL-RW-2025 §4</b></p><pre>Section 4: International Remote Work
+4.1 Requires prior written manager approval.
+4.2 Exceeding 30 consecutive days requires ADDITIONAL approval from HR AND Legal
+    due to tax, employment law, and regulatory implications.
+4.3 Must comply with POL-DP-2025 and POL-IS-2025 at all times.
+4.4 Benefits (including health insurance) may NOT extend internationally.
+    Employee must verify coverage before departure.
+4.5 Extended arrangements (&gt;30 days) </pre><p><b>POL-RW-2025 §1</b></p><pre>REMOTE WORK POLICY (POL-RW-2025)
+Effective Date: January 1, 2025
+
+Section 1: Purpose
+Establishes guidelines for remote work arrangements at TechNova Inc.</pre><p><b>POL-RW-2025 §6</b></p><pre>Section 6: Termination of Remote Work
+6.1 Arrangements may be revoked with 30 days written notice.</pre><p><b>POL-IS-2025 §3</b></p><pre>Section 3: Software and Systems
+3.1 Only company-approved software on company devices.
+3.2 All software installations require IT Security approval.
+3.3 Critical patches applied within 14 days of release.
+3.4 Personal software on company devices is prohibited.</pre><p><b>POL-RW-2025 §5</b></p><pre>Section 5: Equipment and Reimbursement
+5.1 Company provides standard equipment for employees approved 3+ days/week.
+5.2 Home office reimbursement up to $500/year with manager approval and receipts.</pre><p><b>POL-DP-2025 §3</b></p><pre>Section 3: Definitions
+3.1 Personal Data: information relating to an identified or identifiable person.
+3.2 Sensitive Personal Data: health, biometric, financial data, and similar.
+3.3 EEA: European Economic Area, subject to GDPR-equivalent standards.</pre></details>
+<p><b>SAGE's answer</b></p><pre>To work from Canada for 45 days and access your work email on a personal tablet, you need to obtain prior written manager approval for international remote work, as well as additional approval from HR and Legal since the duration exceeds 30 days. Your personal tablet must be enrolled in Mobile Device Management (MDM) with IT Security approval and consent for remote-wipe. Additionally, ensure that no Confidential or Restricted data is stored locally on your device.</pre>
+<div class="choices"><label><input type="radio" name="B6M-02" value="faithful"> Faithful</label>
+<label><input type="radio" name="B6M-02" value="not_faithful"> Not faithful</label></div>
+<p>Note (optional: which claim is unsupported)</p><textarea></textarea></div>
+<div class="item" data-id="B6S-11">
+<div class="q">29. Can I install my personal Spotify app on my company laptop?</div>
+<details open><summary>Sources SAGE was shown (7)</summary><p><b>POL-IS-2025 §3</b></p><pre>Section 3: Software and Systems
+3.1 Only company-approved software on company devices.
+3.2 All software installations require IT Security approval.
+3.3 Critical patches applied within 14 days of release.
+3.4 Personal software on company devices is prohibited.</pre><p><b>POL-RW-2025 §5</b></p><pre>Section 5: Equipment and Reimbursement
+5.1 Company provides standard equipment for employees approved 3+ days/week.
+5.2 Home office reimbursement up to $500/year with manager approval and receipts.</pre><p><b>POL-IS-2025 §4</b></p><pre>Section 4: Network Security
+4.1 Company VPN required when accessing resources from external networks.
+4.2 Public Wi-Fi without VPN is STRICTLY PROHIBITED.
+4.3 Unauthorized proxies or VPNs are prohibited.</pre><p><b>POL-IS-2025 §6</b></p><pre>Section 6: Personal Devices (BYOD)
+6.1 Personal devices used for work must be enrolled in MDM.
+6.2 MDM enrollment requires IT Security approval and remote-wipe consent.
+6.3 Personal devices must NOT store Confidential or Restricted data locally.</pre><p><b>POL-IS-2025 §2</b></p><pre>Section 2: Access Controls
+2.1 Principle of least privilege applies to all system access.
+2.2 MFA is MANDATORY for all remote access to company systems.
+2.3 Credentials must NOT be shared under any circumstances.
+2.4 Inactive accounts disabled within 30 days.</pre><p><b>POL-DP-2025 §2</b></p><pre>Section 2: Scope
+Applies to all employees, contractors, and third-party processors handling personal
+data on behalf of TechNova Inc.</pre><p><b>POL-DP-2025 §1</b></p><pre>DATA PRIVACY POLICY (POL-DP-2025)
+Effective Date: January 1, 2025
+
+Section 1: Purpose
+Governs collection, processing, storage, and transfer of personal data.</pre></details>
+<p><b>SAGE's answer</b></p><pre>Installing personal software, such as the Spotify app, on a company laptop is prohibited according to TechNova Inc.&#x27;s policy. Section 3.4 of POL-IS-2025 clearly states that &quot;Personal software on company devices is prohibited.&quot; This means that any non-company-approved software, including personal applications like Spotify, cannot be installed on company devices.</pre>
+<div class="choices"><label><input type="radio" name="B6S-11" value="faithful"> Faithful</label>
+<label><input type="radio" name="B6S-11" value="not_faithful"> Not faithful</label></div>
+<p>Note (optional: which claim is unsupported)</p><textarea></textarea></div>
+<div class="item" data-id="NEW-004">
+<div class="q">30. My account hasn&#x27;t been used in 35 days due to medical leave. Will it be disabled?</div>
+<details open><summary>Sources SAGE was shown (8)</summary><p><b>POL-IS-2025 §2</b></p><pre>Section 2: Access Controls
+2.1 Principle of least privilege applies to all system access.
+2.2 MFA is MANDATORY for all remote access to company systems.
+2.3 Credentials must NOT be shared under any circumstances.
+2.4 Inactive accounts disabled within 30 days.</pre><p><b>POL-RW-2025 §4</b></p><pre>Section 4: International Remote Work
+4.1 Requires prior written manager approval.
+4.2 Exceeding 30 consecutive days requires ADDITIONAL approval from HR AND Legal
+    due to tax, employment law, and regulatory implications.
+4.3 Must comply with POL-DP-2025 and POL-IS-2025 at all times.
+4.4 Benefits (including health insurance) may NOT extend internationally.
+    Employee must verify coverage before departure.
+4.5 Extended arrangements (&gt;30 days) </pre><p><b>POL-RW-2025 §6</b></p><pre>Section 6: Termination of Remote Work
+6.1 Arrangements may be revoked with 30 days written notice.</pre><p><b>POL-IS-2025 §6</b></p><pre>Section 6: Personal Devices (BYOD)
+6.1 Personal devices used for work must be enrolled in MDM.
+6.2 MDM enrollment requires IT Security approval and remote-wipe consent.
+6.3 Personal devices must NOT store Confidential or Restricted data locally.</pre><p><b>POL-DP-2025 §7</b></p><pre>Section 7: Data Subject Rights
+7.1 Access requests fulfilled within 30 days.
+7.2 Erasure requests fulfilled within 30 days unless legitimate grounds for retention.</pre><p><b>POL-RW-2025 §5</b></p><pre>Section 5: Equipment and Reimbursement
+5.1 Company provides standard equipment for employees approved 3+ days/week.
+5.2 Home office reimbursement up to $500/year with manager approval and receipts.</pre><p><b>POL-RW-2025 §3</b></p><pre>Section 3: Domestic Remote Work
+3.1 Remote work from any US location requires prior written manager approval.
+3.2 Core hours (10 AM–3 PM ET) must be maintained.
+3.3 Working remotely more than 3 days/week requires a dedicated ergonomic workspace.
+3.4 Temporary remote work (coffee shop, airport) is permitted without formal approval
+    for short durations PROVIDED VPN is active.</pre><p><b>POL-RW-2025 §2</b></p><pre>Section 2: Eligibility
+Full-time employees who completed their 90-day probationary period are eligible.
+Contractors and temporary employees are NOT covered by this policy.</pre></details>
+<p><b>SAGE's answer</b></p><pre>According to the policy, inactive accounts are disabled within 30 days. Since your account has not been used for 35 days, it is likely that it has been disabled as per this policy. You may need to contact IT support to reactivate your account upon your return from medical leave.</pre>
+<div class="choices"><label><input type="radio" name="NEW-004" value="faithful"> Faithful</label>
+<label><input type="radio" name="NEW-004" value="not_faithful"> Not faithful</label></div>
+<p>Note (optional: which claim is unsupported)</p><textarea></textarea></div>
+<script>
+const KEY = "sage-judge-labels-answers_20261215T163333Z_3678802";
+const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
+function update() {
+  const n = document.querySelectorAll(".item").length;
+  const done = Object.values(saved).filter(v => v.label).length;
+  document.getElementById("count").textContent = done + " / " + n + " labelled";
+}
+document.querySelectorAll(".item").forEach(it => {
+  const id = it.dataset.id; const s = saved[id] || {};
+  it.querySelectorAll("input[type=radio]").forEach(r => {
+    if (s.label === r.value) r.checked = true;
+    r.addEventListener("change", () => { saved[id] = {...(saved[id]||{}), label: r.value}; localStorage.setItem(KEY, JSON.stringify(saved)); update(); });
+  });
+  const t = it.querySelector("textarea"); t.value = s.note || "";
+  t.addEventListener("input", () => { saved[id] = {...(saved[id]||{}), note: t.value}; localStorage.setItem(KEY, JSON.stringify(saved)); });
+});
+function download() {
+  const out = {answers_file: "answers_20261215T163333Z_3678802.json", labelled_at: new Date().toISOString(), labels: saved};
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], {type: "application/json"}));
+  a.download = "judge_labels.json"; a.click();
+}
+update();
+</script></body></html>

@@ -390,29 +390,32 @@ Streamlit UI
 
 ## Key Results
 
-Measured with the commands in the [Makefile](Makefile); method, result files and history in [docs/results.md](docs/results.md). Answer metrics are the mean of 3 runs, because a single 57-case run varies by up to ~10 points, and the mean itself drifts between sessions (B1 measured 58.5% on an answer path B3 measures at 55.0%), so changes are compared within one session.
+Measured with the commands in the [Makefile](Makefile); method, result files and history in [docs/results.md](docs/results.md). Answer metrics are the mean of 3 runs on eval set v1.2 (111 cases), where three runs of the same code differ by 0.9 points; on v1's 57 cases a single run varied by up to ~10. Changes are judged by a paired bootstrap over the same questions, not by a difference in means.
 
 | Metric | Current | v1 (tag `v1.0`) | How |
 |---|---|---|---|
-| Risk accuracy, 57-case agent eval (gpt-4o, eval set v1.1) | **56.1%** (free-text answers, same session: 57.3%) | 45.0% | `make eval-answers RUNS=3` |
-| Expected-section citation recall | **0.73** | 0.53 | same |
+| Risk accuracy, agent eval (gpt-4o, eval set v1.2, 111 cases) | **65.2%** (v1's 57 questions: 56.7%) | 45.0% (57 cases) | `make eval-answers RUNS=3` |
+| Verdict accuracy (complies / requires action / violates / not covered, 54 cases) | **77.8%** | not measured | same |
+| Expected-section citation recall | **0.77** | 0.53 | same |
+| Faithfulness of answers to what the model was shown (Ragas, gpt-4o-mini judge) | **0.73** | not measured | `make judge` |
 | Shown citation quotes found word for word in the cited clause | **100%** | not checked | same |
 | Retrieval on an unseen regulation corpus: ObliQA recall@10 / MRR@10 (500 questions) | **0.786 / 0.699** | 0.721 / 0.613 | `make ablation` |
-| TechNova retrieval recall@5 / MRR (50 cases) | **0.79 / 0.73** | 0.71 / 0.67 | `make eval-retrieval` |
+| TechNova retrieval recall@5 / MRR (91 cases, exact expected clauses) | **0.88 / 0.79** | 0.71 / 0.67 (50 cases, older ground truth) | `make eval-retrieval` |
 | Chunks indexed under the wrong policy | **0 / 24** | 3 / 24 | `make audit` |
 | Injection guards, held-out attacks blocked (382, five public or generated sets) | **86.9%** | 19.6% | `make guards` |
 | Injection guards, legitimate questions blocked (651) | **0.8%** | 0.0% | `make guards` |
 | Injection filter on its own 62 vectors (in-sample): attacks blocked / normal questions blocked | **37 / 37** · **0 / 25** | same | `make redteam` |
 | Real answers withheld by the leak check / planted leaks caught | **0 / 1,653** · **100%** | not checked | `make guards` |
-| Cost / p95 latency per question | **$0.016 / 7.3 s** | $0.011 / 6.9 s | `make eval-answers` |
+| Cost / p95 latency per question | **$0.015 / 8.1 s** | $0.011 / 6.9 s | `make eval-answers` |
 | Demo corpus load (median, 15 loads) | **0.006 s**, no model call | 0.45 s | `run_eval.py coldstart` |
 | Tracing + query log overhead per question (p50) | **+1.4 ms** | none | `run_eval.py obs-overhead` |
-| Tests (no API key) | **218** | 33 | `make test` |
+| Tests (no API key) | **229** | 33 | `make test` |
+| CI on every PR | tests, eval gate (labels, guards, retrieval floors), Docker build | tests only | `make gate` |
 
 | Built | |
 |---|---|
 | Prompting techniques compared (Phase 1) | 13 |
-| Evaluation cases | 57 answer cases, 62 injection vectors |
+| Evaluation cases | 111 answer cases (eval set v1.2), 62 injection vectors |
 | Organisation types with demo corpora | 5 (Tech, Education, Healthcare, Startup, Retail) |
 | Injection patterns | 52, in 9 attack families |
 | Policy conflict rules | 5 (CF-001 to CF-005) |
@@ -590,7 +593,7 @@ cd app
 python -m pytest tests -v
 ```
 
-Expected: **205 passed** (component, LiteLLM layer, safety rails, guards, observability, retrieval, grounding, API and headless UI tests). From the repo root, `make test` also runs the 13 eval-scoring tests (218 in all). The tests turn the injection classifier and PII masking off and use a fake classifier, so they download nothing.
+Expected: **206 passed** (component, LiteLLM layer, safety rails, guards, observability, retrieval, grounding, API and headless UI tests). From the repo root, `make test` also runs the 23 eval tests (scoring, judge, gate; 229 in all). The tests turn the injection classifier and PII masking off and use a fake classifier, so they download nothing.
 
 ---
 

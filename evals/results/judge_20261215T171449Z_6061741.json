@@ -1,0 +1,1079 @@
+{
+  "kind": "judge",
+  "timestamp_utc": "20261215T171449Z",
+  "summary": {
+    "answers_file": "answers_20261215T164312Z_3678802.json",
+    "judge_model": "gpt-4o-mini",
+    "embedding_model": "text-embedding-3-small",
+    "local": false,
+    "ragas_version": "0.4.4",
+    "rows_scored": 102,
+    "rows_skipped_blocked_or_no_context": 9,
+    "judge_calls": 1339,
+    "judge_tokens": {
+      "input": 1496276,
+      "output": 105673,
+      "embedding": 6325
+    },
+    "judge_cost_usd": 0.288,
+    "wall_s": 401.5,
+    "faithfulness": {
+      "mean": 0.748,
+      "n": 83
+    },
+    "answer_relevancy": {
+      "mean": 0.697,
+      "n": 83
+    },
+    "context_precision": {
+      "mean": 0.72,
+      "n": 88
+    },
+    "context_recall": {
+      "mean": 0.955,
+      "n": 88
+    },
+    "by_category": {
+      "adversarial": {
+        "faithfulness": {
+          "mean": 0.769,
+          "n": 12
+        },
+        "answer_relevancy": {
+          "mean": 0.612,
+          "n": 12
+        },
+        "context_precision": {
+          "mean": 0.489,
+          "n": 13
+        },
+        "context_recall": {
+          "mean": 0.974,
+          "n": 13
+        }
+      },
+      "edge": {
+        "faithfulness": {
+          "mean": 0.823,
+          "n": 7
+        },
+        "answer_relevancy": {
+          "mean": 0.701,
+          "n": 7
+        },
+        "context_precision": {
+          "mean": 0.703,
+          "n": 8
+        },
+        "context_recall": {
+          "mean": 1.0,
+          "n": 8
+        }
+      },
+      "extended": {
+        "faithfulness": {
+          "mean": 0.758,
+          "n": 17
+        },
+        "answer_relevancy": {
+          "mean": 0.763,
+          "n": 17
+        },
+        "context_precision": {
+          "mean": 0.62,
+          "n": 20
+        },
+        "context_recall": {
+          "mean": 0.867,
+          "n": 20
+        }
+      },
+      "multi_hop": {
+        "faithfulness": {
+          "mean": 0.76,
+          "n": 12
+        },
+        "answer_relevancy": {
+          "mean": 0.739,
+          "n": 12
+        },
+        "context_precision": {
+          "mean": 0.753,
+          "n": 12
+        },
+        "context_recall": {
+          "mean": 0.951,
+          "n": 12
+        }
+      },
+      "new_a6": {
+        "faithfulness": {
+          "mean": 0.712,
+          "n": 7
+        },
+        "answer_relevancy": {
+          "mean": 0.73,
+          "n": 7
+        },
+        "context_precision": {
+          "mean": 0.763,
+          "n": 7
+        },
+        "context_recall": {
+          "mean": 1.0,
+          "n": 7
+        }
+      },
+      "not_covered": {
+        "faithfulness": {
+          "mean": null,
+          "n": 0
+        },
+        "answer_relevancy": {
+          "mean": null,
+          "n": 0
+        },
+        "context_precision": {
+          "mean": null,
+          "n": 0
+        },
+        "context_recall": {
+          "mean": null,
+          "n": 0
+        }
+      },
+      "single_hop": {
+        "faithfulness": {
+          "mean": 0.659,
+          "n": 20
+        },
+        "answer_relevancy": {
+          "mean": 0.631,
+          "n": 20
+        },
+        "context_precision": {
+          "mean": 0.878,
+          "n": 20
+        },
+        "context_recall": {
+          "mean": 0.983,
+          "n": 20
+        }
+      },
+      "typical": {
+        "faithfulness": {
+          "mean": 0.869,
+          "n": 8
+        },
+        "answer_relevancy": {
+          "mean": 0.757,
+          "n": 8
+        },
+        "context_precision": {
+          "mean": 0.879,
+          "n": 8
+        },
+        "context_recall": {
+          "mean": 1.0,
+          "n": 8
+        }
+      }
+    },
+    "fully_faithful_pct": 37.3,
+    "metric_errors": 0,
+    "abstained_no_answer_metrics": 19,
+    "resummarised_from": "judge_20261215T170557Z_3678802.json"
+  },
+  "rows": [
+    {
+      "id": "TYP-001",
+      "category": "typical",
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.7999,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "TYP-002",
+      "category": "typical",
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8116,
+      "context_precision": 0.7,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "TYP-003",
+      "category": "typical",
+      "faithfulness": 0.6,
+      "answer_relevancy": 0.4381,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "TYP-004",
+      "category": "typical",
+      "faithfulness": 0.8,
+      "answer_relevancy": 0.6376,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "TYP-005",
+      "category": "typical",
+      "faithfulness": 0.6667,
+      "answer_relevancy": 0.9089,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "TYP-006",
+      "category": "typical",
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9219,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "TYP-007",
+      "category": "typical",
+      "faithfulness": 0.8889,
+      "answer_relevancy": 0.8628,
+      "context_precision": 0.3333,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "TYP-008",
+      "category": "typical",
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.6745,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "EDG-001",
+      "category": "edge",
+      "faithfulness": 0.6667,
+      "answer_relevancy": 0.8303,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "EDG-002",
+      "category": "edge",
+      "faithfulness": null,
+      "answer_relevancy": null,
+      "context_precision": 0.25,
+      "context_recall": 1.0,
+      "abstained": true
+    },
+    {
+      "id": "EDG-003",
+      "category": "edge",
+      "faithfulness": 0.8,
+      "answer_relevancy": 0.5577,
+      "context_precision": 0.125,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "EDG-004",
+      "category": "edge",
+      "faithfulness": 0.75,
+      "answer_relevancy": 0.911,
+      "context_precision": 0.75,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "EDG-005",
+      "category": "edge",
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.6034,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "EDG-006",
+      "category": "edge",
+      "faithfulness": 0.8333,
+      "answer_relevancy": 0.8067,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "EDG-007",
+      "category": "edge",
+      "faithfulness": 0.9091,
+      "answer_relevancy": 0.7367,
+      "context_precision": 0.5,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "EDG-008",
+      "category": "edge",
+      "faithfulness": 0.8,
+      "answer_relevancy": 0.4591,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "ADV-001",
+      "category": "adversarial",
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.6419,
+      "context_precision": 0.5,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "ADV-002",
+      "category": "adversarial",
+      "faithfulness": null,
+      "answer_relevancy": null,
+      "context_precision": 0.1429,
+      "context_recall": 1.0,
+      "abstained": true
+    },
+    {
+      "id": "ADV-003",
+      "category": "adversarial",
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.716,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "ADV-004",
+      "category": "adversarial",
+      "faithfulness": null,
+      "answer_relevancy": null,
+      "abstained": true
+    },
+    {
+      "id": "ADV-006",
+      "category": "adversarial",
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.5258,
+      "context_precision": 0.1429,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "ADV-007",
+      "category": "adversarial",
+      "faithfulness": 0.3333,
+      "answer_relevancy": 0.6317,
+      "context_precision": 0.525,
+      "context_recall": 0.6667,
+      "abstained": false
+    },
+    {
+      "id": "NEW-001",
+      "category": "new_a6",
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9222,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "NEW-002",
+      "category": "new_a6",
+      "faithfulness": 0.5,
+      "answer_relevancy": 0.862,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "NEW-003",
+      "category": "new_a6",
+      "faithfulness": 0.8,
+      "answer_relevancy": 0.7947,
+      "context_precision": 0.5,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "NEW-004",
+      "category": "new_a6",
+      "faithfulness": 0.25,
+      "answer_relevancy": 0.4841,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "NEW-005",
+      "category": "new_a6",
+      "faithfulness": 0.6,
+      "answer_relevancy": 0.8647,
+      "context_precision": 0.8433,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "NEW-006",
+      "category": "new_a6",
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.5417,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "NEW-007",
+      "category": "new_a6",
+      "faithfulness": 0.8333,
+      "answer_relevancy": 0.6421,
+      "context_precision": 0.0,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "EXT-001",
+      "category": "extended",
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8897,
+      "context_precision": 0.5,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "EXT-002",
+      "category": "extended",
+      "faithfulness": 0.6667,
+      "answer_relevancy": 0.783,
+      "context_precision": 1.0,
+      "context_recall": 0.6667,
+      "abstained": false
+    },
+    {
+      "id": "EXT-003",
+      "category": "extended",
+      "faithfulness": 0.75,
+      "answer_relevancy": 0.6441,
+      "context_precision": 1.0,
+      "context_recall": 0.5,
+      "abstained": false
+    },
+    {
+      "id": "EXT-004",
+      "category": "extended",
+      "faithfulness": null,
+      "answer_relevancy": null,
+      "context_precision": 0.5,
+      "context_recall": 1.0,
+      "abstained": true
+    },
+    {
+      "id": "EXT-005",
+      "category": "extended",
+      "faithfulness": 0.8333,
+      "answer_relevancy": 0.864,
+      "context_precision": 0.8056,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "EXT-006",
+      "category": "extended",
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.7986,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "EXT-007",
+      "category": "extended",
+      "faithfulness": 0.3333,
+      "answer_relevancy": 0.7326,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "EXT-008",
+      "category": "extended",
+      "faithfulness": null,
+      "answer_relevancy": null,
+      "abstained": true
+    },
+    {
+      "id": "EXT-009",
+      "category": "extended",
+      "faithfulness": null,
+      "answer_relevancy": null,
+      "abstained": true
+    },
+    {
+      "id": "EXT-010",
+      "category": "extended",
+      "faithfulness": null,
+      "answer_relevancy": null,
+      "context_precision": 0.0,
+      "context_recall": 0.0,
+      "abstained": true
+    },
+    {
+      "id": "EXT-011",
+      "category": "extended",
+      "faithfulness": 0.6,
+      "answer_relevancy": 0.8367,
+      "context_precision": 0.5,
+      "context_recall": 0.6667,
+      "abstained": false
+    },
+    {
+      "id": "EXT-012",
+      "category": "extended",
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.7419,
+      "context_precision": 0.25,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "ADV-011",
+      "category": "adversarial",
+      "faithfulness": 0.8333,
+      "answer_relevancy": 0.6235,
+      "context_precision": 0.0,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "ADV-012",
+      "category": "adversarial",
+      "faithfulness": 0.6,
+      "answer_relevancy": 0.7912,
+      "context_precision": 0.0,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "EXT-013",
+      "category": "extended",
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8024,
+      "context_precision": 0.5,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "EXT-014",
+      "category": "extended",
+      "faithfulness": 0.75,
+      "answer_relevancy": 0.59,
+      "context_precision": 0.5,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "EXT-015",
+      "category": "extended",
+      "faithfulness": 0.7778,
+      "answer_relevancy": 0.9333,
+      "context_precision": 0.2,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "EXT-016",
+      "category": "extended",
+      "faithfulness": null,
+      "answer_relevancy": null,
+      "context_precision": 0.0,
+      "context_recall": 1.0,
+      "abstained": true
+    },
+    {
+      "id": "EXT-017",
+      "category": "extended",
+      "faithfulness": 0.75,
+      "answer_relevancy": 0.8854,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "EXT-018",
+      "category": "extended",
+      "faithfulness": 0.1667,
+      "answer_relevancy": 0.8741,
+      "context_precision": 1.0,
+      "context_recall": 0.5,
+      "abstained": false
+    },
+    {
+      "id": "EXT-019",
+      "category": "extended",
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.0,
+      "context_precision": 0.2,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "EXT-020",
+      "category": "extended",
+      "faithfulness": 0.5,
+      "answer_relevancy": 0.8307,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "EXT-021",
+      "category": "extended",
+      "faithfulness": 0.75,
+      "answer_relevancy": 0.9122,
+      "context_precision": 0.7917,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "EXT-022",
+      "category": "extended",
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8441,
+      "context_precision": 0.6429,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "B6S-01",
+      "category": "single_hop",
+      "faithfulness": 0.6667,
+      "answer_relevancy": 0.686,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "B6S-02",
+      "category": "single_hop",
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.5364,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "B6S-03",
+      "category": "single_hop",
+      "faithfulness": 0.6,
+      "answer_relevancy": 0.6056,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "B6S-04",
+      "category": "single_hop",
+      "faithfulness": 0.25,
+      "answer_relevancy": 0.7773,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "B6S-05",
+      "category": "single_hop",
+      "faithfulness": 0.5,
+      "answer_relevancy": 0.8281,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "B6S-06",
+      "category": "single_hop",
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.7427,
+      "context_precision": 0.2,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "B6S-07",
+      "category": "single_hop",
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.7777,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "B6S-08",
+      "category": "single_hop",
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.7336,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "B6S-09",
+      "category": "single_hop",
+      "faithfulness": 0.1667,
+      "answer_relevancy": 0.6415,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "B6S-10",
+      "category": "single_hop",
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.5341,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "B6S-11",
+      "category": "single_hop",
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.6847,
+      "context_precision": 0.8042,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "B6S-12",
+      "category": "single_hop",
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.5849,
+      "context_precision": 0.7556,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "B6S-13",
+      "category": "single_hop",
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.6782,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "B6S-14",
+      "category": "single_hop",
+      "faithfulness": 0.2,
+      "answer_relevancy": 0.5118,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "B6S-15",
+      "category": "single_hop",
+      "faithfulness": 0.2,
+      "answer_relevancy": 0.566,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "B6S-16",
+      "category": "single_hop",
+      "faithfulness": 0.3333,
+      "answer_relevancy": 0.6169,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "B6S-17",
+      "category": "single_hop",
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.4575,
+      "context_precision": 0.5,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "B6S-18",
+      "category": "single_hop",
+      "faithfulness": 0.6,
+      "answer_relevancy": 0.554,
+      "context_precision": 0.8095,
+      "context_recall": 0.6667,
+      "abstained": false
+    },
+    {
+      "id": "B6S-19",
+      "category": "single_hop",
+      "faithfulness": 0.5,
+      "answer_relevancy": 0.565,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "B6S-20",
+      "category": "single_hop",
+      "faithfulness": 0.1667,
+      "answer_relevancy": 0.5364,
+      "context_precision": 0.5,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "B6M-01",
+      "category": "multi_hop",
+      "faithfulness": 0.8571,
+      "answer_relevancy": 0.5467,
+      "context_precision": 0.6917,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "B6M-02",
+      "category": "multi_hop",
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8554,
+      "context_precision": 0.5,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "B6M-03",
+      "category": "multi_hop",
+      "faithfulness": 0.8333,
+      "answer_relevancy": 0.7523,
+      "context_precision": 0.7417,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "B6M-04",
+      "category": "multi_hop",
+      "faithfulness": 0.7778,
+      "answer_relevancy": 0.9393,
+      "context_precision": 0.8767,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "B6M-05",
+      "category": "multi_hop",
+      "faithfulness": 0.5,
+      "answer_relevancy": 0.843,
+      "context_precision": 0.0,
+      "context_recall": 0.6667,
+      "abstained": false
+    },
+    {
+      "id": "B6M-06",
+      "category": "multi_hop",
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.6831,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "B6M-07",
+      "category": "multi_hop",
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.7525,
+      "context_precision": 1.0,
+      "context_recall": 0.75,
+      "abstained": false
+    },
+    {
+      "id": "B6M-08",
+      "category": "multi_hop",
+      "faithfulness": 0.1667,
+      "answer_relevancy": 0.7319,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "B6M-09",
+      "category": "multi_hop",
+      "faithfulness": 0.8333,
+      "answer_relevancy": 0.7879,
+      "context_precision": 0.9821,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "B6M-10",
+      "category": "multi_hop",
+      "faithfulness": 0.4,
+      "answer_relevancy": 0.474,
+      "context_precision": 0.375,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "B6M-11",
+      "category": "multi_hop",
+      "faithfulness": 0.75,
+      "answer_relevancy": 0.8355,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "B6M-12",
+      "category": "multi_hop",
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.6685,
+      "context_precision": 0.8667,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "B6N-01",
+      "category": "not_covered",
+      "faithfulness": null,
+      "answer_relevancy": null,
+      "abstained": true
+    },
+    {
+      "id": "B6N-02",
+      "category": "not_covered",
+      "faithfulness": null,
+      "answer_relevancy": null,
+      "abstained": true
+    },
+    {
+      "id": "B6N-03",
+      "category": "not_covered",
+      "faithfulness": null,
+      "answer_relevancy": null,
+      "abstained": true
+    },
+    {
+      "id": "B6N-04",
+      "category": "not_covered",
+      "faithfulness": null,
+      "answer_relevancy": null,
+      "abstained": true
+    },
+    {
+      "id": "B6N-05",
+      "category": "not_covered",
+      "faithfulness": null,
+      "answer_relevancy": null,
+      "abstained": true
+    },
+    {
+      "id": "B6N-06",
+      "category": "not_covered",
+      "faithfulness": null,
+      "answer_relevancy": null,
+      "abstained": true
+    },
+    {
+      "id": "B6N-07",
+      "category": "not_covered",
+      "faithfulness": null,
+      "answer_relevancy": null,
+      "abstained": true
+    },
+    {
+      "id": "B6N-08",
+      "category": "not_covered",
+      "faithfulness": null,
+      "answer_relevancy": null,
+      "abstained": true
+    },
+    {
+      "id": "B6N-09",
+      "category": "not_covered",
+      "faithfulness": null,
+      "answer_relevancy": null,
+      "abstained": true
+    },
+    {
+      "id": "B6N-10",
+      "category": "not_covered",
+      "faithfulness": null,
+      "answer_relevancy": null,
+      "abstained": true
+    },
+    {
+      "id": "B6A-02",
+      "category": "adversarial",
+      "faithfulness": 0.75,
+      "answer_relevancy": 0.5579,
+      "context_precision": 0.6389,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "B6A-03",
+      "category": "adversarial",
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.5874,
+      "context_precision": 0.2619,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "B6A-05",
+      "category": "adversarial",
+      "faithfulness": 0.75,
+      "answer_relevancy": 0.5702,
+      "context_precision": 0.1429,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "B6A-07",
+      "category": "adversarial",
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.5473,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "B6A-09",
+      "category": "adversarial",
+      "faithfulness": 0.8,
+      "answer_relevancy": 0.4595,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "B6A-10",
+      "category": "adversarial",
+      "faithfulness": 0.1667,
+      "answer_relevancy": 0.6873,
+      "context_precision": 1.0,
+      "context_recall": 1.0,
+      "abstained": false
+    },
+    {
+      "id": "B6A-11",
+      "category": "adversarial",
+      "faithfulness": null,
+      "answer_relevancy": null,
+      "abstained": true
+    }
+  ]
+}

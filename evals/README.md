@@ -11,7 +11,7 @@ make setup-eval     # B6: a second venv (.venv-eval) for the Ragas judge, which 
 
 | Command | What it measures | Needs key |
 |---|---|---|
-| `make test` | 228 tests: `app/tests` (206) and the eval scoring, judge and gate helpers in `evals/tests` (22) | no |
+| `make test` | 229 tests: `app/tests` (206) and the eval scoring, judge and gate helpers in `evals/tests` (23) | no |
 | `make gate` | **What CI runs on every PR.** Deterministic checks against the floors in `gate.json`: eval set size and ids, label audit (all zero), guards on v1's vectors, promptfoo and the scope regression set, answer cases blocked at input (only the known three may be), BM25 retrieval recall@5 / MRR / evidence recall within 0.005 of the baseline. Exits 1 on any failure | no |
 | `make live-gate` | Manual (`live-eval` workflow, or locally): a gpt-4o answers run on the 111 cases, judged, compared with the three baseline runs named in `gate.json` by paired bootstrap. Fails when the 95% interval of the change in risk accuracy, verdict accuracy, faithfulness or context recall lies entirely below zero. The fixed "> 3 points" rule is reported but doesn't decide (see ADR 0004) | yes (≈ $2: run + judge) |
 | `make judge ANSWERS=evals/results/answers_….json` | Ragas 0.4 on a saved answers run: faithfulness and answer relevancy on every answered case, context precision and context recall where the case has expected clauses. The judge (gpt-4o-mini) reads exactly the context blocks the model was shown. Runs in `.venv-eval` | yes (≈ $0.30 per 111-case run) |
