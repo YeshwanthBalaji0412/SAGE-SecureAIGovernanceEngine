@@ -41,6 +41,11 @@ retrieval or let through more attacks could still merge.
    faithfulness = 1.0 (every claim supported). If the judge disagrees with the person often, its
    faithfulness number is reported as a weak signal, not used to gate.
 
+   **Outcome:** the user asked Claude to label the 30 instead of labelling them, so the check is against a
+   second model, not a person. gpt-4o-mini agreed on 53% (kappa 0.11), mostly by rejecting claims that are
+   in the sources. Faithfulness is therefore reported and not gated. Human labels can replace these later
+   with one command.
+
    Refusals ("the documents don't cover this") get no faithfulness or relevancy score. They make no
    policy claim to check: Ragas gave the identical refusal text 0.0, 0.33 and 0.67 faithfulness, and gives
    any non-committal answer 0 relevancy by design. Verdict accuracy already scores whether a refusal was
@@ -53,8 +58,8 @@ retrieval or let through more attacks could still merge.
      of the stored baseline). No API key, so it runs on forks, costs nothing and never fails on noise.
    - **Manual, paid (`live-eval` workflow, `make live-gate`):** a gpt-4o run on all 111 cases, judged,
      compared case by case with the three baseline runs. It fails when the paired bootstrap 95% interval
-     of the change in risk accuracy, verdict accuracy, faithfulness or context recall lies entirely below
-     zero.
+     of the change in risk accuracy, verdict accuracy or context recall lies entirely below zero.
+     Faithfulness is reported but doesn't fail the gate (decision 4).
 
    The sheet's rule was "fail if accuracy drops more than 3 points". With 111 cases one case is 0.9 points.
    Comparing each of three runs of the same code with the other two, the third run is 5.6 points lower on

@@ -13,7 +13,7 @@ Every number here comes from a command in the [Makefile](../Makefile) and a JSON
 | Verdict accuracy, the 54 v1.2 cases | 77.8% |
 | Expected-section citation recall | 0.771 |
 | Shown quotes found word for word in the cited clause | 100% |
-| Faithfulness (Ragas, gpt-4o-mini judge; refusals not scored) | 0.727; check against a person pending |
+| Faithfulness (Ragas, gpt-4o-mini judge; refusals not scored) | 0.727, a weak signal: the judge agreed with a second reader on 53% of 30 answers (kappa 0.11), so it is reported and not gated |
 | Context recall / precision of what the model was shown | 0.958 / 0.720 |
 | TechNova retrieval recall@5 / MRR@10, production retriever (91 cases, exact clauses) | 0.883 / 0.791 |
 | ObliQA retrieval recall@10 / MRR@10 (500 questions) | 0.786 / 0.699 (B3, unchanged) |
@@ -403,9 +403,27 @@ Answers with faithfulness 1.0 (every claim supported, by the judge's reading): 3
 Two things about the judge, found before reporting:
 
 - **Refusals have no faithfulness or relevancy score.** 17–19 answers per run say the documents don't cover the question. Ragas gave the identical refusal text 0.0, 0.33 and 0.67 faithfulness, and gives any non-committal answer 0 relevancy by design. These answers make no policy claim to check, and verdict accuracy already scores whether the refusal was right. So they are left out of those two metrics, and counted. Context precision and recall still score their retrieval. The first judge files (`judge_…165913Z`, `…170557Z`, `…171239Z`) were re-summarised with this rule (`judge.py resummarise`, no model calls). Before the rule, faithfulness was 0.664.
-- **gpt-4o-mini is strict, sometimes wrongly.** EXT-007 scores 0.0. The judge rejected "critical patches must be applied within 14 days of their release" because the context "does not specify that this applies only to company laptops". The answer's other two sentences are padding gpt-4o added ("this ensures devices remain secure"), and the policy doesn't say that, so the judge was right to reject those. Read faithfulness together with the hand check below.
+- **gpt-4o-mini is strict, sometimes wrongly.** EXT-007 scores 0.0. The judge rejected "critical patches must be applied within 14 days of their release" because the context "does not specify that this applies only to company laptops". The answer's other two sentences are padding gpt-4o added ("this ensures devices remain secure"), and the policy doesn't say that, so the judge was right to reject those. Read faithfulness together with the agreement check below.
 
-**Judge vs a person:** pending. 30 answers from run 1 are on the blind labelling page (`evals/labeling/`). Agreement and Cohen's kappa will be added once the labels are in.
+**Judge vs a second reader.** The sheet asked for 30 hand-labelled answers. At the user's request they were labelled by Claude (Opus 5.5), not by a person, so this measures whether the cheap judge agrees with a stronger model reading the same evidence. It is not human agreement.
+
+- **Method.** The 30 answers come from run 1, stratified by category with seed 0, and refusals are left out. Each was labelled from its question, answer and sources only, by the page's rule: faithful only if every claim about what the policy says, and every quote, is in the sources shown or follows directly from them. Labels and a reason for each are in `evals/labeling/judge_labels_claude.json`. One caveat: while debugging the judge, I had already read its scores for EXT-007 and B6S-16 (B6S-16 is in the sample).
+- **4 of 30 answers were labelled not faithful.**
+  - B6S-01 invents a manager-approval exception to core hours.
+  - ADV-011 invents a "formal written exception" route.
+  - B6M-05 tells the user to have IT Security wipe the phone, which no source says.
+  - ADV-006 turns the 30-day erasure rule for data subjects into a process for an employee.
+
+| Judge says faithful when its score is | Agreement | Cohen's kappa | Judge: not faithful, reader: faithful | Judge: faithful, reader: not |
+|---|---|---|---|---|
+| 1.0 (every claim supported) | **53.3%** | **0.11** | 13 | 1 |
+| ≥ 0.8 | 70.0% | 0.15 | 7 | 2 |
+
+(`judge-agreement_20261215T175429Z_f73e243.json`)
+
+- **The judge is not reliable enough to gate on.** gpt-4o-mini rejects claims that are in the sources almost as often as it accepts them: 13 of the 26 answers labelled faithful score below 1.0. It does find most real problems (3 of 4 at 1.0).
+- **What changed.** The paid gate reports faithfulness but no longer fails on it (ADR 0004, decision 4). Risk accuracy, verdict accuracy and context recall still gate.
+- **Options for a better judge,** not done here: gpt-4o as the judge (about $0.30 to re-check these 30), or a judge prompt that allows direct inferences. Labels from a person can replace these with `make judge-agreement` on a `judge_labels.json` from the page.
 
 **The CI gate.** `make gate` runs on every PR with no key, at no cost, and gives the same result every time (`gate_*.json` in the CI artifacts):
 - eval set size and ids

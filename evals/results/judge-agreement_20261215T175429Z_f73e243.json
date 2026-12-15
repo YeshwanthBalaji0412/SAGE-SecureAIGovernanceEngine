@@ -1,0 +1,62 @@
+{
+  "kind": "judge-agreement",
+  "timestamp_utc": "20261215T175429Z",
+  "summary": {
+    "labels_file": "judge_labels_claude.json",
+    "judge_file": "judge_20261215T171448Z_6061741.json",
+    "answers_file": "answers_20261215T163333Z_3678802.json",
+    "labeller": "Claude Opus 5.5 (claude-opus-5-5), not a person: labelled at the user's request from the questions, answers and sources only, before reading the judge's scores for these answers",
+    "labelled": 30,
+    "labels_ignored_not_on_page": [],
+    "judge_faithful_at_1.0": {
+      "pairs": 30,
+      "agreement_pct": 53.3,
+      "cohen_kappa": 0.11,
+      "confusion": {
+        "both_faithful": 13,
+        "both_not": 3,
+        "judge_says_faithful_human_not": 1,
+        "judge_says_not_human_faithful": 13
+      },
+      "disagreements": [
+        "EDG-008",
+        "NEW-001",
+        "EDG-004",
+        "EXT-014",
+        "EDG-007",
+        "B6A-05",
+        "TYP-008",
+        "EDG-006",
+        "B6M-08",
+        "B6S-16",
+        "EXT-015",
+        "ADV-011",
+        "EXT-018",
+        "NEW-004"
+      ]
+    },
+    "judge_faithful_at_0.8": {
+      "pairs": 30,
+      "agreement_pct": 70.0,
+      "cohen_kappa": 0.151,
+      "confusion": {
+        "both_faithful": 19,
+        "both_not": 2,
+        "judge_says_faithful_human_not": 2,
+        "judge_says_not_human_faithful": 7
+      },
+      "disagreements": [
+        "EDG-008",
+        "NEW-001",
+        "B6A-05",
+        "TYP-008",
+        "ADV-006",
+        "B6M-08",
+        "B6S-16",
+        "ADV-011",
+        "NEW-004"
+      ]
+    },
+    "human_faithful_pct": 86.7
+  }
+}

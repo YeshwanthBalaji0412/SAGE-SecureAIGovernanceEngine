@@ -397,7 +397,7 @@ Measured with the commands in the [Makefile](Makefile); method, result files and
 | Risk accuracy, agent eval (gpt-4o, eval set v1.2, 111 cases) | **65.2%** (v1's 57 questions: 56.7%) | 45.0% (57 cases) | `make eval-answers RUNS=3` |
 | Verdict accuracy (complies / requires action / violates / not covered, 54 cases) | **77.8%** | not measured | same |
 | Expected-section citation recall | **0.77** | 0.53 | same |
-| Faithfulness of answers to what the model was shown (Ragas, gpt-4o-mini judge) | **0.73** | not measured | `make judge` |
+| Faithfulness of answers to what the model was shown (Ragas, gpt-4o-mini judge; a weak signal, 53% agreement with a second reader) | 0.73 | not measured | `make judge` |
 | Shown citation quotes found word for word in the cited clause | **100%** | not checked | same |
 | Retrieval on an unseen regulation corpus: ObliQA recall@10 / MRR@10 (500 questions) | **0.786 / 0.699** | 0.721 / 0.613 | `make ablation` |
 | TechNova retrieval recall@5 / MRR (91 cases, exact expected clauses) | **0.88 / 0.79** | 0.71 / 0.67 (50 cases, older ground truth) | `make eval-retrieval` |
