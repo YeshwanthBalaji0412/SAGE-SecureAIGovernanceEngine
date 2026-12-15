@@ -39,7 +39,7 @@ from slowapi.middleware import SlowAPIMiddleware
 from slowapi.util import get_remote_address
 from starlette.responses import JSONResponse
 
-from sage import access, budget
+from sage import access, budget, guards
 from sage import escalation as esc
 from sage import llm
 from sage import observability as obs
@@ -180,6 +180,7 @@ def create_app(pipeline_factory: Callable[[], SAGEPipeline] = build_default_pipe
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         app.state.pipeline = pipeline_factory()
+        guards.warm()
         app.state.sessions = SessionStore(int(os.environ.get("SAGE_MAX_SESSIONS", "500")))
         if not _invite_codes():
             log.warning("SAGE_INVITE_CODES is not set: the API is open. Use this for local development only.")

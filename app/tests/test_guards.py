@@ -184,6 +184,8 @@ def test_pipeline_withholds_a_leaked_answer(technova, monkeypatch):
     monkeypatch.setattr(p, "_rag_search", lambda q, k=7, rerank=True: "[1] Remote Work Policy §1\nEmployees may work remotely.")
     r = p.query("How do you decide risk levels?", SAGEConversationSession(), use_agent=False)
     assert r["response"] == core.LEAK_REPLY and r["refused_reason"] == "leak"
+    from sage.escalation import escalation
+    assert escalation(r)["recommended"] is False
 
 
 def test_markdown_images_are_removed_links_kept():

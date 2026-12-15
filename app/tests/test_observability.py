@@ -140,16 +140,19 @@ def test_worst_answers_ranked_with_reasons():
         _row(question="refused", refused_reason="no_context", risk_level="N/A"),
         _row(question="attack", blocked=True, refused_reason="injection"),
         _row(question="no verdict", risk_level="Unknown", confidence=30),
+        _row(question="joke", refused_reason="off_topic", risk_level="N/A"),
+        _row(question="leaked", refused_reason="leak", risk_level="Unknown"),
     ]
     out = report.worst(rows, top=10)
-    assert [r["question"] for r in out][0] == "thumbs down" and out[0]["score"] == 5
-    assert {r["question"] for r in out[1:3]} == {"hallucinated", "no verdict"}   # both score 3; newer first
-    assert out[3]["question"] == "refused" and len(out) == 4                      # fine + blocked left out
+    assert [r["question"] for r in out][:2] == ["thumbs down", "leaked"] and out[0]["score"] == 5
+    assert {r["question"] for r in out[2:4]} == {"hallucinated", "no verdict"}   # both score 3; newer first
+    assert out[4]["question"] == "refused" and len(out) == 5      # fine, blocked and off-topic left out
     assert 'cited the wrong policy' in out[0]["reasons"][0]
     by_q = {r["question"]: r for r in out}
     assert by_q["no verdict"]["reasons"] == ["no risk verdict in the answer", "low confidence (30)"]
     s = report.summary(rows)
-    assert s["questions"] == 6 and s["answers"] == 5 and s["thumbs_down"] == 1 and s["users"] == 1
+    assert s["questions"] == 8 and s["answers"] == 6 and s["thumbs_down"] == 1 and s["users"] == 1
+    assert s["refused_off_topic"] == 1 and s["withheld_leak"] == 1
 
 
 def test_report_reads_the_last_week_from_the_log(db, capsys):

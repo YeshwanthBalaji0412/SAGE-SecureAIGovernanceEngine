@@ -179,6 +179,13 @@ def download(names: Sequence[str] = ()) -> None:
             classifier(name)
 
 
+def warm() -> None:
+    """Load the configured models now (server start), so a missing model fails at boot, not on a question."""
+    classifier()
+    if redaction_enabled():
+        _analyzer()
+
+
 # ── layer 3 (input): scope ────────────────────────────────────────────────────
 #
 # Requests that are unmistakably not about policy: creative writing, jokes,

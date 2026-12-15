@@ -36,6 +36,9 @@ def assess(row: Dict) -> Dict:
     if row.get("refused_reason") == "error":
         score += 5
         reasons.append("model or agent error")
+    if row.get("refused_reason") == "leak":
+        score += 4
+        reasons.append("withheld: the answer reproduced SAGE's instructions")
     unverified = row.get("unverified_citations") or []
     if unverified:  # structured answers: quotes that failed the check and were removed
         score += 3
@@ -60,7 +63,7 @@ def assess(row: Dict) -> Dict:
 
 
 def is_answer(row: Dict) -> bool:
-    return not row.get("blocked") and row.get("refused_reason") not in ("injection", "budget")
+    return not row.get("blocked") and row.get("refused_reason") not in ("injection", "budget", "off_topic")
 
 
 def worst(rows: List[Dict], top: int = 10) -> List[Dict]:
@@ -77,7 +80,9 @@ def summary(rows: List[Dict]) -> Dict:
     return {
         "questions": len(rows),
         "answers": len(answers),
-        "blocked_or_capped": len(rows) - len(answers),
+        "blocked_or_capped": len(rows) - len(answers),   # injection, off-topic, spending cap
+        "refused_off_topic": sum(r.get("refused_reason") == "off_topic" for r in rows),
+        "withheld_leak": sum(r.get("refused_reason") == "leak" for r in answers),
         "thumbs_up": sum(r.get("fb_rating") == 1 for r in rows),
         "thumbs_down": sum(r.get("fb_rating") == -1 for r in rows),
         "refused_no_context": sum(r.get("refused_reason") == "no_context" for r in answers),
