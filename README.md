@@ -90,7 +90,7 @@ SAGE-SecureAIGovernanceEngine/
 │   │   ├── mcp_server.py             # MCP tools: search_policies, check_scenario, get_citation (B7)
 │   │   └── prompts.py                # Dynamic system prompt builder (per org-type)
 │   └── tests/
-│       └── test_*.py                 # 258 tests, no API key needed (make test)
+│       └── test_*.py                 # 260 tests, no API key needed (make test)
 │
 ├── SAGE_Complete.ipynb               # Master notebook — all 5 phases, 116 cells
 │
@@ -573,6 +573,7 @@ The same safety rails apply to the UI and the API:
 | `SAGE_REVIEW_MODE` | off | With the workflow: a "violates" verdict, or one the risk check flags, waits for a reviewer |
 | `SAGE_REVIEWER_TOKENS` | unset (review endpoints off) | `name:token,...`; tokens of 16+ characters |
 | `SAGE_DATABASE_URL` / `SAGE_STATE_DB` | unset / `logs/sage_state.db` | Where the workflow keeps conversations and reviews: Postgres when the URL is set, else SQLite |
+| `SAGE_STATE_RETENTION_DAYS` | `30` | Workflow conversations idle this long, and decided reviews this old, are deleted (hourly, or `python -m sage.workflow prune`); `0` keeps them |
 
 ### Workflow, human review and streaming (B7, opt-in)
 
@@ -619,7 +620,7 @@ cd app
 python -m pytest tests -v
 ```
 
-Expected: **257 passed, 1 skipped** (component, LiteLLM layer, safety rails, guards, observability, retrieval, grounding, workflow, MCP server, API and headless UI tests; the skipped one needs Postgres and runs in CI). From the repo root, `make test` also runs the 25 eval tests (scoring, judge, gate, tool-call eval; 282 pass locally, 283 in CI with Postgres). The tests turn the injection classifier and PII masking off and use a fake classifier, so they download nothing.
+Expected: **259 passed, 1 skipped** (component, LiteLLM layer, safety rails, guards, observability, retrieval, grounding, workflow, MCP server, API and headless UI tests; the skipped one needs Postgres and runs in CI). From the repo root, `make test` also runs the 25 eval tests (scoring, judge, gate, tool-call eval; 284 pass locally, 285 in CI with Postgres). The tests turn the injection classifier and PII masking off and use a fake classifier, so they download nothing.
 
 ---
 

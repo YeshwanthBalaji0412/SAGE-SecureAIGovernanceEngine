@@ -105,8 +105,10 @@ qwen2.5:7b, $0). No gpt-4o run was made.
   MCP server are opt-in, and each has its own tests (UI, API, MCP, restarts, Postgres in CI).
 - The workflow keeps unmasked question and answer text in the checkpointer, because the next turn
   needs it, and the review table keeps it for the reviewer. The query log stays masked. Both new
-  stores belong in the same protected database as the query log. They have no automatic retention
-  limit yet ([threat model](../governance/threat_model.md), LLM02).
+  stores belong in the same protected database as the query log. They are pruned:
+  conversations idle for `SAGE_STATE_RETENTION_DAYS` (default 30) and decided reviews older than
+  that are deleted, at most once an hour per process and by `python -m sage.workflow prune`. An
+  answer still waiting for a reviewer is kept ([threat model](../governance/threat_model.md), LLM02).
 - Reviewer mode adds a human to a "violates" answer, which can take hours. The API and the UI say
   so, and the asker collects the answer later. An MCP client cannot collect it: `check_scenario`
   returns the review id and says a reviewer must approve the answer.

@@ -2,11 +2,13 @@
 import json
 import os
 import sys
+from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.dirname(__file__))
 
 import pytest
 from langgraph.checkpoint.memory import InMemorySaver
+from sqlalchemy import update
 
 from sage import llm as llm_layer
 from sage import risk, router, workflow
@@ -225,17 +227,76 @@ def test_stream_reports_a_review(corpus, tmp_path, monkeypatch, route_to):
     assert events[-2]["type"] == "review" and events[-1]["result"]["status"] == "pending_review"
 
 
-@pytest.mark.skipif(not os.environ.get("SAGE_TEST_POSTGRES_URL"), reason="set SAGE_TEST_POSTGRES_URL to run")
-def test_postgres_checkpointer_survives_a_restart(corpus, monkeypatch, route_to):
+def _postgres_url():
+    url = os.environ.get("SAGE_TEST_POSTGRES_URL")
+    if not url:
+        if os.environ.get("GITHUB_ACTIONS"):       # CI has a Postgres service: a skip there would hide a failure
+            pytest.fail("SAGE_TEST_POSTGRES_URL is not set in CI")
+        pytest.skip("set SAGE_TEST_POSTGRES_URL to run")
+    return url
+
+
+def test_postgres_checkpointer_survives_a_restart_and_is_pruned(corpus, monkeypatch, route_to):
+    url = _postgres_url()
     route_to(router.FAST)
     _scripted(monkeypatch, [answer([GOOD], verdict="violates", risk="High")])
-    url = os.environ["SAGE_TEST_POSTGRES_URL"]
     thread = f"pg-{os.getpid()}"
     first = workflow.Workflow(_pipeline(corpus), state_db=url)
     assert first.run("Can I work from Germany for 6 weeks?", thread, reviewer_mode=True)["status"] == "pending_review"
     second = workflow.Workflow(_pipeline(corpus), state_db=url)
     assert second.resume(thread, {"action": "approve"})["status"] == "answered"
     assert len(second.history(thread)) == 2
+    _age(second, thread, days=40)
+    assert second.prune(30)["threads"] >= 1
+    assert second.history(thread) == [] and second.reviews.get(f"{thread}:1") is None
+
+
+def _age(wf, thread, days):
+    """Make a conversation (and its decided reviews) look `days` old."""
+    then = datetime.now(timezone.utc) - timedelta(days=days)
+    wf.reviews.touch(thread, when=then)
+    with wf.reviews.engine.begin() as c:
+        c.execute(update(workflow.reviews_table).where(workflow.reviews_table.c.thread_id == thread,
+                                                       workflow.reviews_table.c.status != "pending")
+                  .values(decided_at=then))
+
+
+def test_retention_deletes_idle_conversations_but_keeps_held_answers(corpus, tmp_path, monkeypatch, route_to):
+    route_to(router.FAST)
+    _scripted(monkeypatch, [answer([GOOD]), answer([GOOD], verdict="violates", risk="High"),
+                            answer([GOOD], verdict="violates", risk="High"), answer([GOOD])])
+    wf = _wf(corpus, tmp_path, path=tmp_path / "state.db")
+    wf.run("Can I work from Germany for 6 weeks?", "old")
+    wf.run("Can I work from Germany for 6 weeks?", "held", reviewer_mode=True)            # waits for a reviewer
+    wf.run("Can I work from Germany for 6 weeks?", "decided", reviewer_mode=True)
+    wf.resume("decided", {"action": "approve"})
+    wf.run("Can I work from Germany for 6 weeks?", "recent")
+    for t in ("old", "held", "decided"):
+        _age(wf, t, days=40)
+    assert wf.prune(0) == {"threads": 0, "reviews": 0}                                   # 0 = keep everything
+    assert wf.prune(30) == {"threads": 2, "reviews": 1}
+    assert wf.history("old") == [] and wf.history("decided") == [] and wf.reviews.get("decided:1") is None
+    assert len(wf.history("recent")) == 2
+    assert [p["review_id"] for p in wf.reviews.pending()] == ["held:1"]                  # still answerable
+    assert wf.resume("held", {"action": "approve"})["status"] == "answered"
+
+
+def test_prune_command_and_automatic_prune(corpus, tmp_path, monkeypatch, route_to, capsys):
+    route_to(router.FAST)
+    _scripted(monkeypatch, [answer([GOOD])])
+    db = tmp_path / "state.db"
+    monkeypatch.setenv("SAGE_STATE_DB", str(db))
+    monkeypatch.delenv("SAGE_DATABASE_URL", raising=False)
+    wf = _wf(corpus, tmp_path, path=db)
+    wf.run("Can I work from Germany for 6 weeks?", "a")
+    _age(wf, "a", days=40)
+    workflow.main(["prune"])                                                              # default: 30 days
+    assert json.loads(capsys.readouterr().out) == {"threads": 1, "reviews": 0}
+    assert workflow.Workflow(_pipeline(corpus), state_db=f"sqlite:///{db}").history("a") == []
+    monkeypatch.setattr(workflow, "_last_prune", {})
+    wf.reviews.touch("b", when=datetime.now(timezone.utc) - timedelta(days=40))
+    workflow.Workflow(_pipeline(corpus), state_db=f"sqlite:///{db}")                    # prunes on start-up
+    assert wf.reviews.idle_threads(datetime.now(timezone.utc)) == []
 
 
 def test_workflow_flags(monkeypatch):

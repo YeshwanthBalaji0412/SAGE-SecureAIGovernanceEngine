@@ -24,6 +24,10 @@ Off by default (SAGE_WORKFLOW=graph turns it on; SAGE_REVIEW_MODE=1 adds the rev
 was not measured against the B6 gpt-4o baseline (B7 had no API budget), so the agent path stays
 the default. Conversation history and paused reviews are kept by a LangGraph checkpointer:
 Postgres when SAGE_DATABASE_URL is a Postgres URL, else a local SQLite file (SAGE_STATE_DB).
+They hold questions and answers unmasked (the next turn needs the text), so they are pruned:
+conversations idle for SAGE_STATE_RETENTION_DAYS (default 30; 0 keeps them) and decided reviews
+older than that are deleted, at most once an hour per process and by `python -m sage.workflow prune`.
+An answer still waiting for a reviewer is never pruned.
 
 Every state value is plain data (dicts, lists, strings, LangChain messages), so a checkpoint
 can be read back by a new process.
@@ -38,7 +42,7 @@ import queue
 import sqlite3
 import threading
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterator, List, Literal, Optional, TypedDict
 
@@ -46,7 +50,7 @@ from langchain_core.messages import AIMessage, HumanMessage
 from langgraph.graph import END, StateGraph
 from langgraph.types import Command, interrupt
 from pydantic import BaseModel, Field
-from sqlalchemy import JSON, Column, DateTime, MetaData, String, Table, Text, create_engine, select, update
+from sqlalchemy import JSON, Column, DateTime, MetaData, String, Table, Text, create_engine, delete, select, update
 
 from sage import budget, core, grounding, prompt_versions, risk, router
 from sage import llm as llm_layer
@@ -67,6 +71,18 @@ REJECTED_TEXT = ("A reviewer did not approve this answer, so it is not shown. "
 
 def enabled() -> bool:
     return os.environ.get("SAGE_WORKFLOW", "agent").strip().lower() == "graph"
+
+
+def retention_days() -> int:
+    try:
+        return max(0, int(os.environ.get("SAGE_STATE_RETENTION_DAYS", "30")))
+    except ValueError:
+        return 30
+
+
+PRUNE_EVERY_S = 3600
+_last_prune: Dict[str, float] = {}       # state URL -> time of the last automatic prune
+_prune_lock = threading.Lock()
 
 
 def review_mode() -> bool:
@@ -205,6 +221,11 @@ reviews_table = Table(
     Column("created_at", DateTime(timezone=True)),
     Column("decided_at", DateTime(timezone=True)),
 )
+threads_table = Table(
+    "sage_threads", _meta,                 # last activity per conversation, for retention
+    Column("thread_id", String(100), primary_key=True),
+    Column("updated_at", DateTime(timezone=True), nullable=False, index=True),
+)
 
 
 class ReviewQueue:
@@ -244,6 +265,49 @@ class ReviewQueue:
         with self.engine.connect() as c:
             rows = c.execute(q.order_by(reviews_table.c.created_at)).mappings().all()
         return [dict(r) for r in rows]
+
+    # ── retention ──
+
+    def touch(self, thread_id: str, when: Optional[datetime] = None) -> None:
+        """Record activity on a conversation."""
+        when = when or datetime.now(timezone.utc)
+        with self.engine.begin() as c:
+            done = c.execute(update(threads_table).where(threads_table.c.thread_id == thread_id)
+                             .values(updated_at=when)).rowcount
+            if not done:
+                c.execute(threads_table.insert().values(thread_id=thread_id, updated_at=when))
+
+    def idle_threads(self, cutoff: datetime) -> List[str]:
+        """Conversations with no activity since `cutoff` and no answer waiting for a reviewer."""
+        waiting = select(reviews_table.c.thread_id).where(reviews_table.c.status == "pending")
+        q = select(threads_table.c.thread_id).where(threads_table.c.updated_at < cutoff,
+                                                    threads_table.c.thread_id.not_in(waiting))
+        with self.engine.connect() as c:
+            return [r[0] for r in c.execute(q)]
+
+    def forget(self, thread_ids: List[str], cutoff: datetime) -> int:
+        """Delete those conversations' rows, and every decided review older than `cutoff`."""
+        with self.engine.begin() as c:
+            if thread_ids:
+                c.execute(delete(threads_table).where(threads_table.c.thread_id.in_(thread_ids)))
+            return c.execute(delete(reviews_table).where(reviews_table.c.status != "pending",
+                                                         reviews_table.c.decided_at < cutoff)).rowcount
+
+
+def prune(store: ReviewQueue, checkpointer, days: Optional[int] = None) -> Dict[str, int]:
+    """Delete conversations idle for `days` (default SAGE_STATE_RETENTION_DAYS) and decided reviews
+    older than that. Answers waiting for a reviewer, and their conversations, are kept."""
+    days = retention_days() if days is None else days
+    if days <= 0:
+        return {"threads": 0, "reviews": 0}
+    cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+    idle = store.idle_threads(cutoff)
+    for tid in idle:
+        checkpointer.delete_thread(tid)
+    reviews = store.forget(idle, cutoff)
+    if idle or reviews:
+        log.info("pruned %d conversations and %d decided reviews older than %d days", len(idle), reviews, days)
+    return {"threads": len(idle), "reviews": reviews}
 
 
 class ReviewDecision(BaseModel):
@@ -306,6 +370,8 @@ class Workflow:
         self.checkpointer = checkpointer if checkpointer is not None else make_checkpointer(url)
         self.reviews = reviews if reviews is not None else ReviewQueue(url)
         self.graph = self._build().compile(checkpointer=self.checkpointer)
+        self._url = url if checkpointer is None else f"custom:{id(self.checkpointer)}"
+        self._auto_prune()
 
     # ── public API ──
 
@@ -347,6 +413,20 @@ class Workflow:
         while (ev := events.get()) is not None:
             yield ev
 
+    def prune(self, days: Optional[int] = None) -> Dict[str, int]:
+        return prune(self.reviews, self.checkpointer, days)
+
+    def _auto_prune(self) -> None:
+        """At most once an hour per state store; never blocks start-up on an error."""
+        with _prune_lock:
+            if time.time() - _last_prune.get(self._url, 0) < PRUNE_EVERY_S:
+                return
+            _last_prune[self._url] = time.time()
+        try:
+            self.prune()
+        except Exception:
+            log.exception("state pruning failed")
+
     def history(self, thread_id: str) -> List[Dict]:
         return list((self.graph.get_state(self._cfg(thread_id)).values or {}).get("history") or [])
 
@@ -374,6 +454,10 @@ class Workflow:
                     out = self.graph.invoke(inputs, self._cfg(thread_id))
                 finally:
                     _TRACE.reset(t)
+                try:
+                    self.reviews.touch(thread_id)
+                except Exception:       # retention bookkeeping must not cost the user their answer
+                    log.exception("could not record thread activity")
                 pending = out.get("__interrupt__")
                 if pending:
                     value = pending[0].value
@@ -583,3 +667,19 @@ class Workflow:
         if s.get("review") and s["review"]["action"] == "reject":
             result["refused_reason"] = "reviewer"
         return {"result": result, "history": session.history}
+
+
+def main(argv: Optional[List[str]] = None) -> None:
+    """python -m sage.workflow prune [--days N]: apply the retention limit to the state store now."""
+    import argparse
+    ap = argparse.ArgumentParser(prog="python -m sage.workflow")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    pr = sub.add_parser("prune", help="delete idle conversations and old decided reviews")
+    pr.add_argument("--days", type=int, default=None, help="default: SAGE_STATE_RETENTION_DAYS (30)")
+    args = ap.parse_args(argv)
+    url = state_url()
+    print(json.dumps(prune(ReviewQueue(url), make_checkpointer(url), args.days)))
+
+
+if __name__ == "__main__":
+    main()

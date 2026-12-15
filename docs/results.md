@@ -517,6 +517,16 @@ gpt-4o never gives a risk level that contradicts its verdict, so only the text c
 | MCP security | read-only annotations, 6 rejected-argument cases, no key in any output (including a provider error that quotes one), guards on `check_scenario`, rate limit | `test_mcp_server.py` |
 | `make gate` | unchanged | CI |
 
+### B7 gaps closed (`fix/b7-gaps`)
+
+- **Retention for the workflow's stores.** The checkpointer and the review table hold unmasked text. Conversations idle for `SAGE_STATE_RETENTION_DAYS` (default 30) and decided reviews older than that are now deleted. This runs at most once an hour per process, or on demand with `python -m sage.workflow prune`. Answers waiting for a reviewer, and their conversations, are kept.
+- **The Postgres test can no longer pass by being skipped.** On GitHub Actions a missing `SAGE_TEST_POSTGRES_URL` fails the test. The test now also checks pruning on Postgres.
+
+| Check | Result | Evidence |
+|---|---|---|
+| Tests (no network) | **284**: 259 app (1 more, Postgres, runs in CI), 25 evals | `make test` |
+| New tests | idle conversations and old decided reviews deleted, held answers kept, `0` keeps everything, the prune command, pruning on start-up, pruning on Postgres | `test_workflow.py` |
+
 ## Known v1 defects found by the baseline
 
 These are measured, not fixed: B0 records the starting point. Each should get its own fix PR with a before/after row in this file.
