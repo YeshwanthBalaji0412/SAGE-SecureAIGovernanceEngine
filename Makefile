@@ -3,10 +3,12 @@
 #   make eval-offline   everything that needs no API key (free, deterministic)
 #   make eval           full baseline incl. live LLM runs (needs OPENAI_API_KEY, costs money)
 #   make eval-answers RUNS=3   agent eval three times, then mean/min/max (what docs/results.md quotes)
+#   make eval-answers-local    free dev run on a local Ollama model (LOCAL_MODEL, LIMIT); not a reported number
 
 PY ?= .venv/bin/python
 
-.PHONY: setup lock index test redteam audit eval-retrieval-offline eval-retrieval ablation eval-answers eval-offline eval \
+.PHONY: setup lock index test redteam audit eval-retrieval-offline eval-retrieval ablation eval-answers \
+	eval-answers-local eval-offline eval \
 	obs-init obs-up obs-down obs-status ui api report
 
 # ── Local observability (B2): Langfuse + the SAGE query log, all on this machine ──
@@ -80,6 +82,14 @@ RUNS ?= 1
 eval-answers:
 	@for i in $$(seq 1 $(RUNS)); do $(PY) evals/run_eval.py answers || exit 1; done
 	@$(PY) evals/compare.py $$(git rev-parse --short HEAD)
+
+# Free dev run on a local Ollama model (`ollama serve`, `ollama pull $(LOCAL_MODEL)`), BM25
+# retrieval, no key. About 45 s per question on an M4. Saved as answers-local_*: a check that
+# the pipeline works, not a reported number (local results don't transfer to gpt-4o).
+LOCAL_MODEL ?= qwen2.5:7b
+LIMIT ?= 10
+eval-answers-local:
+	$(PY) evals/run_eval.py answers --local $(LOCAL_MODEL) --limit $(LIMIT)
 
 eval-offline: test redteam audit eval-retrieval-offline
 

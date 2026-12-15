@@ -89,7 +89,10 @@ def percentile(values: list[float], p: float) -> float:
 
 
 def offline_corpus():
-    """Chunks + section lookup built exactly as rag.ingest_documents does, minus embeddings."""
+    """
+    The chunker's own output (rag.chunk_text) and section lookup, before the
+    production preamble merge: what `audit` checks the policy-ID labels of.
+    """
     chunks, lookup = [], {}
     for pid, (_, text) in DEMO_ORGANIZATIONS[ORG_KEY]["policies"].items():
         filename = f"{pid}.txt"
@@ -122,8 +125,9 @@ def build_pipeline(api_key: str | None, with_embeddings: bool):
         chunks, lookup, collection, _ = load_demo(ORG_KEY, api_key)
         if collection is None:
             raise SystemExit("ChromaDB collection failed to build (check OPENAI_API_KEY).")
-    else:
-        chunks, lookup = offline_corpus()
+    else:  # same chunks as production (SAGE_CHUNKING), no vector index
+        from sage.rag import chunk_documents, demo_files
+        chunks, lookup, _ = chunk_documents(demo_files(ORG_KEY))
         collection = None
     corpus_text = "\n\n".join(c["text"] for c in chunks)
     system_prompt = build_system_prompt(corpus_text, org["name"], org_type=detect_org_type(corpus_text))
@@ -548,8 +552,19 @@ def _retrieval_settings() -> dict:
 
 def cmd_answers(args) -> None:
     from langchain_core.callbacks import get_usage_metadata_callback
-    key = require_key()
-    pipeline, chunks, lookup = build_pipeline(key, with_embeddings=True)
+    if args.local:
+        # Free dev run: a local Ollama model, BM25 retrieval (no embedding calls), no key.
+        # Saved as answers-local_*: these numbers describe the local model, not gpt-4o.
+        model = args.local if "/" in args.local else f"ollama_chat/{args.local}"
+        for role in ("AGENT", "DIRECT"):
+            os.environ[f"SAGE_MODEL_{role}"] = model
+        os.environ.setdefault("SAGE_RETRIEVAL", "bm25")
+        os.environ.pop("OPENAI_API_KEY", None)
+        args.price_in = args.price_out = 0.0
+        pipeline, chunks, lookup = build_pipeline(None, with_embeddings=False)
+    else:
+        key = require_key()
+        pipeline, chunks, lookup = build_pipeline(key, with_embeddings=True)
     out_dir = RESULTS / "audit_logs"
     out_dir.mkdir(parents=True, exist_ok=True)
     pipeline.audit_logger = core.AuditLogger(path=str(out_dir / f"answers_{int(time.time())}.json"))
@@ -608,7 +623,7 @@ def cmd_answers(args) -> None:
         **_retrieval_settings(),
     }
     by_cat = summary["by_category"]
-    path = save("answers", summary, rows)
+    path = save("answers-local" if args.local else "answers", summary, rows)
     print(json.dumps({k: v for k, v in summary.items() if k != "by_category"}, indent=2))
     for cat, v in by_cat.items():
         print(f"  {cat:12s} n={v['n']:2d}  accuracy {v['risk_accuracy_pct']}%")
@@ -804,6 +819,9 @@ def main() -> None:
                    help="abstain (v1.1): refusals count as correct on N/A cases; strict: exact match (v1.0)")
     a.add_argument("--limit", type=int, default=0, help="run only the first N cases (smoke test)")
     a.add_argument("--direct", action="store_true", help="direct prompt path instead of the agent")
+    a.add_argument("--local", metavar="MODEL", default="",
+                   help="free dev run on a local Ollama model (e.g. qwen2.5:7b) with BM25 retrieval; "
+                        "saved as answers-local_*, never compared with gpt-4o runs")
     a.add_argument("--price-in", type=float, default=2.50,
                    help="USD per 1M input tokens (default: gpt-4o list price; verify current pricing)")
     a.add_argument("--price-out", type=float, default=10.00,

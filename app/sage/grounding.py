@@ -89,6 +89,17 @@ def _fragments(quote: str) -> List[str]:
     return [p for p in parts if p]
 
 
+def clean_section(section: str) -> str:
+    """"§ 4.2", "Section 4.2", "Sec. 4.2." -> "4.2"."""
+    return re.sub(r"^(?:section|sec\.?|article|art\.?|§)\s*", "", section.strip(), flags=re.IGNORECASE).strip().rstrip(".")
+
+
+def _policy_matches(cited: str, chunk_pid: str) -> bool:
+    """Exact ID, or the ID as a whole token inside what the model wrote ("POL-RW-2025 (Remote Work)")."""
+    cited, pid = cited.strip().upper(), chunk_pid.upper()
+    return cited == pid or re.search(rf"(?<![\w-]){re.escape(pid)}(?![\w-])", cited) is not None
+
+
 def _section_matches(cited: str, chunk_section: str) -> bool:
     """§4.2 is inside the chunk for section 4, and a chunk for 4.2 is inside a citation of §4."""
     cited, chunk_section = cited.strip().rstrip("."), chunk_section.strip().rstrip(".")
@@ -151,13 +162,17 @@ def verify(citations: List[Citation], chunks: List[Dict], retrieved_ids: Optiona
         if sum(len(f.split()) for f in frags) < MIN_QUOTE_WORDS:
             out.append(Check(c, False, "quote_too_short"))
             continue
-        pid = c.policy_id.strip().upper()
+        sec = clean_section(c.section)
         same = [ch for ch in chunks
-                if ch["policy_id"].upper() == pid and _section_matches(c.section, ch["section"])]
-        hit = next((ch for ch in same if _find(frags, section_text(ch, c.section)) >= 0), None)
+                if _policy_matches(c.policy_id, ch["policy_id"]) and _section_matches(sec, ch["section"])]
+        hit = next((ch for ch in same if _find(frags, section_text(ch, sec)) >= 0), None)
         if hit is not None:
             at = _find(frags, hit["text"])
             norm = normalise(hit["text"])
+            # Keep the verified citation in the document's own form: its policy ID, a bare
+            # section number, the quote on one line
+            c = c.model_copy(update={"policy_id": hit["policy_id"], "section": sec,
+                                     "quote": " ".join(c.quote.split())})
             out.append(Check(c, True, "verified", hit.get("source"), hit.get("page"),
                              norm[max(0, at - 80): at + len(" ".join(frags)) + 80],
                              f"{hit['policy_id']} §{hit['section']}" in retrieved))

@@ -229,3 +229,6 @@ evals/results/audit_logs/
 # Retrieval benchmark (B3): downloaded dataset and embedding/rewrite caches
 evals/cache/
 evals/data/obliqa/
+
+# Local-model dev runs (make eval-answers-local): checks, not reported numbers
+evals/results/answers-local_*

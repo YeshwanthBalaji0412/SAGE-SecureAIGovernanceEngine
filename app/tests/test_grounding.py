@@ -337,3 +337,31 @@ def test_ui_shows_verified_quotes_and_withheld_answers(corpus):
             assert any("Before you act" in w.value for w in at.warning)
         else:
             assert "✅" in md and "POL-RW-2025.txt" in md and "REQUIRES ACTION" in md
+
+
+def test_model_that_never_submits_gives_a_clear_error(corpus):
+    p = _pipeline(corpus)
+    p.llm = ScriptedChat(script=[AIMessage(content="Answer: fine", usage_metadata=USAGE),
+                                 AIMessage(content="still text", usage_metadata=USAGE)])
+    r = p.query("Can I work from Germany for 6 weeks?", SAGEConversationSession())
+    assert r["refused_reason"] == "error" and "did not call submit_answer" in r["response"]
+
+
+def test_bad_answer_format_fails_at_startup(corpus, monkeypatch):
+    monkeypatch.setenv("SAGE_ANSWER_FORMAT", "yaml")
+    with pytest.raises(ValueError):
+        _pipeline(corpus)
+
+
+@pytest.mark.parametrize("pid, sec", [("POL-RW-2025", "§4.2"), ("POL-RW-2025", "Section 4.2"),
+                                      ("POL-RW-2025 (Remote Work Policy)", "4.2."), ("pol-rw-2025", "Sec. 4.2")])
+def test_citation_forms_are_normalised(corpus, pid, sec):
+    quote = "Exceeding 30 consecutive days requires\n    ADDITIONAL approval from HR AND Legal"
+    [k] = grounding.verify([Citation(policy_id=pid, section=sec, quote=quote)], corpus[0])
+    assert k.verified and k.citation.policy_id == "POL-RW-2025" and k.citation.section == "4.2"
+    assert "\n" not in k.citation.quote
+
+
+def test_policy_id_must_match_as_a_whole_token(corpus):
+    [k] = grounding.verify([Citation(policy_id="POL-RW-20255", section="4.2", quote=GOOD.quote)], corpus[0])
+    assert not k.verified and k.reason == "section_not_found"

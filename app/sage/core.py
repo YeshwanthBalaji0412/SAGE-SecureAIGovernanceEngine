@@ -684,6 +684,7 @@ class SAGEPipeline:
         self.section_lookup = section_lookup
         self.chunks         = chunks
         self.company_name   = company_name
+        grounding.enabled()   # fail at startup on a bad SAGE_ANSWER_FORMAT, not on the first question
 
         # All model calls go through sage.llm (LiteLLM); models are set by env vars
         self.llm    = llm_layer.chat_model("agent", api_key)
@@ -1154,7 +1155,11 @@ class SAGEPipeline:
                     config={"callbacks": trace.langchain_callbacks()})
                 _add_usage(usage, [forced])
                 msgs = list(msgs) + [forced]
-            return msgs, _submit_call(msgs[-1])
+            call = _submit_call(msgs[-1])
+            if call is None:   # the model ignored tool_choice: it cannot give structured answers
+                raise ValueError(f"{llm_layer.model_for('agent')} did not call submit_answer when required; "
+                                 "use a model with tool calling or SAGE_ANSWER_FORMAT=text")
+            return msgs, call
 
         def parse(call):
             try:

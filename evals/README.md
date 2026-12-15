@@ -16,7 +16,8 @@ make eval           # adds hybrid retrieval and the full agent run (needs OPENAI
 | `make eval-retrieval-offline` | recall@5/@10, hit@5, MRR, MAP and evidence recall of BM25 retrieval on TechNova (what CI runs) | no |
 | `make eval-retrieval` | Same metrics for the production retriever (`sage.retrieval`, vector + BM25 with RRF) | yes (embeddings only, cents) |
 | `make ablation` | The B3 ablation on TechNova and ObliQA: each retrieval step in turn, with paired bootstrap 95% intervals. ObliQA is downloaded (pinned, checksummed) on first use; rerankers run locally. `OFFLINE=1` for the lexical rows only | yes, ≈ $0.10 (embeddings, 500 rewrites); about 2 h on a laptop CPU because of the bge-m3 rows |
-| `make eval-answers` | Full LangGraph agent on all 57 cases: risk accuracy by category, expected-section recall, real token usage, cost, p50/p95 latency | yes (roughly a few dollars on gpt-4o) |
+| `make eval-answers` | Full LangGraph agent on all 57 cases: risk accuracy by category, expected-section recall, real token usage, cost, p50/p95 latency | yes (≈ $0.93 per run on gpt-4o; $0.70 with `SAGE_ANSWER_FORMAT=text`) |
+| `make eval-answers-local` | The same eval on a local Ollama model (`LOCAL_MODEL=qwen2.5:7b`, first `LIMIT=10` cases), BM25 retrieval, no key. Checks that a change works end to end; local results don't transfer to gpt-4o, so they are saved as `answers-local_*` (gitignored) and never reported | no ($0; ~30–45 s per question on an M4) |
 
 | `make obs-up` then `python evals/run_eval.py obs-overhead` | Time tracing and the query log add per question, with the model call mocked | no |
 | `make index` then `python evals/run_eval.py coldstart` | Load time of the 5 demo corpora with live embeddings vs the prebuilt cache, and the embedding calls each makes | yes (< $0.001) |
