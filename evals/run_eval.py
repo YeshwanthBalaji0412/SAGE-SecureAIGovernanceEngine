@@ -1548,7 +1548,12 @@ def cmd_cost_latency(args) -> None:
                                          use_agent=path == "agent", source="eval")
                 wall = time.perf_counter() - t0
                 if res.get("refused_reason") == "error":
-                    raise SystemExit(f"{path} {c['id']}: model call failed: {res['response'][:200]}")
+                    # The local model broke the answer schema: not a gpt-4o behaviour, so the question
+                    # and its calls are left out of the estimate, and counted.
+                    del rec.calls[n0:]
+                    rows.append({"path": path, "id": c["id"], "category": c["category"], "error": True})
+                    print(f"{path:8s} [{i:2d}/{len(cases)}] {c['id']:8s} local model error, left out", file=sys.stderr)
+                    continue
                 own = rec.calls[n0:]
                 rows.append({"path": path, "id": c["id"], "category": c["category"], "route": res.get("route"),
                              "latency_s": round(wall, 2), "timings_ms": res.get("timings_ms") or {},
@@ -1579,7 +1584,8 @@ def cmd_cost_latency(args) -> None:
                 "cost_without_prompt_cache_usd": round(sum(q["cost_uncached"] for q in qs) / n, 5),
                 "input_tokens_per_call": round(sum(q["input"] for q in qs) / max(1, len(calls))),
             }
-        rs = [r for r in rows if r["path"] == path]
+        rs = [r for r in rows if r["path"] == path and not r.get("error")]
+        est[path]["questions_left_out_local_errors"] = sum(r["path"] == path and bool(r.get("error")) for r in rows)
         lat = [r["latency_s"] for r in rs]
         est[path]["latency_s"] = {"p50": percentile(lat, 50), "p95": percentile(lat, 95)}
         est[path]["stage_ms_mean"] = {k: round(statistics.mean(r["timings_ms"].get(k, 0) for r in rs), 1)
