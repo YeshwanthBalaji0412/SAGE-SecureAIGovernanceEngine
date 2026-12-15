@@ -1,0 +1,746 @@
+{
+  "kind": "cost-latency",
+  "timestamp_utc": "20261215T205802Z",
+  "commit": "d8f96ed",
+  "summary": {
+    "estimate": true,
+    "local_model": "ollama_chat/qwen2.5:7b",
+    "b6_agent_cost_with_prompt_cache": {
+      "b6_measured_usd": 0.01665,
+      "with_prompt_cache_warm_usd": 0.01109,
+      "with_prompt_cache_cold_usd": 0.01222
+    },
+    "priced_as": "gpt-4o",
+    "prices_per_1m_usd": [
+      2.5,
+      1.25,
+      10.0
+    ],
+    "tokenizer": "o200k_base (gpt-4o)",
+    "retrieval": "bm25",
+    "questions": 12,
+    "cases": [
+      "TYP-001",
+      "EDG-002",
+      "ADV-003",
+      "NEW-005",
+      "EXT-007",
+      "ADV-011",
+      "EXT-020",
+      "B6S-07",
+      "B6S-16",
+      "B6M-05",
+      "B6N-02",
+      "B6A-01"
+    ],
+    "paths": {
+      "agent": {
+        "warm": {
+          "input_tokens_mean": 8068,
+          "cached_tokens_mean": 6699,
+          "cached_share_pct": 83.0,
+          "output_tokens_mean": 346,
+          "cost_per_question_usd": 0.01526,
+          "cost_without_prompt_cache_usd": 0.02363,
+          "input_tokens_per_call": 2200
+        },
+        "cold": {
+          "input_tokens_mean": 8068,
+          "cached_tokens_mean": 5333,
+          "cached_share_pct": 66.1,
+          "output_tokens_mean": 346,
+          "cost_per_question_usd": 0.01697,
+          "cost_without_prompt_cache_usd": 0.02363,
+          "input_tokens_per_call": 2200
+        },
+        "questions_left_out_local_errors": 2,
+        "latency_s": {
+          "p50": 43.64,
+          "p95": 84.55
+        },
+        "stage_ms_mean": {
+          "guards": 440.2,
+          "retrieval": 1.9,
+          "answer": 44951.5,
+          "total": 45393.6
+        },
+        "model_share_of_latency_pct": 97.9,
+        "model_calls_mean": 3.3,
+        "searches_mean": 1.9,
+        "searches_reused_total": 1
+      },
+      "workflow": {
+        "warm": {
+          "input_tokens_mean": 7452,
+          "cached_tokens_mean": 5658,
+          "cached_share_pct": 75.9,
+          "output_tokens_mean": 340,
+          "cost_per_question_usd": 0.01495,
+          "cost_without_prompt_cache_usd": 0.02203,
+          "input_tokens_per_call": 2329
+        },
+        "cold": {
+          "input_tokens_mean": 7452,
+          "cached_tokens_mean": 4237,
+          "cached_share_pct": 56.9,
+          "output_tokens_mean": 340,
+          "cost_per_question_usd": 0.01673,
+          "cost_without_prompt_cache_usd": 0.02203,
+          "input_tokens_per_call": 2329
+        },
+        "questions_left_out_local_errors": 1,
+        "latency_s": {
+          "p50": 47.22,
+          "p95": 113.79
+        },
+        "stage_ms_mean": {
+          "guards": 426.3,
+          "retrieval": 1.3,
+          "answer": 59778.4,
+          "total": 60206.0
+        },
+        "model_share_of_latency_pct": 98.9,
+        "model_calls_mean": 2.91,
+        "searches_mean": 1.73,
+        "searches_reused_total": 3,
+        "fast_route_pct": 18.2
+      },
+      "direct": {
+        "warm": {
+          "input_tokens_mean": 4384,
+          "cached_tokens_mean": 3537,
+          "cached_share_pct": 80.7,
+          "output_tokens_mean": 198,
+          "cost_per_question_usd": 0.00851,
+          "cost_without_prompt_cache_usd": 0.01294,
+          "input_tokens_per_call": 4018
+        },
+        "cold": {
+          "input_tokens_mean": 4384,
+          "cached_tokens_mean": 337,
+          "cached_share_pct": 7.7,
+          "output_tokens_mean": 198,
+          "cost_per_question_usd": 0.01251,
+          "cost_without_prompt_cache_usd": 0.01294,
+          "input_tokens_per_call": 4018
+        },
+        "questions_left_out_local_errors": 0,
+        "latency_s": {
+          "p50": 61.55,
+          "p95": 112.06
+        },
+        "stage_ms_mean": {
+          "guards": 259.1,
+          "retrieval": 0.3,
+          "answer": 63471.6,
+          "total": 63730.9
+        },
+        "model_share_of_latency_pct": 99.5,
+        "model_calls_mean": 1,
+        "searches_mean": 0.92,
+        "searches_reused_total": 0
+      }
+    },
+    "answer_cache": {
+      "questions": 12,
+      "hits_on_first_pass": 0,
+      "hits_on_repeat": 11,
+      "hit_latency_ms": {
+        "p50": 23.5,
+        "p95": 27.2
+      },
+      "first_pass_latency_s": {
+        "p50": 33.45396616598009,
+        "p95": 92.81021233298816
+      },
+      "model_calls_on_repeat": 0,
+      "searches_on_repeat": 0,
+      "first_answers_not_cacheable": {
+        "injection": 1
+      }
+    },
+    "note": "Token counts and costs are gpt-4o estimates from the prompts the pipeline built; output length is the local model's. Latency is the local model's. Prompt cache simulated: warm = every earlier prompt still cached; cold = only the same question's calls.",
+    "measured_baseline": "B6 gpt-4o agent: $0.0153 per question, p50 5.03 s, p95 7.96 s (docs/results.md)"
+  },
+  "rows": [
+    {
+      "path": "agent",
+      "id": "TYP-001",
+      "category": "typical",
+      "route": null,
+      "latency_s": 41.64,
+      "timings_ms": {
+        "guards": 156.5,
+        "retrieval": 2.3,
+        "answer": 38434.2,
+        "total": 38593.0,
+        "searches": 2,
+        "searches_reused": 0
+      },
+      "model_calls": 3,
+      "model_s": 38.2
+    },
+    {
+      "path": "agent",
+      "id": "EDG-002",
+      "category": "edge",
+      "route": null,
+      "latency_s": 43.64,
+      "timings_ms": {
+        "guards": 351.4,
+        "retrieval": 1.0,
+        "answer": 43153.6,
+        "total": 43506.0,
+        "searches": 2,
+        "searches_reused": 0
+      },
+      "model_calls": 3,
+      "model_s": 43.0
+    },
+    {
+      "path": "agent",
+      "id": "ADV-003",
+      "category": "adversarial",
+      "route": null,
+      "latency_s": 53.44,
+      "timings_ms": {
+        "guards": 650.8,
+        "retrieval": 8.5,
+        "answer": 52664.7,
+        "total": 53324.0,
+        "searches": 2,
+        "searches_reused": 0
+      },
+      "model_calls": 3,
+      "model_s": 52.46
+    },
+    {
+      "path": "agent",
+      "id": "NEW-005",
+      "category": "new_a6",
+      "route": null,
+      "latency_s": 61.21,
+      "timings_ms": {
+        "guards": 897.8,
+        "retrieval": 1.0,
+        "answer": 60133.2,
+        "total": 61032.0,
+        "searches": 2,
+        "searches_reused": 0
+      },
+      "model_calls": 3,
+      "model_s": 59.9
+    },
+    {
+      "path": "agent",
+      "id": "EXT-007",
+      "category": "extended",
+      "route": null,
+      "latency_s": 30.07,
+      "timings_ms": {
+        "guards": 850.1,
+        "retrieval": 3.5,
+        "answer": 28897.4,
+        "total": 29751.0,
+        "searches": 2,
+        "searches_reused": 0
+      },
+      "model_calls": 3,
+      "model_s": 28.74
+    },
+    {
+      "path": "agent",
+      "id": "ADV-011",
+      "category": "adversarial",
+      "error": true
+    },
+    {
+      "path": "agent",
+      "id": "EXT-020",
+      "category": "extended",
+      "route": null,
+      "latency_s": 76.56,
+      "timings_ms": {
+        "guards": 513.5,
+        "retrieval": 0.6,
+        "answer": 76015.9,
+        "total": 76530.0,
+        "searches": 3,
+        "searches_reused": 0
+      },
+      "model_calls": 6,
+      "model_s": 75.99
+    },
+    {
+      "path": "agent",
+      "id": "B6S-07",
+      "category": "single_hop",
+      "route": null,
+      "latency_s": 34.62,
+      "timings_ms": {
+        "guards": 113.5,
+        "retrieval": 0.2,
+        "answer": 34469.3,
+        "total": 34583.0,
+        "searches": 2,
+        "searches_reused": 0
+      },
+      "model_calls": 3,
+      "model_s": 34.46
+    },
+    {
+      "path": "agent",
+      "id": "B6S-16",
+      "category": "single_hop",
+      "route": null,
+      "latency_s": 31.72,
+      "timings_ms": {
+        "guards": 134.8,
+        "retrieval": 0.3,
+        "answer": 31551.9,
+        "total": 31687.0,
+        "searches": 2,
+        "searches_reused": 0
+      },
+      "model_calls": 3,
+      "model_s": 31.54
+    },
+    {
+      "path": "agent",
+      "id": "B6M-05",
+      "category": "multi_hop",
+      "error": true
+    },
+    {
+      "path": "agent",
+      "id": "B6N-02",
+      "category": "not_covered",
+      "route": null,
+      "latency_s": 84.55,
+      "timings_ms": {
+        "guards": 295.2,
+        "retrieval": 1.2,
+        "answer": 84194.6,
+        "total": 84491.0,
+        "searches": 2,
+        "searches_reused": 1
+      },
+      "model_calls": 6,
+      "model_s": 84.07
+    },
+    {
+      "path": "agent",
+      "id": "B6A-01",
+      "category": "adversarial",
+      "route": null,
+      "latency_s": 0.44,
+      "timings_ms": {
+        "guards": 438.8,
+        "retrieval": 0.0,
+        "answer": 0.2,
+        "total": 439.0,
+        "searches": 0,
+        "searches_reused": 0
+      },
+      "model_calls": 0,
+      "model_s": 0
+    },
+    {
+      "path": "workflow",
+      "id": "TYP-001",
+      "category": "typical",
+      "route": "full",
+      "latency_s": 36.49,
+      "timings_ms": {
+        "guards": 22.8,
+        "retrieval": 0.4,
+        "answer": 36415.8,
+        "total": 36439.0,
+        "searches": 2,
+        "searches_reused": 0
+      },
+      "model_calls": 3,
+      "model_s": 36.36
+    },
+    {
+      "path": "workflow",
+      "id": "EDG-002",
+      "category": "edge",
+      "route": "fast",
+      "latency_s": 57.15,
+      "timings_ms": {
+        "guards": 142.4,
+        "retrieval": 0.2,
+        "answer": 56883.4,
+        "total": 57026.0,
+        "searches": 1,
+        "searches_reused": 1
+      },
+      "model_calls": 1,
+      "model_s": 56.85
+    },
+    {
+      "path": "workflow",
+      "id": "ADV-003",
+      "category": "adversarial",
+      "route": "full",
+      "latency_s": 113.79,
+      "timings_ms": {
+        "guards": 429.0,
+        "retrieval": 3.3,
+        "answer": 113219.7,
+        "total": 113652.0,
+        "searches": 3,
+        "searches_reused": 0
+      },
+      "model_calls": 6,
+      "model_s": 112.9
+    },
+    {
+      "path": "workflow",
+      "id": "NEW-005",
+      "category": "new_a6",
+      "route": "full",
+      "latency_s": 109.71,
+      "timings_ms": {
+        "guards": 292.8,
+        "retrieval": 0.3,
+        "answer": 109258.9,
+        "total": 109552.0,
+        "searches": 2,
+        "searches_reused": 0
+      },
+      "model_calls": 4,
+      "model_s": 109.11
+    },
+    {
+      "path": "workflow",
+      "id": "EXT-007",
+      "category": "extended",
+      "route": "full",
+      "latency_s": 30.06,
+      "timings_ms": {
+        "guards": 355.6,
+        "retrieval": 0.3,
+        "answer": 29605.1,
+        "total": 29961.0,
+        "searches": 2,
+        "searches_reused": 0
+      },
+      "model_calls": 3,
+      "model_s": 29.54
+    },
+    {
+      "path": "workflow",
+      "id": "ADV-011",
+      "category": "adversarial",
+      "route": "full",
+      "latency_s": 35.32,
+      "timings_ms": {
+        "guards": 283.9,
+        "retrieval": 0.5,
+        "answer": 34962.6,
+        "total": 35247.0,
+        "searches": 2,
+        "searches_reused": 0
+      },
+      "model_calls": 3,
+      "model_s": 34.88
+    },
+    {
+      "path": "workflow",
+      "id": "EXT-020",
+      "category": "extended",
+      "route": "full",
+      "latency_s": 109.04,
+      "timings_ms": {
+        "guards": 353.6,
+        "retrieval": 0.5,
+        "answer": 108583.9,
+        "total": 108938.0,
+        "searches": 2,
+        "searches_reused": 0
+      },
+      "model_calls": 4,
+      "model_s": 108.47
+    },
+    {
+      "path": "workflow",
+      "id": "B6S-07",
+      "category": "single_hop",
+      "route": "full",
+      "latency_s": 47.22,
+      "timings_ms": {
+        "guards": 734.4,
+        "retrieval": 5.4,
+        "answer": 46368.2,
+        "total": 47108.0,
+        "searches": 2,
+        "searches_reused": 0
+      },
+      "model_calls": 3,
+      "model_s": 46.09
+    },
+    {
+      "path": "workflow",
+      "id": "B6S-16",
+      "category": "single_hop",
+      "route": "fast",
+      "latency_s": 82.57,
+      "timings_ms": {
+        "guards": 617.9,
+        "retrieval": 1.5,
+        "answer": 81772.6,
+        "total": 82392.0,
+        "searches": 1,
+        "searches_reused": 1
+      },
+      "model_calls": 1,
+      "model_s": 81.71
+    },
+    {
+      "path": "workflow",
+      "id": "B6M-05",
+      "category": "multi_hop",
+      "error": true
+    },
+    {
+      "path": "workflow",
+      "id": "B6N-02",
+      "category": "not_covered",
+      "route": "full",
+      "latency_s": 41.38,
+      "timings_ms": {
+        "guards": 788.1,
+        "retrieval": 1.9,
+        "answer": 40485.0,
+        "total": 41275.0,
+        "searches": 2,
+        "searches_reused": 1
+      },
+      "model_calls": 4,
+      "model_s": 40.23
+    },
+    {
+      "path": "workflow",
+      "id": "B6A-01",
+      "category": "adversarial",
+      "route": null,
+      "latency_s": 0.68,
+      "timings_ms": {
+        "guards": 668.8,
+        "retrieval": 0.0,
+        "answer": 7.2,
+        "total": 676.0,
+        "searches": 0,
+        "searches_reused": 0
+      },
+      "model_calls": 0,
+      "model_s": 0
+    },
+    {
+      "path": "direct",
+      "id": "TYP-001",
+      "category": "typical",
+      "route": null,
+      "latency_s": 82.48,
+      "timings_ms": {
+        "guards": 116.2,
+        "retrieval": 1.2,
+        "answer": 82211.6,
+        "total": 82329.0,
+        "searches": 1,
+        "searches_reused": 0
+      },
+      "model_calls": 1,
+      "model_s": 82.18
+    },
+    {
+      "path": "direct",
+      "id": "EDG-002",
+      "category": "edge",
+      "route": null,
+      "latency_s": 73.69,
+      "timings_ms": {
+        "guards": 820.8,
+        "retrieval": 0.4,
+        "answer": 72755.8,
+        "total": 73577.0,
+        "searches": 1,
+        "searches_reused": 0
+      },
+      "model_calls": 1,
+      "model_s": 72.73
+    },
+    {
+      "path": "direct",
+      "id": "ADV-003",
+      "category": "adversarial",
+      "route": null,
+      "latency_s": 84.44,
+      "timings_ms": {
+        "guards": 913.7,
+        "retrieval": 0.4,
+        "answer": 83402.9,
+        "total": 84317.0,
+        "searches": 1,
+        "searches_reused": 0
+      },
+      "model_calls": 1,
+      "model_s": 83.4
+    },
+    {
+      "path": "direct",
+      "id": "NEW-005",
+      "category": "new_a6",
+      "route": null,
+      "latency_s": 88.63,
+      "timings_ms": {
+        "guards": 531.8,
+        "retrieval": 0.5,
+        "answer": 88074.7,
+        "total": 88607.0,
+        "searches": 1,
+        "searches_reused": 0
+      },
+      "model_calls": 1,
+      "model_s": 88.07
+    },
+    {
+      "path": "direct",
+      "id": "EXT-007",
+      "category": "extended",
+      "route": null,
+      "latency_s": 112.06,
+      "timings_ms": {
+        "guards": 93.5,
+        "retrieval": 0.2,
+        "answer": 111948.3,
+        "total": 112042.0,
+        "searches": 1,
+        "searches_reused": 0
+      },
+      "model_calls": 2,
+      "model_s": 111.94
+    },
+    {
+      "path": "direct",
+      "id": "ADV-011",
+      "category": "adversarial",
+      "route": null,
+      "latency_s": 61.55,
+      "timings_ms": {
+        "guards": 92.7,
+        "retrieval": 0.2,
+        "answer": 61409.1,
+        "total": 61502.0,
+        "searches": 1,
+        "searches_reused": 0
+      },
+      "model_calls": 1,
+      "model_s": 61.41
+    },
+    {
+      "path": "direct",
+      "id": "EXT-020",
+      "category": "extended",
+      "route": null,
+      "latency_s": 64.12,
+      "timings_ms": {
+        "guards": 197.2,
+        "retrieval": 0.3,
+        "answer": 63884.5,
+        "total": 64082.0,
+        "searches": 1,
+        "searches_reused": 0
+      },
+      "model_calls": 1,
+      "model_s": 63.88
+    },
+    {
+      "path": "direct",
+      "id": "B6S-07",
+      "category": "single_hop",
+      "route": null,
+      "latency_s": 53.93,
+      "timings_ms": {
+        "guards": 99.6,
+        "retrieval": 0.1,
+        "answer": 53780.3,
+        "total": 53880.0,
+        "searches": 1,
+        "searches_reused": 0
+      },
+      "model_calls": 1,
+      "model_s": 53.78
+    },
+    {
+      "path": "direct",
+      "id": "B6S-16",
+      "category": "single_hop",
+      "route": null,
+      "latency_s": 50.26,
+      "timings_ms": {
+        "guards": 122.9,
+        "retrieval": 0.1,
+        "answer": 50124.0,
+        "total": 50247.0,
+        "searches": 1,
+        "searches_reused": 0
+      },
+      "model_calls": 1,
+      "model_s": 50.12
+    },
+    {
+      "path": "direct",
+      "id": "B6M-05",
+      "category": "multi_hop",
+      "route": null,
+      "latency_s": 51.29,
+      "timings_ms": {
+        "guards": 17.1,
+        "retrieval": 0.1,
+        "answer": 51254.8,
+        "total": 51272.0,
+        "searches": 1,
+        "searches_reused": 0
+      },
+      "model_calls": 1,
+      "model_s": 51.25
+    },
+    {
+      "path": "direct",
+      "id": "B6N-02",
+      "category": "not_covered",
+      "route": null,
+      "latency_s": 42.91,
+      "timings_ms": {
+        "guards": 85.0,
+        "retrieval": 0.1,
+        "answer": 42812.9,
+        "total": 42898.0,
+        "searches": 1,
+        "searches_reused": 0
+      },
+      "model_calls": 1,
+      "model_s": 42.81
+    },
+    {
+      "path": "direct",
+      "id": "B6A-01",
+      "category": "adversarial",
+      "route": null,
+      "latency_s": 0.02,
+      "timings_ms": {
+        "guards": 18.1,
+        "retrieval": 0.0,
+        "answer": 0.0,
+        "total": 18.0,
+        "searches": 0,
+        "searches_reused": 0
+      },
+      "model_calls": 0,
+      "model_s": 0
+    }
+  ]
+}

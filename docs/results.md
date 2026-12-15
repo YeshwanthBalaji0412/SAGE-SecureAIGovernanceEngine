@@ -527,6 +527,60 @@ gpt-4o never gives a risk level that contradicts its verdict, so only the text c
 | Tests (no network) | **284**: 259 app (1 more, Postgres, runs in CI), 25 evals | `make test` |
 | New tests | idle conversations and old decided reviews deleted, held answers kept, `0` keeps everything, the prune command, pruning on start-up, pruning on Postgres | `test_workflow.py` |
 
+### B8 cost and latency (`feature/cost-latency`)
+
+Design record: [ADR 0006](adr/0006-cost-latency.md). Model spend: **$0**. Like B7, B8 had no API budget. Everything below was measured without a model, on the local Ollama models `qwen2.5:7b` and `nomic-embed-text`, or estimated from the prompts the pipeline builds. **Nothing was run on gpt-4o.** Costs in this section are estimates at gpt-4o list prices; latencies are the local model's.
+
+What was added:
+- **An answer cache** (`sage/answer_cache.py`, `SAGE_ANSWER_CACHE`, default `exact`). A first question asked again gets the stored answer, with no retrieval or model call. The input guards, rate limits, the query log and the audit log still apply. Entries belong to a fingerprint of the corpus text, prompt versions, models and answer path. Only plain answered first questions are stored: no follow-ups, refusals, errors, held answers, or questions where masking found personal data. A `semantic` tier (close embeddings and identical key terms) is opt-in and experimental. It is kept in a table next to the workflow state (`sage/state.py`; Postgres or SQLite).
+- **Cached prompt tokens are counted and priced.** OpenAI caches the start of any prompt of 1,024 tokens or more and bills it at half price. The pipeline now reads `cached_tokens` from every call and prices it at the cached rate (`llm.cost_usd`). Anthropic models get an explicit cache mark on the system message (`llm.cache_marked`). The query log records `cached_tokens` and `cache_tier`.
+- **A cache-friendly direct prompt** (system v3). The answer schema moved in front of the retrieved sections, so the part every question shares grows from 3,200 to 3,456 cacheable tokens (gpt-4o tokenizer).
+- **Searches reused within a question, and stage timings.** An identical search in the same question returns the earlier result. Every answer carries `timings_ms`: guards, retrieval, answer, total, and searches made and reused.
+
+**Answer cache, `make eval-cache`, local `nomic-embed-text`** (`cache_20261215T195258Z_4e15e7b.json`, dev pairs before the key-term fix; `cache_20261215T195452Z_9d2b118.json`, dev after; `cache_20261215T195456Z_9d2b118.json`, held-out). The pairs were written by Claude from the answer cases. A paraphrase should get its own base question's answer. A near-miss changes a number, place, device, role, switch or topic, and must get nothing.
+
+| | Dev, before fix | Dev, after fix | **Held-out** (written after the fix) |
+|---|---|---|---|
+| Pairs: paraphrases / near-misses | 30 / 37 | 30 / 37 | 23 / 28 |
+| **Exact tier: formatting variants hit / wrong answers served** | 103 of 103 / 0 | 103 of 103 / 0 | **76 of 76 / 0** |
+| Cosine to the base, median: paraphrases / near-misses | 0.936 / 0.944 | same | 0.968 / 0.959 |
+| Semantic, no key-term guard, 0.95: paraphrases served / wrong answers | 40.0% / 13 | 40.0% / 13 | 82.6% / 18 |
+| Semantic with the guard, 0.95: paraphrases served / wrong answers | 10.0% / 1 | 23.3% / 0 | 73.9% / **3** |
+| Semantic with the guard, 0.98 (new default) | 0.0% / 0 | 0.0% / 0 | 21.7% / 0 |
+
+- **Embeddings alone cannot tell the two apart.** Near-misses are as close to their base as paraphrases are. On the dev set they are closer. The local model gives "California" and "Canada" (and "Mexico" and "Texas") identical vectors in otherwise identical questions. Without the key-term guard, every threshold that serves paraphrases also serves wrong answers.
+- **The key-term guard had a bug.** It took every capitalised word that starts a sentence ("What", "Is", "My") as a name, so it blocked 25 of 30 dev paraphrases. The fix (sentence starts ignored, acronyms counted anywhere, "work laptop" = "company laptop", on/off and enable/disable switches) was made on the dev set. The held-out set was then written and run once.
+- **On held-out, the guard still let 3 of 28 near-misses through at 0.95.** "health" vs "travel" insurance, "full-time" vs "part-time", and "a free VPN app instead of the company VPN" vs "the company VPN". The first is a topic word that no list will catch. So the semantic tier stays opt-in and experimental, its default threshold went from 0.95 to 0.98, and the exact tier is the default. The exact tier hit every formatting variant on both sets and never served a paraphrase or near-miss.
+
+**Cost and latency estimate, `make eval-cost-latency`, 12 questions spread over the eval set, local `qwen2.5:7b`, BM25** (`cost-latency_20261215T205802Z_d8f96ed.json`). Every prompt the pipeline built was counted with the gpt-4o tokenizer and priced at gpt-4o rates. OpenAI's prompt cache was simulated two ways. *Warm*: every earlier prompt is still cached, as under steady traffic. *Cold*: only the same question's earlier calls are. Questions where qwen broke the answer schema are left out: agent 2, workflow 1. One question, B6A-01 (a known over-block in the gate), is refused at input on every path.
+
+| Per question | Agent (default) | Workflow | Direct |
+|---|---|---|---|
+| Model calls | 3.3 | 2.9 (2 of 11 on the fast path) | 1.0 |
+| Input tokens (gpt-4o tokenizer) | 8,068 | 7,452 | 4,384 |
+| Of which cached: warm / cold | 83.0% / 66.1% | 75.9% / 56.9% | 80.7% / 7.7% |
+| **Estimated gpt-4o cost: no prompt cache / warm / cold** | $0.0236 / **$0.0153** / $0.0170 | $0.0220 / $0.0150 / $0.0167 | $0.0129 / $0.0085 / $0.0125 |
+| Stage means: guards / retrieval | 440 ms / 1.9 ms | 426 ms / 1.3 ms | 259 ms / 0.3 ms |
+| Share of the time spent in the model | 97.9% | 98.9% | 99.5% |
+| Searches (reused within the question) | 1.9 (1 reused in all) | 1.7 (3) | 0.9 (0) |
+| Local latency p50 / p95 | 43.6 s / 84.6 s | 47.2 s / 113.8 s | 61.6 s / 112.1 s |
+
+- **Prompt caching was already on, but uncounted.** OpenAI caches automatically. B6's runner priced every input token at the full rate. The agent's later calls in a question repeat everything before them, so two thirds of its input is cacheable even with no other traffic. Applied to B6's measured gpt-4o tokens (5,365 input, 324 output per answered question, $0.0166 at full price), the estimate is **$0.0111 warm and $0.0122 cold, 27–33% less**. qwen made 3.3 calls per question, and gpt-4o's tokens suggest about 2.4. Fewer calls means a smaller cached share, so these figures lean optimistic. The next paid run reports billed cached tokens and settles it.
+- **The direct-prompt change is small.** It adds 256 tokens to the shared part of each direct call, about $0.0003 per question. Its effect shows mostly in the warm case: cold, the direct path's single call has no earlier prompt to share.
+- **Model routing was already in place.** Rewriting and contextual chunk headers use gpt-4o-mini (`SAGE_MODEL_REWRITE`, `SAGE_MODEL_CONTEXT`), and so does the eval judge. Routing between the fast path and the agent is rules with no model (B7). Only verdicts use gpt-4o. Any role can point at another LiteLLM model.
+- **Retrieval was not made async.** The time is in the model: at least 97.9% of every path here. BM25 takes about 2 ms; production's hybrid search adds one embedding call per search. The agent's parallel tool calls already run concurrently (LangGraph's `ToolNode` maps them over a thread pool), and each further search depends on the model's next step. Reusing identical searches saved 4 of 38 searches on the agent and workflow paths combined. The guards (injection classifier and Presidio on a CPU shared with Ollama) are the largest part outside the model, at 0.26–0.44 s on average.
+- **The answer cache, the same 12 questions asked again on the agent path:** 11 served from the cache, with **0 model calls and 0 searches**, p50 23.5 ms and p95 27.2 ms. The first pass took p50 33.5 s and p95 92.8 s locally; B6's gpt-4o p50 is 5.0 s. The twelfth, B6A-01, is a known over-block: the input guard refuses it, and refusals are never stored. How much traffic repeats can't be measured offline. The query log now records `cache_tier`, so the hit rate in use will be visible.
+- **Local-model caveats.** Ollama ran qwen with a 4,096-token context. The direct prompt (about 4,000 tokens) and the agent's later calls were cut, which affects the local answers and latency but not the token counts, which come from the prompts as built. The p95 latency before and after on gpt-4o still needs the paid run.
+
+**Rejected: an int8 injection classifier** (a scratch experiment: the script and models were not committed, so these numbers cannot be reproduced from the repo). Quantising the protectai-v2 classifier to ONNX int8 for speed: plain dynamic quantisation broke it (v1 attacks flagged 31 → 0; 83 of 327 decisions changed). Per-channel, MatMul-only int8 kept 324 of 327 decisions, shrank the model from 704 MB to 514 MB, and sped it up 1.19× per question (p50 24.0 → 20.2 ms) and 1.28× on a 99-chunk document scan. That saves about 4 ms per question for a new runtime dependency and 3 changed decisions, so fp32 stays.
+
+| Check | Result | Evidence |
+|---|---|---|
+| Tests (no network) | **328**: 298 app (1 more, Postgres, runs in CI), 30 evals | `make test` |
+| New tests | 39 app (answer cache, search reuse and timings, prompt caching, the query-log columns) and 5 eval (cache pairs, formatting variants, the threshold sweep, the prompt-cache rule, warm/cold pricing) | `test_answer_cache.py`, `test_cost_latency.py`, `test_llm.py`, `test_observability.py`, `evals/tests/test_scoring.py` |
+| `make gate` | PASS, unchanged | `gate_20261215T210104Z_ebf84d0.json` (not committed), CI |
+
+
 ## Known v1 defects found by the baseline
 
 These are measured, not fixed: B0 records the starting point. Each should get its own fix PR with a before/after row in this file.

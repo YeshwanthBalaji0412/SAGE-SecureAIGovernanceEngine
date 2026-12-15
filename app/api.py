@@ -63,8 +63,8 @@ from sage.serving import build_default_pipeline
 
 log = logging.getLogger("sage.api")
 
-API_VERSION = "1.4.0"   # 1.2: verdict, abstained, checked_citations, removed_citations (B4); 1.3: refused_reason (B5)
-#                         1.4: status, route, review_id, streaming, reviews (B7)
+API_VERSION = "1.5.0"   # 1.2: verdict, abstained, checked_citations, removed_citations (B4); 1.3: refused_reason (B5)
+#                         1.4: status, route, review_id, streaming, reviews (B7); 1.5: cached (B8)
 REVIEW_WAIT_TEXT = ("This answer is waiting for a reviewer. Collect it with GET /v1/answers/{review_id} "
                     "once it has been reviewed.")
 MAX_QUESTION_CHARS = 1200  # same cap as core.sanitize_query

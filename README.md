@@ -582,6 +582,10 @@ The same safety rails apply to the UI and the API:
 
 With `SAGE_WORKFLOW=graph`, a question runs as a LangGraph graph: input guards → retrieve → route → analyze → verify quotes (one retry) → risk check → output guard → (review) → finish. Simple questions take a fast path (one search, one structured answer); multi-part ones go to the tool-using agent. The UI shows each step and writes the answer as it arrives. In reviewer mode, a "violates" answer is held until a reviewer approves, changes or rejects it, in the API or in the UI's reviewer panel. The workflow is off by default because it has not yet been measured against the gpt-4o baseline. Design: [ADR 0005](docs/adr/0005-workflow-mcp.md).
 
+### Answer cache (B8)
+
+A first question asked again gets the stored answer at once, with no retrieval or model call; the API returns `cached: "exact"` and the UI says so. The match is exact after normalising case, spacing, punctuation and number words, so "Can I work from Spain for six weeks" and "can i work from spain for 6 weeks?" share an answer, and "for 8 weeks" does not. Follow-ups, refusals, held answers and questions with personal data are never stored, and a new document, prompt or model never reuses an old answer. A semantic tier exists (`SAGE_ANSWER_CACHE=semantic`), but on held-out pairs it sometimes gave a near-miss question another question's answer, so it is off. Measurements: [docs/results.md, B8](docs/results.md#b8-cost-and-latency-featurecost-latency); design: [ADR 0006](docs/adr/0006-cost-latency.md).
+
 ### MCP server (B7)
 
 Other agents can use SAGE as tools: `search_policies(query, k)`, `check_scenario(scenario)` and `get_citation(policy_id, section)`. All are read-only and validated, and return no secrets. Claude Code picks up [`.mcp.json`](.mcp.json) in this repo (run `make setup` first). By default the server answers with the local Ollama model `qwen2.5:7b` and BM25, at no cost; set `SAGE_MCP_OPENAI_API_KEY` and `SAGE_MODEL_*` to use OpenAI. To run it by hand: `make mcp`. For Claude Desktop, add this to `claude_desktop_config.json`, with your clone's path:
