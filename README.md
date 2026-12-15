@@ -71,10 +71,12 @@ SAGE-SecureAIGovernanceEngine/
 │   ├── run.sh                        # One-command local run script
 │   ├── sage/
 │   │   ├── core.py                   # Full pipeline: security, RAG, agent, scoring
-│   │   ├── rag.py                    # Document ingestion, chunking, ChromaDB
+│   │   ├── rag.py                    # Document ingestion (PDF, HTML, text), chunking, ChromaDB
+│   │   ├── retrieval.py              # Vector + BM25, RRF, optional rerank/rewrite; presets
+│   │   ├── rerank.py                 # Local ONNX cross-encoders (pinned revisions)
 │   │   └── prompts.py                # Dynamic system prompt builder (per org-type)
 │   └── tests/
-│       └── test_*.py                 # 68 tests, no API key needed (make test)
+│       └── test_*.py                 # 140 tests, no API key needed (make test)
 │
 ├── SAGE_Complete.ipynb               # Master notebook — all 5 phases, 116 cells
 │
@@ -147,12 +149,12 @@ Structured test suite with expected risk level, triggered policies, and relevant
 | Adversarial | 12 | False facts, jailbreak attempts, out-of-scope queries |
 | Extended | 29 | Health insurance gaps, third-country data transfers, MDM edge cases, and more |
 
-**RAG Pipeline (ChromaDB)**
-- Policy documents chunked at section boundaries (Section/Article regex patterns)
-- Embedded with `text-embedding-3-small` into ChromaDB
-- Hybrid retrieval: semantic cosine similarity + keyword overlap scoring
-- Query expansion: 57 phrase-to-vocabulary mappings (e.g. "work abroad" → "international remote work", "phone number" → "contact information")
-- Re-ranking: `0.6 × semantic_score + 0.4 × keyword_score`
+**Retrieval (`sage/retrieval.py`, B3)**
+- Policy documents (PDF, HTML or text) chunked at section boundaries, with the title preamble folded into the first section; PDF chunks keep their page number
+- Embedded with `text-embedding-3-small` into ChromaDB (cosine)
+- Hybrid search: vector + BM25, fused with Reciprocal Rank Fusion. On ObliQA (13,012 regulation passages, 500 questions) recall@10 is **0.786** vs v1's 0.721 and MRR 0.699 vs 0.613
+- Optional local cross-encoder reranker (`bge-reranker-v2-m3` on onnxruntime, `SAGE_RETRIEVAL=hybrid-rerank`): +0.03 MRR, but 1.8–5 s per search on CPU, so off by default
+- Every stage is a setting; the ablation table, the answer A/B that chose the default, and what was rejected (title context, MiniLM, LLM query rewriting, subsection chunks) are in [docs/results.md](docs/results.md) and [ADR 0001](docs/adr/0001-retrieval.md). `SAGE_RETRIEVAL=v1` restores the v1 scorer.
 - ~80% reduction in prompt token usage vs. full-corpus injection
 
 **Fine-Tuning**
@@ -175,7 +177,7 @@ Built with `StateGraph` + `ToolNode` + `tools_condition`. The agent iterates ove
 
 | Tool | What It Does |
 |---|---|
-| `search_policy` | Hybrid RAG retrieval — returns top-7 re-ranked policy chunks |
+| `search_policy` | Hybrid retrieval (vector + BM25, RRF) — returns the top 7 policy chunks |
 | `check_cross_references` | Identifies which of the 3 policies are triggered by the scenario |
 | `assess_risk` | Structured High / Medium / Low risk classification with severity score |
 
@@ -329,13 +331,10 @@ L2: _is_out_of_scope()        Grounding gate — BLOCKED if no policy relevance
     │                         _CONTACT_BYPASS_KW: phone/address queries always pass
     │                         _GENERAL_KNOWLEDGE_KW: essays/trivia always blocked
     ▼
-_expand_query()               57 compliance synonym mappings
-    │                         e.g. "work abroad" → "international remote work"
-    │                              "phone number" → "contact information"
-    ▼
-ChromaDB semantic search ─────┐
-                               ├──▶  Re-rank: 0.6 × semantic + 0.4 × keyword
-Keyword overlap scoring ──────┘     Contact queries: k=10, char_limit=1000
+ChromaDB vector search ───────┐
+                               ├──▶  Reciprocal Rank Fusion (k=60), top 7
+BM25 (in-house) ──────────────┘     [optional: bge-m3 cross-encoder rerank of top 20]
+                                     Contact queries: k=10, char_limit=1000
     │
     ▼
 LangGraph ReAct Agent (GPT-4o)
@@ -362,19 +361,20 @@ Streamlit UI
 
 ## Key Results
 
-Measured with the commands in the [Makefile](Makefile); method, result files and history in [docs/results.md](docs/results.md). Answer metrics are the mean of 3 runs, because a single 57-case run varies by up to ~10 points.
+Measured with the commands in the [Makefile](Makefile); method, result files and history in [docs/results.md](docs/results.md). Answer metrics are the mean of 3 runs, because a single 57-case run varies by up to ~10 points, and the mean itself drifts between sessions (B1 measured 58.5% on an answer path B3 measures at 55.0%), so changes are compared within one session.
 
 | Metric | Current | v1 (tag `v1.0`) | How |
 |---|---|---|---|
-| Risk accuracy, 57-case agent eval (gpt-4o, eval set v1.1) | **58.5%** | 45.0% | `make eval-answers RUNS=3` |
-| Expected-section citation recall | **0.65** | 0.53 | same |
-| Hybrid retrieval recall@5 / MRR (50 cases) | **0.77 / 0.78** | 0.71 / 0.67 | `make eval-retrieval` |
+| Risk accuracy, 57-case agent eval (gpt-4o, eval set v1.1) | **56.1%** (v1 retriever, same session: 55.0%) | 45.0% | `make eval-answers RUNS=3` |
+| Expected-section citation recall | **0.69** | 0.53 | same |
+| Retrieval on an unseen regulation corpus: ObliQA recall@10 / MRR@10 (500 questions) | **0.786 / 0.699** | 0.721 / 0.613 | `make ablation` |
+| TechNova retrieval recall@5 / MRR (50 cases) | **0.79 / 0.73** | 0.71 / 0.67 | `make eval-retrieval` |
 | Chunks indexed under the wrong policy | **0 / 24** | 3 / 24 | `make audit` |
 | Injection filter: attacks blocked / normal questions blocked | **37 / 37** · **0 / 25** | same | `make redteam` |
-| Cost / p95 latency per question | **$0.012 / 6.8 s** | $0.011 / 6.9 s | `make eval-answers` |
+| Cost / p95 latency per question | **$0.012 / 7.1 s** | $0.011 / 6.9 s | `make eval-answers` |
 | Demo corpus load (median, 15 loads) | **0.006 s**, no model call | 0.45 s | `run_eval.py coldstart` |
 | Tracing + query log overhead per question (p50) | **+1.4 ms** | none | `run_eval.py obs-overhead` |
-| Tests (no API key) | **121** | 33 | `make test` |
+| Tests (no API key) | **153** | 33 | `make test` |
 
 | Built | |
 |---|---|
@@ -552,7 +552,7 @@ cd app
 python -m pytest tests -v
 ```
 
-Expected: **114 passed** (component, LiteLLM layer, safety rails, observability, API and headless UI tests). From the repo root, `make test` also runs the 7 eval-scoring tests (121 in all).
+Expected: **140 passed** (component, LiteLLM layer, safety rails, observability, retrieval, API and headless UI tests). From the repo root, `make test` also runs the 13 eval-scoring tests (153 in all).
 
 ---
 

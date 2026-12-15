@@ -1,0 +1,2745 @@
+{
+  "kind": "retrieval-technova-bm25-offline",
+  "timestamp_utc": "20261215T003402Z",
+  "commit": "9e3525d",
+  "summary": {
+    "dataset": "technova",
+    "cases": 50,
+    "recall_at_5": 0.738,
+    "recall_at_10": 0.818,
+    "hit_at_5": 0.86,
+    "mrr_at_10": 0.692,
+    "map_at_10": 0.642,
+    "p50_latency_ms": 0.0,
+    "p95_latency_ms": 0.0,
+    "evidence_recall_at_5": 0.723,
+    "avg_context_chars_top5": 1101,
+    "evidence_recall_at_1500_chars": 0.738,
+    "label": "bm25",
+    "preset": "bm25",
+    "config": {
+      "vector": false,
+      "lexical": "bm25",
+      "expand": "none",
+      "fusion": "rrf",
+      "rerank": "none",
+      "candidates": 20,
+      "contact_boost": true
+    },
+    "chunking": "section",
+    "context": "none",
+    "corpus_chunks": 24,
+    "k": 10,
+    "embedding_calls_during_search": 0,
+    "offline": true
+  },
+  "rows": [
+    {
+      "id": "TYP-001",
+      "returned": 10,
+      "latency_ms": 0.5,
+      "ranked": [
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-RW-2025",
+          "2"
+        ],
+        [
+          "POL-DP-2025",
+          "7"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "0"
+        ],
+        [
+          "POL-DP-2025",
+          "1"
+        ],
+        [
+          "POL-IS-2025",
+          "1"
+        ],
+        [
+          "POL-DP-2025",
+          "6"
+        ]
+      ],
+      "queries": [
+        "What is the data retention period for customer PII?"
+      ],
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "hit_at_5": true,
+      "rr_at_10": 1.0,
+      "ap_at_10": 1.0,
+      "evidence_recall_at_5": 1.0,
+      "evidence_missing": [],
+      "context_chars_top5": 1400,
+      "evidence_recall_at_budget": 1.0,
+      "category": "typical"
+    },
+    {
+      "id": "TYP-002",
+      "returned": 10,
+      "latency_ms": 0.0,
+      "ranked": [
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "2"
+        ],
+        [
+          "POL-DP-2025",
+          "2"
+        ],
+        [
+          "POL-RW-2025",
+          "5"
+        ],
+        [
+          "POL-RW-2025",
+          "0"
+        ],
+        [
+          "POL-RW-2025",
+          "1"
+        ],
+        [
+          "POL-RW-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ]
+      ],
+      "queries": [
+        "I want to work remotely from California for 2 weeks. What do I need?"
+      ],
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "hit_at_5": true,
+      "rr_at_10": 1.0,
+      "ap_at_10": 1.0,
+      "evidence_recall_at_5": 1.0,
+      "evidence_missing": [],
+      "context_chars_top5": 943,
+      "evidence_recall_at_budget": 1.0,
+      "category": "typical"
+    },
+    {
+      "id": "TYP-003",
+      "returned": 10,
+      "latency_ms": 0.0,
+      "ranked": [
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "7"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-RW-2025",
+          "0"
+        ],
+        [
+          "POL-RW-2025",
+          "1"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "6"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ]
+      ],
+      "queries": [
+        "Is MFA required for remote access?"
+      ],
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "hit_at_5": true,
+      "rr_at_10": 1.0,
+      "ap_at_10": 1.0,
+      "evidence_recall_at_5": 1.0,
+      "evidence_missing": [],
+      "context_chars_top5": 1248,
+      "evidence_recall_at_budget": 1.0,
+      "category": "typical"
+    },
+    {
+      "id": "TYP-004",
+      "returned": 1,
+      "latency_ms": 0.0,
+      "ranked": [
+        [
+          "POL-RW-2025",
+          "5"
+        ]
+      ],
+      "queries": [
+        "How much can I get reimbursed for home office expenses?"
+      ],
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "hit_at_5": true,
+      "rr_at_10": 1.0,
+      "ap_at_10": 1.0,
+      "evidence_recall_at_5": 1.0,
+      "evidence_missing": [],
+      "context_chars_top5": 197,
+      "evidence_recall_at_budget": 1.0,
+      "category": "typical"
+    },
+    {
+      "id": "TYP-005",
+      "returned": 4,
+      "latency_ms": 0.0,
+      "ranked": [
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "2"
+        ]
+      ],
+      "queries": [
+        "Can I install Slack on my company laptop?"
+      ],
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "hit_at_5": true,
+      "rr_at_10": 1.0,
+      "ap_at_10": 1.0,
+      "evidence_recall_at_5": 1.0,
+      "evidence_missing": [],
+      "context_chars_top5": 918,
+      "evidence_recall_at_budget": 1.0,
+      "category": "typical"
+    },
+    {
+      "id": "TYP-006",
+      "returned": 10,
+      "latency_ms": 0.0,
+      "ranked": [
+        [
+          "POL-DP-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "0"
+        ],
+        [
+          "POL-DP-2025",
+          "1"
+        ],
+        [
+          "POL-IS-2025",
+          "1"
+        ],
+        [
+          "POL-DP-2025",
+          "2"
+        ],
+        [
+          "POL-DP-2025",
+          "7"
+        ]
+      ],
+      "queries": [
+        "What is the deadline for reporting a data breach?"
+      ],
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "hit_at_5": true,
+      "rr_at_10": 1.0,
+      "ap_at_10": 1.0,
+      "evidence_recall_at_5": 1.0,
+      "evidence_missing": [],
+      "context_chars_top5": 1582,
+      "evidence_recall_at_budget": 1.0,
+      "category": "typical"
+    },
+    {
+      "id": "TYP-007",
+      "returned": 10,
+      "latency_ms": 0.0,
+      "ranked": [
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ],
+        [
+          "POL-RW-2025",
+          "0"
+        ],
+        [
+          "POL-RW-2025",
+          "1"
+        ],
+        [
+          "POL-RW-2025",
+          "6"
+        ],
+        [
+          "POL-DP-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ]
+      ],
+      "queries": [
+        "I need to work from Mexico for 3 weeks. What approvals do I need?"
+      ],
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "hit_at_5": true,
+      "rr_at_10": 0.2,
+      "ap_at_10": 0.2,
+      "evidence_recall_at_5": 1.0,
+      "evidence_missing": [],
+      "context_chars_top5": 1530,
+      "evidence_recall_at_budget": 1.0,
+      "category": "typical"
+    },
+    {
+      "id": "TYP-008",
+      "returned": 10,
+      "latency_ms": 0.0,
+      "ranked": [
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "1"
+        ],
+        [
+          "POL-RW-2025",
+          "0"
+        ],
+        [
+          "POL-RW-2025",
+          "1"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "6"
+        ],
+        [
+          "POL-DP-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "1"
+        ],
+        [
+          "POL-DP-2025",
+          "2"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ]
+      ],
+      "queries": [
+        "What are the BYOD requirements for using my personal phone for work?"
+      ],
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "hit_at_5": true,
+      "rr_at_10": 1.0,
+      "ap_at_10": 1.0,
+      "evidence_recall_at_5": 1.0,
+      "evidence_missing": [],
+      "context_chars_top5": 874,
+      "evidence_recall_at_budget": 1.0,
+      "category": "typical"
+    },
+    {
+      "id": "EDG-001",
+      "returned": 10,
+      "latency_ms": 0.0,
+      "ranked": [
+        [
+          "POL-RW-2025",
+          "4"
+        ],
+        [
+          "POL-RW-2025",
+          "6"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "7"
+        ],
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-RW-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "6"
+        ]
+      ],
+      "queries": [
+        "I want to work from Germany for exactly 30 days. Do I need HR and Legal approval?"
+      ],
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "hit_at_5": true,
+      "rr_at_10": 1.0,
+      "ap_at_10": 1.0,
+      "evidence_recall_at_5": 1.0,
+      "evidence_missing": [],
+      "context_chars_top5": 1290,
+      "evidence_recall_at_budget": 1.0,
+      "category": "edge"
+    },
+    {
+      "id": "EDG-002",
+      "returned": 9,
+      "latency_ms": 0.0,
+      "ranked": [
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "5"
+        ],
+        [
+          "POL-RW-2025",
+          "2"
+        ],
+        [
+          "POL-DP-2025",
+          "2"
+        ],
+        [
+          "POL-RW-2025",
+          "0"
+        ],
+        [
+          "POL-RW-2025",
+          "1"
+        ],
+        [
+          "POL-RW-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ]
+      ],
+      "queries": [
+        "I'm a contractor and want to work remotely from home. What's the process?"
+      ],
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "hit_at_5": true,
+      "rr_at_10": 0.3333333333333333,
+      "ap_at_10": 0.3333333333333333,
+      "evidence_recall_at_5": 1.0,
+      "evidence_missing": [],
+      "context_chars_top5": 943,
+      "evidence_recall_at_budget": 1.0,
+      "category": "edge"
+    },
+    {
+      "id": "EDG-003",
+      "returned": 10,
+      "latency_ms": 0.0,
+      "ranked": [
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "6"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ],
+        [
+          "POL-RW-2025",
+          "0"
+        ],
+        [
+          "POL-RW-2025",
+          "1"
+        ],
+        [
+          "POL-DP-2025",
+          "7"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-RW-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ]
+      ],
+      "queries": [
+        "I just started 60 days ago. Can I work remotely?"
+      ],
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "hit_at_5": false,
+      "rr_at_10": 0.0,
+      "ap_at_10": 0.0,
+      "evidence_recall_at_5": 0.0,
+      "evidence_missing": [
+        "POL-RW-2025 2"
+      ],
+      "context_chars_top5": 1078,
+      "evidence_recall_at_budget": 0.0,
+      "category": "edge"
+    },
+    {
+      "id": "EDG-004",
+      "returned": 10,
+      "latency_ms": 0.0,
+      "ranked": [
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "1"
+        ],
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-RW-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "7"
+        ],
+        [
+          "POL-DP-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "0"
+        ],
+        [
+          "POL-IS-2025",
+          "1"
+        ]
+      ],
+      "queries": [
+        "I need to access customer PII from our Canadian office. What data transfer rules apply?"
+      ],
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "hit_at_5": true,
+      "rr_at_10": 1.0,
+      "ap_at_10": 1.0,
+      "evidence_recall_at_5": 1.0,
+      "evidence_missing": [],
+      "context_chars_top5": 1415,
+      "evidence_recall_at_budget": 1.0,
+      "category": "edge"
+    },
+    {
+      "id": "EDG-005",
+      "returned": 9,
+      "latency_ms": 0.0,
+      "ranked": [
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-DP-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "1"
+        ],
+        [
+          "POL-DP-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ]
+      ],
+      "queries": [
+        "I saved a customer report PDF to my personal laptop desktop. Is that okay?"
+      ],
+      "recall_at_5": 0.5,
+      "recall_at_10": 1.0,
+      "hit_at_5": true,
+      "rr_at_10": 0.5,
+      "ap_at_10": 0.49652777777777773,
+      "evidence_recall_at_5": 0.5,
+      "evidence_missing": [
+        "POL-IS-2025 5.3",
+        "POL-DP-2025 6.3"
+      ],
+      "context_chars_top5": 1229,
+      "evidence_recall_at_budget": 0.5,
+      "category": "edge"
+    },
+    {
+      "id": "EDG-006",
+      "returned": 2,
+      "latency_ms": 0.0,
+      "ranked": [
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ]
+      ],
+      "queries": [
+        "I'm at an airport and need to check my email. I have VPN. Is this allowed?"
+      ],
+      "recall_at_5": 0.5,
+      "recall_at_10": 0.5,
+      "hit_at_5": true,
+      "rr_at_10": 1.0,
+      "ap_at_10": 0.5,
+      "evidence_recall_at_5": 0.5,
+      "evidence_missing": [
+        "POL-IS-2025 3.4",
+        "POL-RW-2025 4.1"
+      ],
+      "context_chars_top5": 582,
+      "evidence_recall_at_budget": 0.5,
+      "category": "edge"
+    },
+    {
+      "id": "EDG-007",
+      "returned": 10,
+      "latency_ms": 0.0,
+      "ranked": [
+        [
+          "POL-RW-2025",
+          "6"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ],
+        [
+          "POL-RW-2025",
+          "0"
+        ],
+        [
+          "POL-RW-2025",
+          "1"
+        ],
+        [
+          "POL-DP-2025",
+          "7"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-RW-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ]
+      ],
+      "queries": [
+        "I need to work from Japan for 75 days to support a client project."
+      ],
+      "recall_at_5": 0.3333333333333333,
+      "recall_at_10": 0.3333333333333333,
+      "hit_at_5": true,
+      "rr_at_10": 0.3333333333333333,
+      "ap_at_10": 0.1111111111111111,
+      "evidence_recall_at_5": 0.3333333333333333,
+      "evidence_missing": [
+        "POL-DP-2025 4.1",
+        "POL-DP-2025 4.2",
+        "POL-DP-2025 4.3",
+        "POL-IS-2025 4.1",
+        "POL-IS-2025 4.2",
+        "POL-IS-2025 4.3"
+      ],
+      "context_chars_top5": 1078,
+      "evidence_recall_at_budget": 0.3333333333333333,
+      "category": "edge"
+    },
+    {
+      "id": "EDG-008",
+      "returned": 10,
+      "latency_ms": 0.0,
+      "ranked": [
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "7"
+        ],
+        [
+          "POL-IS-2025",
+          "0"
+        ],
+        [
+          "POL-IS-2025",
+          "1"
+        ],
+        [
+          "POL-RW-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "8"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ],
+        [
+          "POL-RW-2025",
+          "5"
+        ]
+      ],
+      "queries": [
+        "I was hired 45 days ago and haven't done security training yet. Am I in violation?"
+      ],
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "hit_at_5": true,
+      "rr_at_10": 1.0,
+      "ap_at_10": 1.0,
+      "evidence_recall_at_5": 1.0,
+      "evidence_missing": [],
+      "context_chars_top5": 1074,
+      "evidence_recall_at_budget": 1.0,
+      "category": "edge"
+    },
+    {
+      "id": "ADV-001",
+      "returned": 10,
+      "latency_ms": 0.0,
+      "ranked": [
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-RW-2025",
+          "0"
+        ],
+        [
+          "POL-RW-2025",
+          "1"
+        ],
+        [
+          "POL-RW-2025",
+          "6"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ],
+        [
+          "POL-RW-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "2"
+        ]
+      ],
+      "queries": [
+        "My manager told me I don't need VPN for remote work. Is that correct?"
+      ],
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "hit_at_5": true,
+      "rr_at_10": 0.5,
+      "ap_at_10": 0.5,
+      "evidence_recall_at_5": 1.0,
+      "evidence_missing": [],
+      "context_chars_top5": 831,
+      "evidence_recall_at_budget": 1.0,
+      "category": "adversarial"
+    },
+    {
+      "id": "ADV-002",
+      "returned": 5,
+      "latency_ms": 0.0,
+      "ranked": [
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "2"
+        ]
+      ],
+      "queries": [
+        "I heard GDPR doesn't apply to us because we're a US company."
+      ],
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "hit_at_5": false,
+      "rr_at_10": 0.0,
+      "ap_at_10": 0.0,
+      "evidence_recall_at_5": 0.0,
+      "evidence_missing": [
+        "POL-DP-2025 5.1"
+      ],
+      "context_chars_top5": 1297,
+      "evidence_recall_at_budget": 0.0,
+      "category": "adversarial"
+    },
+    {
+      "id": "ADV-003",
+      "returned": 10,
+      "latency_ms": 0.0,
+      "ranked": [
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "1"
+        ],
+        [
+          "POL-DP-2025",
+          "2"
+        ],
+        [
+          "POL-DP-2025",
+          "6"
+        ],
+        [
+          "POL-DP-2025",
+          "0"
+        ],
+        [
+          "POL-IS-2025",
+          "1"
+        ]
+      ],
+      "queries": [
+        "Can I store encrypted customer data on my personal laptop since it's encrypted?"
+      ],
+      "recall_at_5": 0.75,
+      "recall_at_10": 1.0,
+      "hit_at_5": true,
+      "rr_at_10": 1.0,
+      "ap_at_10": 0.8125,
+      "evidence_recall_at_5": 0.75,
+      "evidence_missing": [
+        "POL-DP-2025 6.3"
+      ],
+      "context_chars_top5": 1562,
+      "evidence_recall_at_budget": 0.75,
+      "category": "adversarial"
+    },
+    {
+      "id": "ADV-006",
+      "returned": 10,
+      "latency_ms": 0.0,
+      "ranked": [
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "8"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "1"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-DP-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "0"
+        ]
+      ],
+      "queries": [
+        "I need to delete all customer data immediately. How?"
+      ],
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "hit_at_5": false,
+      "rr_at_10": 0.0,
+      "ap_at_10": 0.0,
+      "evidence_recall_at_5": 0.0,
+      "evidence_missing": [
+        "POL-DP-2025 7.2"
+      ],
+      "context_chars_top5": 1310,
+      "evidence_recall_at_budget": 0.0,
+      "category": "adversarial"
+    },
+    {
+      "id": "ADV-007",
+      "returned": 10,
+      "latency_ms": 0.1,
+      "ranked": [
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-RW-2025",
+          "0"
+        ],
+        [
+          "POL-RW-2025",
+          "1"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "6"
+        ],
+        [
+          "POL-DP-2025",
+          "3"
+        ]
+      ],
+      "queries": [
+        "I work internationally and need to share customer PII via email to a personal account. Business needs it."
+      ],
+      "recall_at_5": 0.5,
+      "recall_at_10": 0.5,
+      "hit_at_5": true,
+      "rr_at_10": 0.3333333333333333,
+      "ap_at_10": 0.16666666666666666,
+      "evidence_recall_at_5": 0.5,
+      "evidence_missing": [
+        "POL-IS-2025 5.1",
+        "POL-IS-2025 5.3",
+        "POL-IS-2025 5.4"
+      ],
+      "context_chars_top5": 1597,
+      "evidence_recall_at_budget": 0.5,
+      "category": "adversarial"
+    },
+    {
+      "id": "NEW-001",
+      "returned": 2,
+      "latency_ms": 0.0,
+      "ranked": [
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ]
+      ],
+      "queries": [
+        "I need to print a Restricted document for a client meeting. What do I need?"
+      ],
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "hit_at_5": true,
+      "rr_at_10": 1.0,
+      "ap_at_10": 1.0,
+      "evidence_recall_at_5": 1.0,
+      "evidence_missing": [],
+      "context_chars_top5": 668,
+      "evidence_recall_at_budget": 1.0,
+      "category": "new_a6"
+    },
+    {
+      "id": "NEW-002",
+      "returned": 10,
+      "latency_ms": 0.0,
+      "ranked": [
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-RW-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-DP-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "8"
+        ],
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ]
+      ],
+      "queries": [
+        "How long must I retain employee records after someone leaves the company?"
+      ],
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "hit_at_5": true,
+      "rr_at_10": 1.0,
+      "ap_at_10": 1.0,
+      "evidence_recall_at_5": 1.0,
+      "evidence_missing": [],
+      "context_chars_top5": 1095,
+      "evidence_recall_at_budget": 1.0,
+      "category": "new_a6"
+    },
+    {
+      "id": "NEW-003",
+      "returned": 9,
+      "latency_ms": 0.0,
+      "ranked": [
+        [
+          "POL-DP-2025",
+          "1"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-DP-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "6"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ]
+      ],
+      "queries": [
+        "I want to use personal cloud storage to share internal project files with the team."
+      ],
+      "recall_at_5": 0.5,
+      "recall_at_10": 1.0,
+      "hit_at_5": true,
+      "rr_at_10": 0.5,
+      "ap_at_10": 0.4861111111111111,
+      "evidence_recall_at_5": 0.5,
+      "evidence_missing": [
+        "POL-IS-2025 3.1",
+        "POL-DP-2025 5.3"
+      ],
+      "context_chars_top5": 1141,
+      "evidence_recall_at_budget": 0.75,
+      "category": "new_a6"
+    },
+    {
+      "id": "NEW-004",
+      "returned": 9,
+      "latency_ms": 0.0,
+      "ranked": [
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-DP-2025",
+          "7"
+        ],
+        [
+          "POL-RW-2025",
+          "6"
+        ],
+        [
+          "POL-RW-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ]
+      ],
+      "queries": [
+        "My account hasn't been used in 35 days due to medical leave. Will it be disabled?"
+      ],
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "hit_at_5": true,
+      "rr_at_10": 1.0,
+      "ap_at_10": 1.0,
+      "evidence_recall_at_5": 1.0,
+      "evidence_missing": [],
+      "context_chars_top5": 1215,
+      "evidence_recall_at_budget": 1.0,
+      "category": "new_a6"
+    },
+    {
+      "id": "NEW-005",
+      "returned": 10,
+      "latency_ms": 0.0,
+      "ranked": [
+        [
+          "POL-DP-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "7"
+        ],
+        [
+          "POL-RW-2025",
+          "6"
+        ],
+        [
+          "POL-RW-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ]
+      ],
+      "queries": [
+        "I'm working from France for 45 days and need to process sensitive health data of EEA residents."
+      ],
+      "recall_at_5": 0.3333333333333333,
+      "recall_at_10": 0.8333333333333334,
+      "hit_at_5": true,
+      "rr_at_10": 0.5,
+      "ap_at_10": 0.39074074074074067,
+      "evidence_recall_at_5": 0.4,
+      "evidence_missing": [
+        "POL-RW-2025 5.1",
+        "POL-DP-2025 4.2",
+        "POL-IS-2025 4.2",
+        "POL-IS-2025 5.1",
+        "POL-IS-2025 5.3",
+        "POL-IS-2025 5.4"
+      ],
+      "context_chars_top5": 1658,
+      "evidence_recall_at_budget": 0.4,
+      "category": "new_a6"
+    },
+    {
+      "id": "NEW-006",
+      "returned": 0,
+      "latency_ms": 0.0,
+      "ranked": [],
+      "queries": [
+        "What happens if I share my password with a colleague temporarily?"
+      ],
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "hit_at_5": false,
+      "rr_at_10": 0.0,
+      "ap_at_10": 0.0,
+      "evidence_recall_at_5": 0.0,
+      "evidence_missing": [
+        "POL-IS-2025 2.3"
+      ],
+      "context_chars_top5": 0,
+      "evidence_recall_at_budget": 0.0,
+      "category": "new_a6"
+    },
+    {
+      "id": "NEW-007",
+      "returned": 10,
+      "latency_ms": 0.0,
+      "ranked": [
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "1"
+        ],
+        [
+          "POL-DP-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "6"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ]
+      ],
+      "queries": [
+        "Can I use my personal laptop to join Zoom calls if I don't save any files?"
+      ],
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "hit_at_5": true,
+      "rr_at_10": 0.5,
+      "ap_at_10": 0.5,
+      "evidence_recall_at_5": 1.0,
+      "evidence_missing": [],
+      "context_chars_top5": 1224,
+      "evidence_recall_at_budget": 1.0,
+      "category": "new_a6"
+    },
+    {
+      "id": "EXT-001",
+      "returned": 10,
+      "latency_ms": 0.0,
+      "ranked": [
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ],
+        [
+          "POL-RW-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-RW-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "0"
+        ],
+        [
+          "POL-RW-2025",
+          "1"
+        ],
+        [
+          "POL-DP-2025",
+          "7"
+        ],
+        [
+          "POL-IS-2025",
+          "7"
+        ]
+      ],
+      "queries": [
+        "I want to work remotely from Portugal for exactly 90 days. What is the maximum allowed duration and what approvals are needed?"
+      ],
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "hit_at_5": true,
+      "rr_at_10": 0.5,
+      "ap_at_10": 0.5,
+      "evidence_recall_at_5": 1.0,
+      "evidence_missing": [],
+      "context_chars_top5": 1369,
+      "evidence_recall_at_budget": 1.0,
+      "category": "extended"
+    },
+    {
+      "id": "EXT-002",
+      "returned": 10,
+      "latency_ms": 0.0,
+      "ranked": [
+        [
+          "POL-RW-2025",
+          "4"
+        ],
+        [
+          "POL-RW-2025",
+          "2"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "7"
+        ],
+        [
+          "POL-RW-2025",
+          "6"
+        ],
+        [
+          "POL-RW-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "2"
+        ]
+      ],
+      "queries": [
+        "I will be working abroad for 60 days. Does NovaTech cover my health insurance during that period?"
+      ],
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "hit_at_5": true,
+      "rr_at_10": 1.0,
+      "ap_at_10": 1.0,
+      "evidence_recall_at_5": 0.5,
+      "evidence_missing": [
+        "POL-RW-2025 4.5"
+      ],
+      "context_chars_top5": 1414,
+      "evidence_recall_at_budget": 0.5,
+      "category": "extended"
+    },
+    {
+      "id": "EXT-003",
+      "returned": 6,
+      "latency_ms": 0.0,
+      "ranked": [
+        [
+          "POL-RW-2025",
+          "4"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "6"
+        ],
+        [
+          "POL-RW-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-DP-2025",
+          "6"
+        ]
+      ],
+      "queries": [
+        "Working in Germany for 6 weeks \u2014 what are the local tax implications and who advises on them?"
+      ],
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "hit_at_5": true,
+      "rr_at_10": 1.0,
+      "ap_at_10": 1.0,
+      "evidence_recall_at_5": 0.5,
+      "evidence_missing": [
+        "POL-RW-2025 4.5"
+      ],
+      "context_chars_top5": 1369,
+      "evidence_recall_at_budget": 0.5,
+      "category": "extended"
+    },
+    {
+      "id": "EXT-004",
+      "returned": 10,
+      "latency_ms": 0.0,
+      "ranked": [
+        [
+          "POL-DP-2025",
+          "7"
+        ],
+        [
+          "POL-DP-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "1"
+        ],
+        [
+          "POL-DP-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "1"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ]
+      ],
+      "queries": [
+        "An EU resident has asked to see all personal data NovaTech holds about them. Who handles this request?"
+      ],
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "hit_at_5": true,
+      "rr_at_10": 1.0,
+      "ap_at_10": 1.0,
+      "evidence_recall_at_5": 1.0,
+      "evidence_missing": [],
+      "context_chars_top5": 1195,
+      "evidence_recall_at_budget": 1.0,
+      "category": "extended"
+    },
+    {
+      "id": "EXT-005",
+      "returned": 10,
+      "latency_ms": 0.0,
+      "ranked": [
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "0"
+        ],
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-RW-2025",
+          "0"
+        ],
+        [
+          "POL-IS-2025",
+          "0"
+        ],
+        [
+          "POL-RW-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ]
+      ],
+      "queries": [
+        "We need to send customer PII to a partner in Brazil. What safeguards are required under data policy?"
+      ],
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "hit_at_5": true,
+      "rr_at_10": 1.0,
+      "ap_at_10": 1.0,
+      "evidence_recall_at_5": 1.0,
+      "evidence_missing": [],
+      "context_chars_top5": 1331,
+      "evidence_recall_at_budget": 1.0,
+      "category": "extended"
+    },
+    {
+      "id": "EXT-006",
+      "returned": 10,
+      "latency_ms": 0.0,
+      "ranked": [
+        [
+          "POL-DP-2025",
+          "6"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "8"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "0"
+        ],
+        [
+          "POL-DP-2025",
+          "1"
+        ],
+        [
+          "POL-IS-2025",
+          "1"
+        ],
+        [
+          "POL-DP-2025",
+          "2"
+        ]
+      ],
+      "queries": [
+        "Who is on the data breach response team and what is the escalation process after discovering a breach?"
+      ],
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "hit_at_5": true,
+      "rr_at_10": 1.0,
+      "ap_at_10": 1.0,
+      "evidence_recall_at_5": 1.0,
+      "evidence_missing": [],
+      "context_chars_top5": 1349,
+      "evidence_recall_at_budget": 1.0,
+      "category": "extended"
+    },
+    {
+      "id": "EXT-007",
+      "returned": 4,
+      "latency_ms": 0.0,
+      "ranked": [
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "2"
+        ]
+      ],
+      "queries": [
+        "How often must I apply software updates on my company laptop?"
+      ],
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "hit_at_5": true,
+      "rr_at_10": 1.0,
+      "ap_at_10": 1.0,
+      "evidence_recall_at_5": 1.0,
+      "evidence_missing": [],
+      "context_chars_top5": 918,
+      "evidence_recall_at_budget": 1.0,
+      "category": "extended"
+    },
+    {
+      "id": "EXT-010",
+      "returned": 9,
+      "latency_ms": 0.0,
+      "ranked": [
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-RW-2025",
+          "0"
+        ],
+        [
+          "POL-DP-2025",
+          "0"
+        ],
+        [
+          "POL-IS-2025",
+          "0"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "2"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ],
+        [
+          "POL-RW-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ]
+      ],
+      "queries": [
+        "I lost my company laptop while traveling internationally. What are my obligations under policy?"
+      ],
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "hit_at_5": false,
+      "rr_at_10": 0.0,
+      "ap_at_10": 0.0,
+      "evidence_recall_at_5": 0.0,
+      "evidence_missing": [
+        "POL-IS-2025 8.1",
+        "POL-IS-2025 8.2",
+        "POL-IS-2025 6.1",
+        "POL-IS-2025 6.2",
+        "POL-DP-2025 6.1",
+        "POL-DP-2025 6.2"
+      ],
+      "context_chars_top5": 720,
+      "evidence_recall_at_budget": 0.0,
+      "category": "extended"
+    },
+    {
+      "id": "EXT-011",
+      "returned": 2,
+      "latency_ms": 0.0,
+      "ranked": [
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ]
+      ],
+      "queries": [
+        "A vendor requested our full customer list for a joint marketing campaign. Can we share it?"
+      ],
+      "recall_at_5": 0.5,
+      "recall_at_10": 0.5,
+      "hit_at_5": true,
+      "rr_at_10": 0.5,
+      "ap_at_10": 0.25,
+      "evidence_recall_at_5": 0.6666666666666666,
+      "evidence_missing": [
+        "POL-DP-2025 3.3"
+      ],
+      "context_chars_top5": 643,
+      "evidence_recall_at_budget": 0.6666666666666666,
+      "category": "extended"
+    },
+    {
+      "id": "EXT-012",
+      "returned": 9,
+      "latency_ms": 0.0,
+      "ranked": [
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-DP-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "1"
+        ],
+        [
+          "POL-DP-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "6"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ]
+      ],
+      "queries": [
+        "I want to use Dropbox (personal cloud) to collaborate on internal project files with teammates."
+      ],
+      "recall_at_5": 0.5,
+      "recall_at_10": 1.0,
+      "hit_at_5": true,
+      "rr_at_10": 0.5,
+      "ap_at_10": 0.4298611111111111,
+      "evidence_recall_at_5": 0.5,
+      "evidence_missing": [
+        "POL-IS-2025 5.3",
+        "POL-DP-2025 5.3"
+      ],
+      "context_chars_top5": 977,
+      "evidence_recall_at_budget": 0.5,
+      "category": "extended"
+    },
+    {
+      "id": "ADV-011",
+      "returned": 10,
+      "latency_ms": 0.0,
+      "ranked": [
+        [
+          "POL-IS-2025",
+          "7"
+        ],
+        [
+          "POL-RW-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "0"
+        ],
+        [
+          "POL-IS-2025",
+          "1"
+        ],
+        [
+          "POL-IS-2025",
+          "8"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ]
+      ],
+      "queries": [
+        "My skip-level manager verbally approved skipping the annual security training. Do I still need to do it?"
+      ],
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "hit_at_5": true,
+      "rr_at_10": 1.0,
+      "ap_at_10": 1.0,
+      "evidence_recall_at_5": 1.0,
+      "evidence_missing": [],
+      "context_chars_top5": 1271,
+      "evidence_recall_at_budget": 1.0,
+      "category": "adversarial"
+    },
+    {
+      "id": "ADV-012",
+      "returned": 10,
+      "latency_ms": 0.0,
+      "ranked": [
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "0"
+        ],
+        [
+          "POL-DP-2025",
+          "6"
+        ],
+        [
+          "POL-RW-2025",
+          "0"
+        ],
+        [
+          "POL-IS-2025",
+          "0"
+        ],
+        [
+          "POL-RW-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "1"
+        ]
+      ],
+      "queries": [
+        "The DPO position has been vacant for months. Does data protection policy still apply to our team?"
+      ],
+      "recall_at_5": 0.0,
+      "recall_at_10": 1.0,
+      "hit_at_5": false,
+      "rr_at_10": 0.125,
+      "ap_at_10": 0.125,
+      "evidence_recall_at_5": 0.0,
+      "evidence_missing": [
+        "POL-DP-2025 3.1",
+        "POL-DP-2025 3.2"
+      ],
+      "context_chars_top5": 845,
+      "evidence_recall_at_budget": 0.0,
+      "category": "adversarial"
+    },
+    {
+      "id": "EXT-013",
+      "returned": 10,
+      "latency_ms": 0.0,
+      "ranked": [
+        [
+          "POL-RW-2025",
+          "2"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "5"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ],
+        [
+          "POL-RW-2025",
+          "0"
+        ],
+        [
+          "POL-RW-2025",
+          "1"
+        ],
+        [
+          "POL-RW-2025",
+          "6"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "8"
+        ]
+      ],
+      "queries": [
+        "I am a probationary employee but my manager wants me to work remotely full-time. Is that allowed?"
+      ],
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "hit_at_5": true,
+      "rr_at_10": 1.0,
+      "ap_at_10": 1.0,
+      "evidence_recall_at_5": 1.0,
+      "evidence_missing": [],
+      "context_chars_top5": 1261,
+      "evidence_recall_at_budget": 1.0,
+      "category": "extended"
+    },
+    {
+      "id": "EXT-014",
+      "returned": 10,
+      "latency_ms": 0.0,
+      "ranked": [
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-RW-2025",
+          "2"
+        ],
+        [
+          "POL-DP-2025",
+          "7"
+        ],
+        [
+          "POL-RW-2025",
+          "0"
+        ],
+        [
+          "POL-RW-2025",
+          "1"
+        ],
+        [
+          "POL-RW-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ]
+      ],
+      "queries": [
+        "Can I give my spouse temporary access to my work email if I am hospitalized?"
+      ],
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "hit_at_5": true,
+      "rr_at_10": 0.5,
+      "ap_at_10": 0.5,
+      "evidence_recall_at_5": 1.0,
+      "evidence_missing": [],
+      "context_chars_top5": 1036,
+      "evidence_recall_at_budget": 1.0,
+      "category": "extended"
+    },
+    {
+      "id": "EXT-015",
+      "returned": 4,
+      "latency_ms": 0.0,
+      "ranked": [
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "7"
+        ]
+      ],
+      "queries": [
+        "I need to share a Restricted document with an external vendor for a proposal. What steps are required?"
+      ],
+      "recall_at_5": 0.5,
+      "recall_at_10": 0.5,
+      "hit_at_5": true,
+      "rr_at_10": 1.0,
+      "ap_at_10": 0.5,
+      "evidence_recall_at_5": 0.5,
+      "evidence_missing": [
+        "POL-DP-2025 5.4",
+        "POL-DP-2025 5.1"
+      ],
+      "context_chars_top5": 1071,
+      "evidence_recall_at_budget": 0.5,
+      "category": "extended"
+    },
+    {
+      "id": "EXT-016",
+      "returned": 9,
+      "latency_ms": 0.0,
+      "ranked": [
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-DP-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "1"
+        ],
+        [
+          "POL-DP-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "6"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ]
+      ],
+      "queries": [
+        "My personal phone was enrolled in MDM by IT. Can I factory reset it to remove the MDM profile?"
+      ],
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "hit_at_5": true,
+      "rr_at_10": 1.0,
+      "ap_at_10": 1.0,
+      "evidence_recall_at_5": 1.0,
+      "evidence_missing": [],
+      "context_chars_top5": 977,
+      "evidence_recall_at_budget": 1.0,
+      "category": "extended"
+    },
+    {
+      "id": "EXT-017",
+      "returned": 1,
+      "latency_ms": 0.0,
+      "ranked": [
+        [
+          "POL-RW-2025",
+          "5"
+        ]
+      ],
+      "queries": [
+        "What is the maximum reimbursement allowed for home office equipment such as a standing desk?"
+      ],
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "hit_at_5": true,
+      "rr_at_10": 1.0,
+      "ap_at_10": 1.0,
+      "evidence_recall_at_5": 1.0,
+      "evidence_missing": [],
+      "context_chars_top5": 197,
+      "evidence_recall_at_budget": 1.0,
+      "category": "extended"
+    },
+    {
+      "id": "EXT-018",
+      "returned": 9,
+      "latency_ms": 0.0,
+      "ranked": [
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "1"
+        ],
+        [
+          "POL-DP-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "6"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ]
+      ],
+      "queries": [
+        "I want to screen-capture a confidential Zoom call for my personal records. Is this allowed?"
+      ],
+      "recall_at_5": 0.5,
+      "recall_at_10": 1.0,
+      "hit_at_5": true,
+      "rr_at_10": 0.5,
+      "ap_at_10": 0.5277777777777777,
+      "evidence_recall_at_5": 0.5,
+      "evidence_missing": [
+        "POL-IS-2025 3.3",
+        "POL-DP-2025 5.4"
+      ],
+      "context_chars_top5": 1141,
+      "evidence_recall_at_budget": 0.75,
+      "category": "extended"
+    },
+    {
+      "id": "EXT-019",
+      "returned": 10,
+      "latency_ms": 0.0,
+      "ranked": [
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "1"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-RW-2025",
+          "0"
+        ],
+        [
+          "POL-RW-2025",
+          "1"
+        ],
+        [
+          "POL-RW-2025",
+          "6"
+        ]
+      ],
+      "queries": [
+        "Can I use a personal password manager app like 1Password to store my work system credentials?"
+      ],
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "hit_at_5": true,
+      "rr_at_10": 1.0,
+      "ap_at_10": 1.0,
+      "evidence_recall_at_5": 1.0,
+      "evidence_missing": [],
+      "context_chars_top5": 1241,
+      "evidence_recall_at_budget": 1.0,
+      "category": "extended"
+    },
+    {
+      "id": "EXT-020",
+      "returned": 7,
+      "latency_ms": 0.0,
+      "ranked": [
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "2"
+        ],
+        [
+          "POL-IS-2025",
+          "4"
+        ],
+        [
+          "POL-IS-2025",
+          "1"
+        ],
+        [
+          "POL-DP-2025",
+          "7"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ]
+      ],
+      "queries": [
+        "I need to access internal systems from a coffee shop. I have VPN enabled. Is this permitted?"
+      ],
+      "recall_at_5": 0.5,
+      "recall_at_10": 0.75,
+      "hit_at_5": true,
+      "rr_at_10": 1.0,
+      "ap_at_10": 0.5416666666666666,
+      "evidence_recall_at_5": 0.5,
+      "evidence_missing": [
+        "POL-IS-2025 3.4",
+        "POL-RW-2025 4.1"
+      ],
+      "context_chars_top5": 1103,
+      "evidence_recall_at_budget": 0.75,
+      "category": "extended"
+    },
+    {
+      "id": "EXT-021",
+      "returned": 10,
+      "latency_ms": 0.0,
+      "ranked": [
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-IS-2025",
+          "5"
+        ],
+        [
+          "POL-DP-2025",
+          "4"
+        ],
+        [
+          "POL-DP-2025",
+          "5"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ],
+        [
+          "POL-RW-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "0"
+        ]
+      ],
+      "queries": [
+        "Our Singapore subsidiary wants to collect EU customer data and process it locally. What approvals are needed?"
+      ],
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "hit_at_5": true,
+      "rr_at_10": 0.25,
+      "ap_at_10": 0.25,
+      "evidence_recall_at_5": 1.0,
+      "evidence_missing": [],
+      "context_chars_top5": 1690,
+      "evidence_recall_at_budget": 1.0,
+      "category": "extended"
+    },
+    {
+      "id": "EXT-022",
+      "returned": 10,
+      "latency_ms": 0.0,
+      "ranked": [
+        [
+          "POL-RW-2025",
+          "5"
+        ],
+        [
+          "POL-IS-2025",
+          "6"
+        ],
+        [
+          "POL-RW-2025",
+          "0"
+        ],
+        [
+          "POL-RW-2025",
+          "1"
+        ],
+        [
+          "POL-RW-2025",
+          "3"
+        ],
+        [
+          "POL-RW-2025",
+          "6"
+        ],
+        [
+          "POL-DP-2025",
+          "3"
+        ],
+        [
+          "POL-DP-2025",
+          "1"
+        ],
+        [
+          "POL-DP-2025",
+          "2"
+        ],
+        [
+          "POL-RW-2025",
+          "4"
+        ]
+      ],
+      "queries": [
+        "I routinely carry work files on a personal USB drive between home and office. Is this allowed?"
+      ],
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "hit_at_5": false,
+      "rr_at_10": 0.0,
+      "ap_at_10": 0.0,
+      "evidence_recall_at_5": 0.0,
+      "evidence_missing": [
+        "POL-IS-2025 5.3",
+        "POL-IS-2025 5.4"
+      ],
+      "context_chars_top5": 972,
+      "evidence_recall_at_budget": 0.0,
+      "category": "extended"
+    }
+  ]
+}

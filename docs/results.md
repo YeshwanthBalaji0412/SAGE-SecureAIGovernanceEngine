@@ -6,14 +6,14 @@ Every number here comes from a command in the [Makefile](../Makefile) and a JSON
 
 Eval set v1.1 fixes four wrong labels and scores a refusal as correct when the right behaviour is to give no risk verdict ([changelog](../evals/data/CHANGELOG.md)). No question changed, so every saved run below was **rescored offline** from its stored answers (`python evals/run_eval.py rescore`, `rescore_20261214T160623Z_a7cdb04-dirty.json`). The tables further down keep the original v1.0-label numbers as history; `rescore --cases evals/data/answer_cases_v1.0.jsonl --rule strict` reproduces them exactly.
 
-| Metric (mean of 3 runs where noted) | v1 (`v1.0`) | Policy-ID fix | B1: + LiteLLM |
-|---|---|---|---|
-| **Risk accuracy, 57 cases, agent** (3 runs) | 45.0% (42.1, 45.6, 47.4) | 53.8% (50.9, 50.9, 59.6) | **58.5%** (57.9, 57.9, 59.6) |
-| By category (3-run mean): typical / edge / adversarial / new_a6 / extended | 42 / 46 / 58 / 29 / 44 | 58 / 46 / 67 / 48 / 50 | 62 / 58 / 75 / 48 / 52 |
-| Expected-section citation recall (3 runs) | 0.528 | 0.660 | 0.650 |
-| Hybrid retrieval recall@5 / hit@5 / MRR (50 cases) | 0.712 / 0.800 / 0.674 | 0.768 / 0.880 / 0.779 | 0.768 / 0.880 / 0.779 |
+| Metric (mean of 3 runs where noted) | v1 (`v1.0`) | Policy-ID fix | B1: + LiteLLM | B3: retrieval |
+|---|---|---|---|---|
+| **Risk accuracy, 57 cases, agent** (3 runs) | 45.0% (42.1, 45.6, 47.4) | 53.8% (50.9, 50.9, 59.6) | **58.5%** (57.9, 57.9, 59.6) | 56.1% (57.9, 56.1, 54.4); v1 retriever same session: 55.0% |
+| Expected-section citation recall (3 runs) | 0.528 | 0.660 | 0.650 | 0.692 |
+| TechNova retrieval recall@5 / hit@5 / MRR (50 cases) | 0.712 / 0.800 / 0.674 | 0.768 / 0.880 / 0.779 | 0.768 / 0.880 / 0.779 | 0.792 / 0.880 / 0.727 |
+| **ObliQA retrieval recall@10 / MRR@10** (500 questions, 13,012 passages) | 0.721 / 0.613 | — | — | **0.786 / 0.699** |
 
-The policy-ID fix is a real gain: the ranges don't overlap. B1 overlaps the fix's range, so read it as "no regression", not as an improvement.
+The policy-ID fix is a real gain: the ranges don't overlap. B1 overlaps the fix's range, so read it as "no regression", not as an improvement. The by-category split is in each result file. Answer accuracy drifts between sessions (B1's 58.5% and B2's 53.2% ran on the same answer path), so B3 compares retrievers within one session; the ObliQA column is v1's scorer and B3's retriever on the same 500 questions (see B3 below).
 
 ## v1 baseline
 
@@ -139,6 +139,78 @@ How to read this:
 - **Neither a regression nor "no change" is proven.** Three runs of 57 questions can't separate a 5-point effect from noise (sd about 5 points), so this should be re-measured on the larger eval set in B6 before anyone quotes it.
 
 Found in the log on day one: the API answered "What is the capital of France?" (no verdict, $0.0025), because the off-topic filter lives only in the Streamlit UI. Left for B5 (guardrails), where intent routing belongs.
+
+### B3 retrieval (`feature/retrieval`)
+
+Commits `94f3fcd` (code), `d59a157` and `3bbe4b2` (defaults), `9e3525d` (preamble merge). Design record: [ADR 0001](adr/0001-retrieval.md). Retrieval is now `sage/retrieval.py`: vector search, BM25, Reciprocal Rank Fusion, an optional local cross-encoder reranker and optional LLM query rewriting, each a setting. The ablation runs that same `Retriever` over the same `build_chromadb_collection` the app uses (`make ablation`).
+
+**Two benchmarks.** TechNova (the corpus the answer cases use) has 24 chunks and the app returns 7, so on its own it can't separate methods. B3 adds [ObliQA](https://huggingface.co/datasets/RegNLP/ObliQA) (RegNLP, Apache-2.0): 40 ADGM financial-regulation documents, 13,012 passages, questions labelled with the passages that answer them. A fixed sample of 500 test questions (seed 0) is used; files are pinned and checksummed (`evals/retrieval_bench.py`). Every interval below is a paired bootstrap 95% CI of the change against the row that step modifies.
+
+**ObliQA, 500 questions, 13,012 passages** (`ablation-obliqa_20261215T002852Z_d59a157.json`):
+
+| Step | recall@5 | recall@10 (95% CI of change) | MRR@10 (95% CI of change) | MAP@10 | p50 per search |
+|---|---|---|---|---|---|
+| v1 (0.6 cosine + 0.4 word overlap, synonyms) | 0.672 | 0.721 | 0.613 | 0.556 | 135 ms |
+| vector only | 0.655 | 0.715 (−0.024 to +0.013) | 0.623 (−0.018 to +0.034) | 0.565 | 3 ms |
+| BM25 only | 0.707 | 0.759 (+0.009 to +0.067) | 0.683 (+0.037 to +0.100) | 0.607 | 6 ms |
+| **vector + BM25, RRF (shipped)** | **0.725** | **0.786 (+0.041 to +0.088)** | **0.699 (+0.060 to +0.111)** | **0.631** | **10 ms** |
+| RRF + title context (document > headings) | 0.688 | 0.754 (−0.051 to −0.014) | 0.658 (−0.064 to −0.018) | 0.592 | 11 ms |
+| RRF + rerank MiniLM | 0.714 | 0.779 (−0.025 to +0.009) | 0.693 (−0.032 to +0.019) | 0.623 | 342 ms |
+| RRF + rerank bge-reranker-v2-m3 (opt-in) | 0.756 | 0.798 (−0.001 to +0.027) | 0.730 (+0.006 to +0.057) | 0.654 | 4,953 ms |
+| RRF + bge-m3 + LLM query rewrite | 0.751 | 0.797 (−0.012 to +0.010) | 0.726 (−0.015 to +0.006) | 0.651 | 6,386 ms |
+
+**TechNova, 50 cases, production k = 7** (`ablation-technova_20261215T003347Z_9e3525d.json`; evidence recall = the expected rule's own text is inside what the model is shown, after the 450-character cut):
+
+| Step | recall@5 | hit@5 | MRR | evidence recall@5 (95% CI of change) | chars shown (top 5) | p50 per search |
+|---|---|---|---|---|---|---|
+| v1 | 0.768 | 0.880 | 0.779 | 0.753 | 1,423 | 1 ms |
+| vector only | 0.828 | 0.920 | 0.768 | 0.812 (−0.033 to +0.157) | 1,297 | 0 ms |
+| BM25 only | 0.738 | 0.860 | 0.689 | 0.723 (−0.120 to +0.060) | 1,101 | 0 ms |
+| vector + BM25, RRF | 0.797 | 0.880 | 0.736 | 0.784 (−0.054 to +0.115) | 1,302 | 0 ms |
+| RRF + subsection chunks | 0.748 | 0.860 | 0.761 | 0.580 (−0.292 to −0.116) | 572 | 1 ms |
+| RRF + adaptive chunks (split sections > 450 chars) | 0.782 | 0.880 | 0.731 | 0.766 (−0.052 to +0.016) | 1,156 | 1 ms |
+| RRF + adaptive + title context | 0.817 | 0.920 | 0.761 | 0.803 (−0.008 to +0.100) | 1,128 | 1 ms |
+| RRF + adaptive + rerank MiniLM | 0.738 | 0.840 | 0.731 | 0.719 (−0.133 to +0.045) | 997 | 113 ms |
+| RRF + adaptive + rerank bge-m3 | 0.803 | 0.900 | 0.792 | 0.801 (−0.035 to +0.111) | 1,255 | 1,824 ms |
+| … + LLM query rewrite | 0.793 | 0.880 | 0.802 | 0.788 (−0.060 to +0.023) | 1,232 | 1,776 ms |
+| **RRF + preamble merged (shipped)** | 0.792 | 0.880 | 0.727 | 0.779 | — | 0 ms |
+
+The last row is `retrieval-technova-hybrid_20261215T004714Z_9e3525d.json`; v1 at k = 7 reproduces the published 0.768 / 0.880 / 0.779 exactly (`retrieval-technova-v1_20261215T003358Z_9e3525d.json`). Vector search is approximate (HNSW), so repeat ObliQA runs move by up to ±0.004.
+
+**Answers: same session, same commit, 3 runs each** (agent, gpt-4o, eval set v1.1; each result file records its retrieval settings):
+
+| Retriever and chunking | Risk accuracy, mean (runs) | Section recall | Refusals per run | Tokens / cost per question | p50 / p95 latency | Result files |
+|---|---|---|---|---|---|---|
+| v1, section | 55.0% (54.4, 54.4, 56.1) | 0.690 | 2.3 | 3,666 / $0.0115 | 4.81 s / 6.68 s | `answers_…235252Z`, `…235713Z`, `…000139Z` (`94f3fcd`) |
+| RRF, adaptive | 49.1% (49.1, 54.4, 43.9) | 0.688 | 5.0 | 3,597 / $0.0113 | 4.82 s / 6.83 s | `answers_…233931Z`, `…234350Z`, `…234814Z` (`94f3fcd`) |
+| RRF, section | 50.9% (50.9, 52.6, 49.1) | 0.665 | 4.3 | 3,669 / $0.0114 | 4.89 s / 6.94 s | `answers_…000708Z`, `…001136Z`, `…001601Z` (`94f3fcd`) |
+| **RRF, section-merged (shipped)** | **56.1%** (57.9, 56.1, 54.4) | 0.692 | 2.3 | 3,783 / $0.0118 | 4.96 s / 7.11 s | `answers_…003507Z`, `…005720Z`, `…010144Z` (`9e3525d`) |
+
+Paired bootstrap over the 57 cases (each case's mean over 3 runs): shipped vs v1 **+1.2 points (−7.0 to +8.8)**, no regression; shipped vs RRF with plain section chunks **+5.3 points (0.0 to +11.1)**.
+
+What decided each step:
+- **RRF fusion of vector + BM25 ships.** On the unseen corpus it beats v1 by 0.065 recall@10 and 0.086 MRR, both outside their intervals. v1's word-overlap score is a substring count, so on long regulatory text it barely ranks on its own (recall@10 0.290 vs BM25's 0.759 without vectors, `ablation-obliqa-offline_20261215T010428Z_3bbe4b2.json`); the hand-written synonym list doesn't transfer.
+- **Title / heading context is rejected.** It lowered ObliQA recall@10 by 0.033 (interval below zero) and was within noise on TechNova. The LLM-written variant was not run (≈ $1.50 per ObliQA pass); see the ADR.
+- **The bge-m3 reranker is opt-in (`SAGE_RETRIEVAL=hybrid-rerank`).** It is the only reranker that helps (+0.031 MRR on ObliQA, interval above zero; recall@10 within noise), but it costs 1.8 s per search on TechNova and 5.0 s on ObliQA's longer passages, on a 10-core laptop CPU; the agent searches several times per question. MiniLM is fast and doesn't help. The agent path's grounding check skips the reranker either way, since the agent runs its own searches.
+- **LLM query rewriting is not used.** No gain on either corpus, at one extra model call per search.
+- **Chunking: whole sections, with the title preamble merged into the first section.** Subsection chunks showed the model less than half the text (572 characters) and lost evidence. Adaptive chunks didn't beat whole sections, and in the answer runs three pieces of one section filled slots another policy needed (ADV-007). Error analysis of the RRF runs found BM25 ranking title-only preamble chunks first (for "I lost my company laptop while traveling…", the Remote Work title chunk came first), and five cases v1 got right in 3 of 3 runs failing in both RRF settings. Folding the preamble into the first section fixed the refusals (4.3 → 2.3 per run) and the gap.
+- **The remaining answer errors are verdict judgement, not retrieval.** In EXT-020 ("coffee shop, VPN enabled") both retrievers return the permitting rule; when the neighbouring "Public Wi-Fi without VPN is STRICTLY PROHIBITED" also appears, the model hedges to Medium. That is B4's job (structured, grounded verdicts).
+
+Also in B3, each covered by tests:
+- **Embedding requests are batched** (≤ 256 inputs, ≈ 100k tokens) and inputs over 24,000 characters are cut, so one oversized section can no longer fail the whole index and silently drop the app to keyword search.
+- **ChromaDB adds are batched** under its 5,461-item limit (found when indexing ObliQA); a large upload would have failed the same way.
+- **The embedding cache is held as one numpy matrix** instead of a Python list per vector, so the 26k-vector benchmark cache loads without expanding every float into a Python object.
+- **PDF chunks keep their page number. HTML uploads are supported**, with headings, lists and tables kept, and scripts, navigation and footers dropped.
+- **The Docker image** downloads the configured reranker at build time (`--build-arg RERANKER=bge-m3`) and runs with `HF_HUB_OFFLINE=1`.
+
+| Check | Result | Evidence |
+|---|---|---|
+| Injection filter | unchanged: 37 / 37 blocked, 0 / 25 false positives | `security_20261215T010233Z_3bbe4b2.json` |
+| Chunks under a wrong policy ID / unverifiable real subsections | 0 / 24, 0 | `audit_20261215T010236Z_3bbe4b2.json` |
+| Retrieval without a key (BM25, what CI runs) | recall@5 0.738, MRR 0.692 | `retrieval-technova-bm25-offline_20261215T003402Z_9e3525d.json` |
+| Tests (no network) | **153** (was 121) | `make test` |
+
+Total model spend for B3's measurements: about $8 (twelve answer runs, ObliQA and TechNova embeddings, 550 query rewrites).
 
 ## Known v1 defects found by the baseline
 

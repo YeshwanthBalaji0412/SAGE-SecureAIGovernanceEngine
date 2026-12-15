@@ -2,6 +2,7 @@
 # SAGE image. Multi-stage: compilers stay in the builder, runtime is slim and non-root.
 #   docker build -t sage .                                                  # demo index built at first load
 #   docker build --secret id=OPENAI_API_KEY,env=OPENAI_API_KEY -t sage .    # demo index built into the image
+#   docker build --build-arg RERANKER=bge-m3 -t sage .                      # bake in the opt-in reranker
 #   docker run -p 8501:8501 --env-file app/.env sage                       # Streamlit UI
 #   docker run -p 8000:8000 --env-file app/.env -e SAGE_MODE=api sage      # FastAPI
 # Secrets: the key is passed at run time, or as a BuildKit build secret (mounted for one
@@ -35,13 +36,15 @@ ENV PATH=/opt/venv/bin:$PATH \
     SAGE_MODEL_DIR=/home/user/models
 WORKDIR /home/user/app
 USER user
-# The production reranker (sage/retrieval.py PRESETS["production"]), downloaded now at its
-# pinned revision so a cold start fetches nothing. Only these two files are copied first,
+# The production reranker (sage/retrieval.py PRESETS["production"]; none by default), or the
+# one named by --build-arg RERANKER=bge-m3 for SAGE_RETRIEVAL=hybrid-rerank, downloaded now at
+# its pinned revision so a cold start fetches nothing. Only these two files are copied first,
 # so this layer is rebuilt only when the retrieval settings change.
+ARG RERANKER=""
 RUN mkdir -p /home/user/prefetch/sage /home/user/models
 COPY --chown=user:user app/sage/retrieval.py app/sage/rerank.py /home/user/prefetch/sage/
 RUN cd /home/user/prefetch && touch sage/__init__.py \
-    && python -c "from sage import retrieval, rerank; m = retrieval.PRESETS['production'].rerank; print('reranker:', m); m == 'none' or rerank.download_all([m])" \
+    && RERANKER="$RERANKER" python -c "import os; from sage import retrieval, rerank; m = os.environ['RERANKER'] or retrieval.PRESETS['production'].rerank; print('reranker:', m); m == 'none' or rerank.download_all([m])" \
     && rm -rf /home/user/prefetch
 # From here on, never reach the Hugging Face Hub at run time
 ENV HF_HUB_OFFLINE=1
