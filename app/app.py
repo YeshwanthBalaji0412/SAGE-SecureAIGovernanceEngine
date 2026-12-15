@@ -8,6 +8,7 @@ Run:
 from __future__ import annotations
 
 import csv
+import html
 import io
 import json
 import os
@@ -527,6 +528,37 @@ def _render_feedback(result: dict):
     st.caption("Thanks, your feedback was saved.")
 
 
+VERDICT_LABEL = {"complies": "COMPLIES", "violates": "VIOLATES",
+                 "requires_action": "REQUIRES ACTION", "not_covered": "NOT COVERED"}
+_REJECT_REASON = {"quote_not_found": "quote not found in that section",
+                  "quote_in_other_section": "quote is from a different section",
+                  "section_not_found": "no such section",
+                  "quote_too_short": "quote too short to check"}
+
+
+def _render_grounded_citations(g: dict):
+    """Verified quotes with their source file, page and surrounding text; removed ones listed."""
+    cites, rejected = g.get("citations", []), g.get("rejected_citations", [])
+    if cites:
+        st.markdown(f"**📌 Citations ({len(cites)})**"
+                    "<span style='font-size:12px;color:#475569;'>  ·  every quote checked word for word "
+                    "against the document</span>", unsafe_allow_html=True)
+    for c in cites:
+        where = " · ".join(filter(None, [c.get("source"), f"p. {c['page']}" if c.get("page") else None]))
+        st.markdown(
+            f'<div class="cite-box">✅ <b>{html.escape(c["policy_id"])} §{html.escape(c["section"])}</b>'
+            f' — “{html.escape(c["quote"])}”'
+            f'<div style="font-size:11.5px;color:#64748b;margin-top:4px;">{html.escape(where)}</div>'
+            f'<div style="font-size:11.5px;color:#64748b;font-style:italic;">…{html.escape(c.get("context", ""))}…</div>'
+            f'</div>', unsafe_allow_html=True)
+    if rejected:
+        lines = "".join(f'<li>{html.escape(r["policy_id"])} §{html.escape(r["section"])}: '
+                        f'{_REJECT_REASON.get(r["reason"], r["reason"])}</li>' for r in rejected)
+        st.markdown(f'<div style="font-size:12px;color:#b45309;">⚠️ {len(rejected)} citation(s) removed '
+                    f'because they could not be verified:<ul style="margin:2px 0 0 16px;">{lines}</ul></div>',
+                    unsafe_allow_html=True)
+
+
 def _render_answer(result: dict):
     risk = result.get("risk_level", "Unknown")
     sev  = result.get("severity",   {})
@@ -534,6 +566,9 @@ def _render_answer(result: dict):
 
     # ── Answer text (always visible) ──────────────────────────────────────────
     answer = result.get("answer") or result.get("response", "")
+    grounding = result.get("grounding") or {}
+    if grounding.get("abstained"):
+        st.info("Answer withheld: none of the cited policy text could be verified.", icon="🔎")
     st.markdown(answer)
 
     # ── Compact single-line status strip ──────────────────────────────────────
@@ -544,9 +579,11 @@ def _render_answer(result: dict):
     sess       = st.session_state.get("session")
     turn       = sess.turn_count if sess else "—"
 
+    verdict    = VERDICT_LABEL.get(result.get("verdict") or "", "")
     st.markdown(
         f"<div style='margin:8px 0 4px;font-size:12px;color:#3d4f6b;'>"
         f"<span class='{risk_class}' style='font-size:12px;'>⬤ {risk}</span>"
+        + (f" &nbsp;<b style='font-size:11px;letter-spacing:.04em;'>{verdict}</b>" if verdict else "") +
         f"<span style='color:#2d3d55;'>"
         f" &nbsp;·&nbsp; Severity <b style='color:{sev_color};'>{sev_v}</b>/100"
         f" &nbsp;·&nbsp; Confidence <b style='color:#6366f1;'>{conf_v}</b>/100"
@@ -566,7 +603,7 @@ def _render_answer(result: dict):
     citations = result.get("citations", [])
     cv        = result.get("citation_verification") or {}
     conflicts = result.get("conflicts", [])
-    has_detail = citations or conflicts or result.get("reasoning") or sev.get("components")
+    has_detail = citations or grounding or conflicts or result.get("reasoning") or sev.get("components")
 
     if has_detail:
         cit_label = f"{len(citations)} citation{'s' if len(citations) != 1 else ''}" if citations else ""
@@ -574,8 +611,10 @@ def _render_answer(result: dict):
         badge     = "  ·  ".join(filter(None, [cit_label, cfl_label])) or "details"
         with st.expander(f"📎 {badge}", expanded=False):
 
-            # Citations
-            if citations:
+            # Citations: structured answers show each verified quote and where it is
+            if grounding:
+                _render_grounded_citations(grounding)
+            elif citations:
                 st.markdown(
                     f"**📌 Citations ({len(citations)})**"
                     f"<span style='font-size:12px;color:#475569;'>"
@@ -583,7 +622,7 @@ def _render_answer(result: dict):
                     unsafe_allow_html=True,
                 )
                 for c in citations:
-                    st.markdown(f'<div class="cite-box">{c}</div>', unsafe_allow_html=True)
+                    st.markdown(f'<div class="cite-box">{html.escape(c)}</div>', unsafe_allow_html=True)
 
             # Policy conflicts
             if conflicts:

@@ -37,12 +37,15 @@ def assess(row: Dict) -> Dict:
         score += 5
         reasons.append("model or agent error")
     unverified = row.get("unverified_citations") or []
-    if unverified:
+    if unverified:  # structured answers: quotes that failed the check and were removed
         score += 3
         reasons.append("unverified citation(s): " + ", ".join(unverified[:3]))
     if row.get("refused_reason") == "no_context":
         score += 2
         reasons.append("refused: documents don't cover it")
+    elif row.get("refused_reason") == "no_evidence":
+        score += 2
+        reasons.append("withheld: no citation could be verified")
     elif row.get("refused_reason") is None and row.get("risk_level") not in VERDICTS:
         score += 2
         reasons.append("no risk verdict in the answer")
@@ -78,6 +81,7 @@ def summary(rows: List[Dict]) -> Dict:
         "thumbs_up": sum(r.get("fb_rating") == 1 for r in rows),
         "thumbs_down": sum(r.get("fb_rating") == -1 for r in rows),
         "refused_no_context": sum(r.get("refused_reason") == "no_context" for r in answers),
+        "withheld_no_evidence": sum(r.get("refused_reason") == "no_evidence" for r in answers),
         "errors": sum(r.get("refused_reason") == "error" for r in answers),
         "p50_latency_s": round(statistics.median(lat), 2) if lat else None,
         "p95_latency_s": round(p95, 2) if p95 else None,
@@ -105,6 +109,7 @@ def main(argv=None) -> int:
     print(f"Last {args.days} days ({'all sources' if args.include_eval else 'users only'}): "
           f"{s['questions']} questions from {s['users']} clients, {s['answers']} answered, "
           f"👍 {s['thumbs_up']} / 👎 {s['thumbs_down']}, {s['refused_no_context']} refused, "
+          f"{s['withheld_no_evidence']} withheld, "
           f"{s['errors']} errors, p50/p95 {s['p50_latency_s']}/{s['p95_latency_s']} s, ${s['cost_usd']}")
     bad = worst(rows, args.top)
     if not bad:

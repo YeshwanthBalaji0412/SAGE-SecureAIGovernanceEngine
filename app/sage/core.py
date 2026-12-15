@@ -19,6 +19,7 @@ from langchain_core.language_models.chat_models import BaseChatModel
 
 from sage import budget
 from sage import grounding
+from sage.escalation import escalation_contact
 from sage import llm as llm_layer
 from sage import observability as obs
 from sage import prompt_versions
@@ -1216,5 +1217,6 @@ class SAGEPipeline:
             checks = self._ground(answer)
         return grounding.finalise(answer, checks, first, retried, self._contact()), round(cost, 6)
 
-    def _contact(self) -> str:
-        return f"the policy owner or your compliance team at {self.company_name}"
+    @staticmethod
+    def _contact() -> str:
+        return escalation_contact()

@@ -355,12 +355,23 @@ def cmd_audit(args) -> None:
     missing_from_verifier = sorted(f"{p}§{s}" for p, s in true_sub - app_sub)
     phantom_in_verifier = sorted(f"{p}§{s}" for p, s in app_sub - true_sub)
 
+    # B4 quote check: each clause's own words, cited to that clause, must verify
+    from sage import grounding
+    quote_check_fails = []
+    for key, line in sorted(lookup.items()):
+        pid, sec = key.split("§")
+        words = re.sub(rf"^(?:Section|Article)?\s*{re.escape(sec)}\s*", "", line, flags=re.IGNORECASE)
+        [k] = grounding.verify([grounding.Citation(policy_id=pid, section=sec, quote=words)], chunks)
+        if not k.verified and k.reason != "quote_too_short":
+            quote_check_fails.append(f"{key}: {k.reason}")
+
     summary = {"cases": len(rows), "corpus_chunks": len(chunks),
                "cases_with_missing_sections": [r["id"] for r in bad],
                "cases_without_retrieval_ground_truth": no_truth,
                "app_chunks_with_wrong_policy_id": mislabeled_chunks,
                "real_subsections_unknown_to_citation_verifier": missing_from_verifier,
-               "nonexistent_subsections_accepted_by_citation_verifier": phantom_in_verifier}
+               "nonexistent_subsections_accepted_by_citation_verifier": phantom_in_verifier,
+               "subsections_failing_their_own_quote_check": quote_check_fails}
     path = save("audit", summary, rows)
     print(f"{len(rows)} cases, TechNova corpus = {len(chunks)} chunks\n")
     print(f"Eval labels citing sections that do not exist in any expected policy: {len(bad)}")
@@ -375,6 +386,8 @@ def cmd_audit(args) -> None:
     print(f"  {missing_from_verifier}")
     print(f"Non-existent subsections CitationVerifier accepts: {len(phantom_in_verifier)}")
     print(f"  {phantom_in_verifier}")
+    print(f"Subsections whose own text fails the quote check: {len(quote_check_fails)} of {len(lookup)}")
+    print(f"  {quote_check_fails}")
     print(f"→ {path.relative_to(ROOT)}")
 
 

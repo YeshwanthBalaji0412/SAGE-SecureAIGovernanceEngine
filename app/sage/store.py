@@ -46,7 +46,7 @@ queries = Table(
     Column("risk_level", String(16)),
     Column("grounded", Boolean),
     Column("blocked", Boolean, default=False),
-    Column("refused_reason", String(32)),                     # injection | no_context | budget | error
+    Column("refused_reason", String(32)),                     # injection | no_context | budget | error | no_evidence
     Column("retrieved", JSON),                                # ["POL-RW-2025 §4.2", ...] in rank order
     Column("citations", JSON),
     Column("unverified_citations", JSON),

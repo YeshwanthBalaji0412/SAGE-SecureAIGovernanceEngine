@@ -134,6 +134,18 @@ class Escalation(BaseModel):
     reason: str
 
 
+class CheckedCitation(BaseModel):
+    """A citation whose quote was checked word for word against the cited section."""
+    policy_id: str
+    section: str
+    quote: str
+    verified: bool
+    reason: str
+    source: Optional[str] = None
+    page: Optional[int] = None
+    retrieved: bool = False
+
+
 class QueryResponse(BaseModel):
     session_id: str
     query_id: Optional[str] = None
@@ -143,7 +155,11 @@ class QueryResponse(BaseModel):
     answer: str
     response: str
     risk_level: str
+    verdict: Optional[Literal["complies", "violates", "requires_action", "not_covered"]] = None
+    abstained: bool = False
     citations: List[str]
+    checked_citations: List[CheckedCitation] = []
+    removed_citations: List[CheckedCitation] = []
     confidence: int
     severity: int
     conflicts: List[Dict[str, Any]]
@@ -222,7 +238,12 @@ def create_app(pipeline_factory: Callable[[], SAGEPipeline] = build_default_pipe
             answer=result.get("answer") or text,
             response=text,
             risk_level=result.get("risk_level", "Unknown"),
+            verdict=result.get("verdict"),
+            abstained=bool(result.get("abstained")),
             citations=result.get("citations", []),
+            checked_citations=[CheckedCitation(**c) for c in (result.get("grounding") or {}).get("citations", [])],
+            removed_citations=[CheckedCitation(**c) for c in
+                               (result.get("grounding") or {}).get("rejected_citations", [])],
             confidence=int((result.get("confidence") or {}).get("score", 0)),
             severity=int((result.get("severity") or {}).get("score", 0)),
             conflicts=result.get("conflicts", []),

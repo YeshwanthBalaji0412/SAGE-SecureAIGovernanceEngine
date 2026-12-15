@@ -27,7 +27,8 @@ def escalation(result: Dict[str, Any]) -> Dict[str, Any]:
     """
     Whether to send the user to a person before they act on this answer.
     Recommended for Medium (approval/action required), High (violation),
-    unknown risk, and questions the documents don't cover. Not for blocked
+    unknown risk, questions the documents don't cover, and answers SAGE
+    withheld because no citation could be verified. Not for blocked
     requests or Low / N/A answers.
     """
     contact = escalation_contact()
@@ -39,8 +40,10 @@ def escalation(result: Dict[str, Any]) -> Dict[str, Any]:
         return out(False, "Request was blocked.")
     if result.get("budget_exceeded") or result.get("rate_limited"):
         return out(False, "No answer was given.")
-    if result.get("grounded") is False:
+    if result.get("grounded") is False or result.get("verdict") == "not_covered":
         return out(True, "The policy documents do not cover this question.")
+    if result.get("abstained"):
+        return out(True, "SAGE could not verify any evidence for an answer in the policy documents.")
     risk = result.get("risk_level", "Unknown")
     if risk in ("High", "Medium"):
         return out(True, f"{risk} risk: approval or action is required before you proceed.")

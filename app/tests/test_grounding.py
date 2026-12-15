@@ -270,3 +270,70 @@ def test_agent_prompt_follows_the_answer_format(corpus, monkeypatch):
     assert "submit_answer" in tools["assess_risk"].invoke({"findings": "requires approval"})
     monkeypatch.setenv("SAGE_ANSWER_FORMAT", "text")
     assert "6 fields" in tools["assess_risk"].invoke({"findings": "requires approval"})
+
+
+# ── API, UI, escalation ───────────────────────────────────────────────────────
+
+def _grounded_result(corpus, abstain=False):
+    checks = grounding.verify([PARAPHRASE] if abstain else [GOOD, PARAPHRASE], corpus[0], ["POL-RW-2025 §4"])
+    g = grounding.finalise(answer([PARAPHRASE] if abstain else [GOOD, PARAPHRASE]), checks, checks, True, "HR")
+    text = grounding.render(g)
+    return {"blocked": False, "response": text, "answer": g.answer.answer, "risk_level": g.answer.risk_level,
+            "verdict": g.answer.verdict, "abstained": g.abstained, "grounding": g.to_dict(),
+            "citations": core.extract_citations_list(text), "confidence": {"score": 80},
+            "severity": {"score": 40, "band": "Medium"}, "conflicts": [], "latency": 1.0, "tokens": 10,
+            "audit_id": "AUD-00001", "reasoning": g.answer.reasoning}
+
+
+def test_escalation_on_abstention_and_not_covered():
+    from sage.escalation import escalation
+    assert escalation({"risk_level": "N/A", "abstained": True})["recommended"]
+    assert escalation({"risk_level": "N/A", "verdict": "not_covered"})["recommended"]
+    assert not escalation({"risk_level": "Low", "verdict": "complies"})["recommended"]
+
+
+def test_api_returns_checked_and_removed_citations(corpus):
+    from fastapi.testclient import TestClient
+    import api
+    result = _grounded_result(corpus)
+
+    class P:
+        company_name, collection = "TechNova Inc.", object()
+
+        def query(self, q, session, use_agent=True, **kw):
+            return result
+    with TestClient(api.create_app(lambda: P())) as c:
+        body = c.post("/v1/query", json={"question": "Can I work abroad 6 weeks?"}).json()
+    assert body["verdict"] == "requires_action" and body["abstained"] is False
+    [ok] = body["checked_citations"]
+    assert ok["verified"] and ok["quote"] == GOOD.quote and ok["source"] == "POL-RW-2025.txt" and ok["retrieved"]
+    assert [r["reason"] for r in body["removed_citations"]] == ["quote_not_found"]
+
+
+def test_ui_shows_verified_quotes_and_withheld_answers(corpus):
+    from streamlit.testing.v1 import AppTest
+    app = os.path.join(os.path.dirname(__file__), "..", "app.py")
+    for abstain in (False, True):
+        result = _grounded_result(corpus, abstain)
+
+        class P:
+            company_name = "TechNova Inc."
+
+            def query(self, user_query, session, use_agent=True, **kw):
+                session.add_turn(user_query, "x")
+                return result
+        at = AppTest.from_file(app, default_timeout=60)
+        at.session_state["pipeline"] = P()
+        at.session_state["session"] = SAGEConversationSession()
+        at.session_state["corpus_loaded"] = True
+        at.session_state["company_name"] = "TechNova Inc."
+        at = at.run()
+        at.chat_input[0].set_value("Can I work from Germany for 6 weeks?").run()
+        assert not at.exception
+        md = " ".join(m.value for m in at.markdown)
+        assert "could not be verified" in md                      # the removed citation is reported
+        if abstain:
+            assert any("Answer withheld" in i.value for i in at.info)
+            assert any("Before you act" in w.value for w in at.warning)
+        else:
+            assert "✅" in md and "POL-RW-2025.txt" in md and "REQUIRES ACTION" in md
