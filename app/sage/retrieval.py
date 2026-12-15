@@ -71,8 +71,11 @@ PRESETS: Dict[str, RetrievalConfig] = {
     "hybrid-rerank": RetrievalConfig(rerank="bge-m3"),
     "hybrid-rewrite-rerank": RetrievalConfig(expand="rewrite", rerank="bge-m3"),
 }
-# What the app uses; chosen from the ablation in docs/results.md (B3).
-PRESETS["production"] = PRESETS["hybrid-rerank"]
+# What the app uses; chosen from the ablation in docs/results.md (B3): RRF over vector + BM25
+# generalises to an unseen corpus (ObliQA recall@10 0.786 vs v1's 0.717). The bge-m3 reranker
+# adds +0.012 recall@10 / +0.03 MRR there but 1.7-5 s per search on CPU, so it is opt-in
+# (SAGE_RETRIEVAL=hybrid-rerank) for deployments with the CPU or GPU to spare.
+PRESETS["production"] = PRESETS["hybrid"]
 
 
 def config_from_env() -> RetrievalConfig:

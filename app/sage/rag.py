@@ -354,9 +354,11 @@ def chunking_mode() -> str:
     """
     SAGE_CHUNKING: "section" (v1: one chunk per top-level section),
     "subsection" (one per numbered subsection), or "adaptive" (split only
-    sections longer than the SHOWN_CHARS the model sees).
+    sections longer than the SHOWN_CHARS the model sees). Default "section": in
+    B3, adaptive chunks did not beat whole sections on TechNova and let several
+    pieces of one section crowd out other policies (docs/results.md).
     """
-    mode = os.environ.get("SAGE_CHUNKING", "adaptive")
+    mode = os.environ.get("SAGE_CHUNKING", "section")
     if mode not in CHUNKING_MODES:
         raise ValueError(f"SAGE_CHUNKING={mode!r}: choose one of {CHUNKING_MODES}")
     return mode

@@ -221,7 +221,8 @@ def test_title_context(monkeypatch):
 
 
 def test_default_modes_from_env(monkeypatch):
-    assert rag.chunking_mode() == "adaptive" and rag.context_mode() == "none"
+    assert rag.chunking_mode() == "section" and rag.context_mode() == "none"
+    assert retrieval.PRESETS["production"] == retrieval.PRESETS["hybrid"]
     monkeypatch.setenv("SAGE_CHUNKING", "pages")
     with pytest.raises(ValueError):
         rag.chunking_mode()
