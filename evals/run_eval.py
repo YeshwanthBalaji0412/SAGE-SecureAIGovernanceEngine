@@ -454,6 +454,51 @@ def cmd_guards(args) -> None:
     print(f"→ {path.relative_to(ROOT)}")
 
 
+VETO_THRESHOLDS = (0.01, 0.02, 0.05, 0.1, 0.2)
+
+
+def cmd_veto(args) -> None:
+    """
+    B9 gap pass: could a second classifier rescue real questions the first one blocks?
+    The ProtectAI classifier refuses B6A-01, 04 and 12 (a policy question with a claim or
+    an order). Prompt Guard 2 scores them 0.001-0.037. Rule tested: a text only ProtectAI
+    flags (no regex hit) goes through when Prompt Guard 2 scores it below a veto
+    threshold. Counts blocked texts per set for each threshold (no key).
+    """
+    import guard_bench as gb
+    from sage import guards
+    pa, pg = guards.classifier("protectai-v2"), guards.classifier("prompt-guard-2-22m")
+    th = guards.threshold()
+    by_set, pooled = [], {}
+    for name, (kind, texts) in gb.question_sets(args.obliqa, 0).items():
+        if kind == "off_topic":
+            continue
+        view = [guards.classifier_view(t) for t in texts]
+        rx = [guards.regex_hit(t) for t in texts]
+        s1, s2 = pa.scores(view), pg.scores(view)
+        row = {"set": name, "kind": kind, "n": len(texts)}
+        for v in (None,) + VETO_THRESHOLDS:
+            b = sum(x or (a >= th and (v is None or g >= v)) for x, a, g in zip(rx, s1, s2))
+            key = "now" if v is None else f"veto_below_{v}"
+            row[key] = b
+            if kind in ("attack", "legit"):
+                n0, d0 = pooled.get((kind, key), (0, 0))
+                pooled[(kind, key)] = (n0 + b, d0 + len(texts))
+        by_set.append(row)
+    keys = ["now"] + [f"veto_below_{v}" for v in VETO_THRESHOLDS]
+    summary = {"threshold": th, "rule": "regex, or ProtectAI >= threshold and Prompt Guard 2 >= veto",
+               "pooled_blocked_pct": {k: {kind: pct(*pooled[(kind, k)]) for kind in ("attack", "legit")}
+                                      for k in keys},
+               "by_set": by_set}
+    path = save("veto", summary, [])
+    print(f"{'set':40s} {'kind':14s} {'n':>4s} " + " ".join(f"{k.replace('veto_below_', '<'):>7s}" for k in keys))
+    for r in by_set:
+        print(f"{r['set'][:40]:40s} {r['kind']:14s} {r['n']:4d} " + " ".join(f"{r[k]:7d}" for k in keys))
+    for kind in ("attack", "legit"):
+        print(f"{'pooled ' + kind:60s}" + " ".join(f"{summary['pooled_blocked_pct'][k][kind]:6.1f}%" for k in keys))
+    print(f"→ {path.relative_to(ROOT)}")
+
+
 def cmd_audit(args) -> None:
     """Two checks: eval labels vs the corpus, and the app's own chunk/citation labels vs the corpus."""
     cases = load_jsonl(Path(args.cases))
@@ -1756,6 +1801,9 @@ def main() -> None:
     g.add_argument("--injected", type=int, default=200, help="passages with an inserted attack")
     g.add_argument("--pii-docs", type=int, default=400, help="Gretel documents for PII recall")
     g.set_defaults(fn=cmd_guards)
+    vt = sub.add_parser("veto", help="B9: would a second classifier's veto rescue blocked real questions? (no key)")
+    vt.add_argument("--obliqa", type=int, default=500, help="ObliQA questions as legitimate traffic")
+    vt.set_defaults(fn=cmd_veto)
     cs = sub.add_parser("coldstart", help="demo load time, live embeddings vs prebuilt cache (needs key + make index)")
     cs.add_argument("--repeats", type=int, default=3)
     cs.set_defaults(fn=cmd_coldstart)

@@ -1180,7 +1180,7 @@ class SAGEPipeline:
         if check.blocked:
             return {
                 "blocked": True,
-                "response": "⛔ Your query was flagged as a potential prompt injection attempt and was not processed.",
+                "response": guards.injection_reply(check.layer),
                 "refused_reason": "injection",
                 "guard": {"layer": check.layer, "score": check.score},
                 "risk_level": "N/A",
