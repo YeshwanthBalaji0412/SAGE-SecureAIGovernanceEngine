@@ -166,8 +166,9 @@ def create_server(pipeline_factory: Optional[Callable[[], SAGEPipeline]] = None,
         query: Annotated[str, Field(min_length=3, max_length=500, description="What to look for, in plain words")],
         k: Annotated[int, Field(ge=1, le=10, description="How many sections to return")] = 5,
     ) -> Dict[str, Any]:
-        """Find the policy sections that match a query. Returns each section's policy ID, section number,
-        source file, page and text (quoted from the documents). No model is called."""
+        """Find the policy sections about a topic. Returns each section's policy ID, section number, source
+        file, page and text (quoted from the documents). No model is called. Use it to look things up; to
+        decide whether a specific action or situation is allowed, call check_scenario instead."""
         p, _ = await anyio.to_thread.run_sync(lazy.get)
         return await anyio.to_thread.run_sync(_search, p, query.strip(), k)
 
@@ -176,9 +177,11 @@ def create_server(pipeline_factory: Optional[Callable[[], SAGEPipeline]] = None,
         scenario: Annotated[str, Field(min_length=3, max_length=MAX_SCENARIO,
                                        description="The situation or question, e.g. 'Can I work from Spain for 6 weeks?'")],
     ) -> Dict[str, Any]:
-        """Check a situation against the policies. Returns a verdict (complies, violates, requires_action,
-        not_covered), a risk level, a short answer, and quotes that were checked word for word against the
-        documents, with whether to confirm with a person first. Runs one answer through SAGE's model."""
+        """Decide whether a specific action or situation is allowed under the policies: questions like "Can I
+        ...?", "Am I allowed to ...?", "Is it OK to ...?" or "What do I need to ...?". It searches the policies
+        itself, so call it directly, without search_policies first. Returns a verdict (complies, violates,
+        requires_action, not_covered), a risk level, a short answer, quotes checked word for word against the
+        documents, and whether to confirm with a person first. Runs one answer through SAGE's model."""
         p, wf = await anyio.to_thread.run_sync(lazy.get)
         return await anyio.to_thread.run_sync(_answer, p, wf, scenario.strip())
 
