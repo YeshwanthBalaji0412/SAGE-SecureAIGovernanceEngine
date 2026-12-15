@@ -207,6 +207,12 @@ def test_subsection_chunks_carry_their_heading():
     assert all(c["policy_id"] == "POL-TR-2025" and c["source"] == "travel.txt" for c in chunks)
 
 
+def test_preamble_is_merged_into_the_first_section():
+    chunks, _, _ = rag.chunk_documents([(DOC.encode(), "travel.txt")], "section-merged", "none")
+    assert [c["section"] for c in chunks] == ["1", "2", "3"]
+    assert chunks[0]["text"].startswith("TRAVEL POLICY (POL-TR-2025)\nEffective Date") and "Section 1: Purpose" in chunks[0]["text"]
+
+
 def test_adaptive_splits_only_sections_longer_than_shown():
     long_doc = DOC.replace("2.2 Hotels", "2.15 " + "Long clause. " * 40 + "\n2.2 Hotels")
     chunks, _, _ = rag.chunk_documents([(long_doc.encode(), "travel.txt")], "adaptive", "none")

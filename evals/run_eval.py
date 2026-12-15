@@ -388,6 +388,7 @@ ABLATION = {
         ("vector + BM25, RRF", "hybrid", "section", "none", {}, 0),
         ("RRF + subsection chunks", "hybrid", "subsection", "none", {}, 3),
         ("RRF + adaptive chunks (split sections > 450 chars)", "hybrid", "adaptive", "none", {}, 3),
+        ("RRF + preamble merged into first section", "hybrid", "section-merged", "none", {}, 3),
         ("RRF + adaptive + title context", "hybrid", "adaptive", "title", {}, 5),
         ("RRF + adaptive + rerank MiniLM", "hybrid", "adaptive", "none", {"rerank": "minilm"}, 5),
         ("RRF + adaptive + rerank bge-m3", "hybrid-rerank", "adaptive", "none", {}, 5),
@@ -732,7 +733,7 @@ def main() -> None:
         r.add_argument("--offline", action="store_true", help="no API key: lexical side only")
         if name == "retrieval":
             r.add_argument("--preset", default="production", help="see app/sage/retrieval.py PRESETS")
-            r.add_argument("--chunking", choices=["section", "subsection", "adaptive"], default=None)
+            r.add_argument("--chunking", choices=["section", "section-merged", "subsection", "adaptive"], default=None)
             r.add_argument("--context", choices=["none", "title"], default=None)
             r.add_argument("--mode", choices=["keyword", "hybrid"], default=None,
                            help="deprecated: keyword = --offline")

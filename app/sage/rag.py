@@ -321,6 +321,21 @@ def split_subsections(chunks: List[Dict], min_chars: int = 0) -> List[Dict]:
     return out
 
 
+def merge_preamble(chunks: List[Dict]) -> List[Dict]:
+    """
+    Fold a document's preamble chunk (section "0": the title and effective date,
+    before the first section heading) into the first real section chunk. A chunk
+    that holds no rule wastes a retrieval slot, and BM25's length normalisation
+    ranks such short chunks high: in B3 a policy's title chunk came first for
+    "I lost my company laptop while traveling" (docs/results.md).
+    """
+    if len(chunks) >= 2 and chunks[0]["section"] == "0" and "-S0-" in chunks[0]["chunk_id"] \
+            and chunks[1]["policy_id"] == chunks[0]["policy_id"]:
+        first = chunks[1]
+        return [{**first, "text": chunks[0]["text"] + "\n\n" + first["text"]}] + chunks[2:]
+    return chunks
+
+
 def policy_titles(text: str) -> Dict[str, str]:
     """{policy_id: the line that declares it}, e.g. "REMOTE WORK POLICY (POL-RW-2025)"."""
     titles: Dict[str, str] = {}
@@ -347,13 +362,14 @@ def contextualize(chunks: List[Dict], mode: str) -> List[Dict]:
     return [{**c, "context": c.get("doc_title") or c.get("policy_name", "")} for c in chunks]
 
 
-CHUNKING_MODES = ("section", "subsection", "adaptive")
+CHUNKING_MODES = ("section", "section-merged", "subsection", "adaptive")
 
 
 def chunking_mode() -> str:
     """
     SAGE_CHUNKING: "section" (v1: one chunk per top-level section),
-    "subsection" (one per numbered subsection), or "adaptive" (split only
+    "section-merged" (the same, with the title/effective-date preamble folded
+    into the first section), "subsection" (one per numbered subsection), or "adaptive" (split only
     sections longer than the SHOWN_CHARS the model sees). Default "section": in
     B3, adaptive chunks did not beat whole sections on TechNova and let several
     pieces of one section crowd out other policies (docs/results.md).
@@ -526,6 +542,8 @@ def chunk_documents(
             doc_chunks = split_subsections(doc_chunks)
         elif chunking == "adaptive":
             doc_chunks = split_subsections(doc_chunks, min_chars=SHOWN_CHARS)
+        elif chunking == "section-merged":
+            doc_chunks = merge_preamble(doc_chunks)
         titles = policy_titles(text)
         first_line = next((ln.strip() for ln in text.split("\n") if ln.strip()), policy_name)
         page_starts = []
