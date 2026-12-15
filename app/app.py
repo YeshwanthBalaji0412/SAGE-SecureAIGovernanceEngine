@@ -39,6 +39,7 @@ from sage.escalation import disclaimer, escalation
 from sage import access
 from sage import observability as obs
 from sage import store as query_store
+from sage import workflow as wf_mod
 
 # ── Page config ───────────────────────────────────────────────────────────────
 
@@ -325,6 +326,8 @@ def _init():
         "use_agent":           True,
         "pending_question":    "",
         "_load_msg":           "",
+        "workflow":            None,   # B7 workflow for this session's pipeline (SAGE_WORKFLOW=graph)
+        "reviewer":            "",     # reviewer name once a valid reviewer token is entered
     }
     for k, v in defaults.items():
         if k not in st.session_state:
@@ -410,6 +413,10 @@ def render_response(result: dict):
         return
     if result.get("budget_exceeded") or result.get("rate_limited") or result.get("off_topic"):
         st.warning(result["response"])
+        return
+    if result.get("refused_reason") == "error":
+        # the model or provider failed: the details (which can quote a key) stay in the server log
+        st.error("SAGE could not answer right now. Please try again in a moment.")
         return
     _render_answer(result)
     _render_feedback(result)
@@ -504,9 +511,17 @@ def _render_answer(result: dict):
         f" &nbsp;·&nbsp; ⚡ {result.get('latency', 0)}s"
         f" &nbsp;·&nbsp; 🔤 {result.get('tokens', 0)} tok"
         f" &nbsp;·&nbsp; Turn {turn}"
-        f"</span></div>",
+        + (f" &nbsp;·&nbsp; {'Full agent' if result['route'] == 'full' else 'Fast path'}" if result.get("route") else "")
+        + "</span></div>",
         unsafe_allow_html=True,
     )
+    rv = result.get("review")
+    if rv:
+        who = f" by {rv['reviewer']}" if rv.get("reviewer") else ""
+        what = {"approve": "approved", "override": "changed the verdict", "reject": "rejected"}[rv["action"]]
+        st.caption(f"🧑‍⚖️ Reviewed{who}: {what}" + (f". {rv['note']}" if rv.get("note") else "."))
+    elif (result.get("risk_check") or {}).get("flags"):
+        st.caption("⚑ Risk check: " + "; ".join(result["risk_check"]["flags"]))
 
     # ── Talk to a human before acting (Medium / High / unknown / not covered) ─
     esc = escalation(result)
@@ -560,6 +575,163 @@ def _render_answer(result: dict):
 
     if result.get("audit_id"):
         st.caption(f"Audit ID: `{result['audit_id']}`")
+
+
+# ── B7 workflow: streamed answers and review ─────────────────────────────────
+
+_STEP_LABEL = {
+    "guards":     "Checking the question…",
+    "retrieve":   "Searching the policies…",
+    "analyze":    "Writing the answer…",
+    "verify":     "Checking every quote against the documents…",
+    "score_risk": "Checking the verdict against the risk level…",
+    "review":     "Holding the answer for a reviewer…",
+    "finish":     "Finishing…",
+}
+WAIT_TEXT = ("This answer needs a reviewer's approval before it is shown (review `{review_id}`). "
+             "It will appear here once it is reviewed; keep this tab open.")
+
+
+@st.cache_resource
+def _workflow_registry() -> dict:
+    """thread_id -> Workflow, for this server process: a reviewer in another browser session
+    releases an answer with the asker's own documents and audit log."""
+    return {}
+
+
+@st.cache_resource
+def _review_queue_at(url: str):
+    return wf_mod.ReviewQueue(url)
+
+
+def _review_queue():
+    wf = st.session_state.get("workflow")
+    return wf.reviews if wf is not None else _review_queue_at(wf_mod.state_url())
+
+
+def _workflow():
+    """The workflow for this session's pipeline when SAGE_WORKFLOW=graph, else None."""
+    pipeline = st.session_state.get("pipeline")
+    if not wf_mod.enabled() or pipeline is None:
+        return None
+    wf = st.session_state.get("workflow")
+    if wf is None or getattr(wf, "p", None) is not pipeline:
+        wf = wf_mod.Workflow(pipeline)
+        st.session_state.workflow = wf
+    return wf
+
+
+def _thread() -> str:
+    # client_id is random per browser session; session ids alone are timestamps and can collide
+    return f"ui-{st.session_state.client_id}-{st.session_state.session.session_id}"
+
+
+def _step_label(ev: dict) -> str:
+    if ev["step"] == "route":
+        return ("Several rules apply: using the full agent…" if ev.get("route") == "full"
+                else "Simple question: using the fast path…")
+    if ev["step"] == "analyze" and ev.get("attempt", 1) > 1:
+        return "Rewriting the answer: a quote could not be verified…"
+    return _STEP_LABEL.get(ev["step"], "Working…")
+
+
+def _ask_workflow(wf, q: str) -> dict:
+    """Answer through the workflow, showing each step and the answer text as it is written."""
+    thread = _thread()
+    _workflow_registry()[thread] = wf
+    status = st.status("Analyzing your policy documents…", expanded=False)
+    box = st.empty()
+    text, result = "", None
+    for ev in wf.stream(q, thread, use_agent=st.session_state.use_agent, source="ui", client=_client_key()):
+        kind = ev["type"]
+        if kind == "step":
+            label = _step_label(ev)
+            status.update(label=label)
+            status.text(label)
+        elif kind == "search":
+            found = ", ".join(ev.get("sections") or []) or "nothing found"
+            status.text(f"🔎 {ev.get('query', '')} → {found}")
+        elif kind == "token":
+            text += ev["text"]
+            box.markdown(text + " ▌")
+        elif kind == "reset":
+            text = ""
+            box.empty()
+        elif kind == "result":
+            result = ev["result"]
+        elif kind == "error":
+            result = {"blocked": True, "response": "SAGE could not answer right now. Please try again."}
+    box.empty()
+    failed = result is None or result.get("blocked")
+    status.update(label="Could not answer" if failed else "Done", state="error" if failed else "complete")
+    return result or {"blocked": True, "response": "SAGE could not answer right now. Please try again."}
+
+
+def _render_pending(entry: dict) -> None:
+    """An answer held for review: shown once a reviewer releases it."""
+    row = _review_queue().get(entry["review_id"])
+    if row and row.get("result"):
+        entry["result"] = row["result"]
+        entry["content"] = row["result"].get("response", "")
+        entry.pop("type", None)
+        render_response(entry["result"])
+        return
+    st.info(WAIT_TEXT.format(review_id=entry["review_id"]), icon="⏳")
+    if st.button("Check again", key=f"recheck_{entry['review_id']}"):
+        st.rerun()
+
+
+def _render_review_queue() -> None:
+    """For a signed-in reviewer: answers waiting for review, with approve / change / reject."""
+    waiting = _review_queue().pending()
+    st.markdown(f"### 🧑‍⚖️ Waiting for review ({len(waiting)})")
+    if st.session_state.get("_review_msg"):
+        st.success(st.session_state.pop("_review_msg"))
+    if not waiting:
+        st.caption("Nothing is waiting for review.")
+    for r in waiting:
+        d = r.get("draft") or {}
+        with st.expander(f"{r['question'][:90]}", expanded=len(waiting) == 1):
+            st.markdown(f"**Draft verdict:** {VERDICT_LABEL.get(d.get('verdict', ''), d.get('verdict', ''))} "
+                        f"· **Risk:** {d.get('risk_level', '')} · held because the {d.get('why', '')}")
+            for f in d.get("flags") or []:
+                st.caption(f"⚑ {f}")
+            st.text(d.get("answer", ""))
+            if d.get("reasoning"):
+                st.caption(d["reasoning"])
+            for c in d.get("citations") or []:
+                st.text(f"{c.get('policy_id', '')} §{c.get('section', '')}: “{c.get('quote', '')}”")
+            with st.form(key=f"review_{r['review_id']}"):
+                action = st.radio("Decision", ["approve", "override", "reject"], horizontal=True,
+                                  format_func={"approve": "Approve", "override": "Change verdict",
+                                               "reject": "Reject"}.get)
+                c1, c2 = st.columns(2)
+                verdict = c1.selectbox("New verdict", ["", *VERDICT_LABEL],
+                                       format_func=lambda v: VERDICT_LABEL.get(v, "(keep)"))
+                risk = c2.selectbox("New risk", ["", "Low", "Medium", "High"],
+                                    format_func=lambda v: v or "(keep)")
+                note = st.text_area("Note", max_chars=1000)
+                if st.form_submit_button("Submit decision"):
+                    _decide(r, {"action": action, "verdict": verdict or None, "risk_level": risk or None,
+                                "note": note, "reviewer": st.session_state.reviewer})
+    st.markdown("---")
+
+
+def _decide(row: dict, decision: dict) -> None:
+    wf = _workflow_registry().get(row["thread_id"]) or _workflow()
+    if wf is None:
+        st.error("The asker's session has ended on this server. Load the same documents to review it here.")
+        return
+    try:
+        wf.resume(row["thread_id"], decision, source="ui", client=_client_key())
+    except LookupError:
+        st.warning("Someone has already reviewed this answer.")
+        return
+    except Exception:
+        st.error("The decision could not be applied. Please try again.")
+        return
+    st.session_state["_review_msg"] = "Decision saved; the answer has been released to the asker."
+    st.rerun()
 
 
 # ── Load pipeline ─────────────────────────────────────────────────────────────
@@ -826,6 +998,25 @@ with st.sidebar:
     )
     st.markdown("</div>", unsafe_allow_html=True)
 
+    # ── Reviewer sign-in (workflow review mode) ───────────────────────────────
+    if wf_mod.enabled() and wf_mod.review_mode() and access.reviewers_configured():
+        st.markdown('<div class="sb-section"><div class="sb-label">🧑‍⚖️ Reviewer</div>', unsafe_allow_html=True)
+        if st.session_state.reviewer:
+            st.caption(f"Signed in as {st.session_state.reviewer}")
+            if st.button("Sign out", key="reviewer_out", use_container_width=True):
+                st.session_state.reviewer = ""
+                st.rerun()
+        else:
+            tok = st.text_input("reviewer_token", type="password", placeholder="Reviewer token",
+                                label_visibility="collapsed")
+            if tok:
+                name = access.reviewer_for(tok.strip())
+                if name:
+                    st.session_state.reviewer = name
+                    st.rerun()
+                st.error("That reviewer token is not valid.")
+        st.markdown("</div>", unsafe_allow_html=True)
+
     # ── Actions (visible after loading) ───────────────────────────────────────
     if st.session_state.corpus_loaded:
         ca, cb = st.columns(2, gap="small")
@@ -875,6 +1066,10 @@ if st.session_state.corpus_loaded and st.session_state.chat_history:
     with col_nc:
         if st.button("✦ New Chat", type="primary", use_container_width=True):
             _start_new_chat()
+
+
+if st.session_state.reviewer and wf_mod.enabled():
+    _render_review_queue()
 
 
 # ── Welcome screen (no corpus loaded) ────────────────────────────────────────
@@ -943,6 +1138,9 @@ for entry in st.session_state.chat_history:
     elif entry.get("type") == "report":
         with st.chat_message("assistant", avatar="🛡️"):
             render_report()
+    elif entry.get("type") == "pending":
+        with st.chat_message("assistant", avatar="🛡️"):
+            _render_pending(entry)
     else:
         with st.chat_message("assistant", avatar="🛡️"):
             render_response(entry.get("result", {"response": entry["content"]}))
@@ -1026,6 +1224,10 @@ if query:
             if limited:
                 msg = f"You've reached the question limit ({limited}). Please wait a little and try again."
                 result = {"rate_limited": True, "response": msg}
+            elif (wf := _workflow()) is not None:
+                result = _ask_workflow(wf, q)
+                if result.get("status") == "answered":
+                    session.add_turn(q, result.get("response", ""))   # turn counter; history lives in the workflow
             else:
                 with st.spinner("Analyzing your policy documents…"):
                     result = pipeline.query(
@@ -1035,12 +1237,19 @@ if query:
                         source="ui",
                         client=_client_key(),
                     )
-            render_response(result)
-            st.session_state.chat_history.append({
-                "role":    "assistant",
-                "content": result.get("response", ""),
-                "result":  result,
-            })
+            if result.get("status") == "pending_review":
+                st.info(WAIT_TEXT.format(review_id=result["review_id"]), icon="⏳")
+                st.session_state.chat_history.append({
+                    "role": "assistant", "type": "pending", "review_id": result["review_id"],
+                    "content": WAIT_TEXT.format(review_id=result["review_id"]),
+                })
+            else:
+                render_response(result)
+                st.session_state.chat_history.append({
+                    "role":    "assistant",
+                    "content": result.get("response", ""),
+                    "result":  result,
+                })
 
     st.rerun()
 

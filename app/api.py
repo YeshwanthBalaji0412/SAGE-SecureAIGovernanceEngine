@@ -77,16 +77,6 @@ _rate_limit = access.rate_limit
 _valid_invite = access.valid_invite
 
 
-def _reviewer_tokens() -> Dict[str, str]:
-    """token -> reviewer name, from SAGE_REVIEWER_TOKENS ("name:token,...")."""
-    out = {}
-    for item in os.environ.get("SAGE_REVIEWER_TOKENS", "").split(","):
-        name, _, token = item.strip().partition(":")
-        if name and len(token) >= 16:
-            out[token] = name
-    return out
-
-
 def _thread_id(owner: str, session_id: str) -> str:
     """A conversation's checkpoint key: the caller's identity (hashed) and its session id, so one
     caller can never resume another's conversation, even with the same session id."""
@@ -344,12 +334,11 @@ def create_app(pipeline_factory: Callable[[], SAGEPipeline] = build_default_pipe
 
     def require_reviewer(request: Request, x_reviewer_token: Optional[str] = Header(None)) -> str:
         require_workflow(request)
-        tokens = _reviewer_tokens()
-        if not tokens:
+        if not access.reviewers_configured():
             raise HTTPException(status_code=404, detail="Review is off: SAGE_REVIEWER_TOKENS is not set.")
-        for token, name in tokens.items():
-            if x_reviewer_token and secrets.compare_digest(token.encode(), x_reviewer_token.encode()):
-                return name
+        name = access.reviewer_for(x_reviewer_token)
+        if name:
+            return name
         raise HTTPException(status_code=401, detail="A valid X-Reviewer-Token header is required.")
 
     @app.post("/v1/query/stream", dependencies=[Depends(require_invite)])

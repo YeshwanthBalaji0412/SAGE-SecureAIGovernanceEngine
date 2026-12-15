@@ -5,12 +5,14 @@ the public link gets the same rails as the API.
     SAGE_INVITE_CODES   comma-separated invite codes; unset means open (local development only)
     SAGE_RATE_LIMIT     questions per invite code (or per client without one),
                         e.g. "10/minute;200/day" (the default)
+    SAGE_REVIEWER_TOKENS  "name:token,..." people who may release answers held for review
+                        (workflow review mode); tokens shorter than 16 characters are ignored
 """
 from __future__ import annotations
 
 import os
 import secrets
-from typing import List, Optional
+from typing import Dict, List, Optional
 
 from limits import parse_many
 from limits.storage import MemoryStorage
@@ -31,6 +33,31 @@ def valid_invite(code: Optional[str]) -> bool:
     """Constant-time comparison against every configured code."""
     # bytes, not str: compare_digest raises TypeError on non-ASCII str input
     return bool(code) and any(secrets.compare_digest(code.encode(), c.encode()) for c in invite_codes())
+
+
+def reviewer_tokens() -> Dict[str, str]:
+    """token -> reviewer name, from SAGE_REVIEWER_TOKENS."""
+    out = {}
+    for item in os.environ.get("SAGE_REVIEWER_TOKENS", "").split(","):
+        name, _, token = item.strip().partition(":")
+        if name and len(token) >= 16:
+            out[token] = name
+    return out
+
+
+def reviewers_configured() -> bool:
+    return bool(reviewer_tokens())
+
+
+def reviewer_for(token: Optional[str]) -> Optional[str]:
+    """The reviewer's name for a token (constant-time comparison against every token), else None."""
+    if not token:
+        return None
+    found = None
+    for t, name in reviewer_tokens().items():
+        if secrets.compare_digest(t.encode(), token.encode()):
+            found = name
+    return found
 
 
 def rate_limit() -> str:
