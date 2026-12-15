@@ -12,7 +12,8 @@ EPY ?= .venv-eval/bin/python
 
 .PHONY: hf-dataset judge-agreement setup lock index test redteam guards audit eval-retrieval-offline eval-retrieval ablation eval-answers \
 	eval-answers-local eval-offline eval gate setup-eval lock-eval judge judge-local label-page live-gate \
-	obs-init obs-up obs-down obs-status ui api report mcp eval-router eval-risk eval-tools eval-cache eval-cost-latency
+	obs-init obs-up obs-down obs-status ui api report mcp eval-router eval-risk eval-tools eval-cache eval-cost-latency \
+	demo-gif
 
 # ── Local observability (B2): Langfuse + the SAGE query log, all on this machine ──
 OBS = docker compose --env-file infra/observability/.env -f infra/observability/docker-compose.yml
@@ -47,6 +48,14 @@ mcp:
 # "What were the 10 worst answers this week, and why?"
 report:
 	$(APP_ENV); cd app && ../$(PY) -m sage.report
+
+# B9: re-record the README demo GIF (gpt-4o via app/.env, a few cents; needs ffmpeg). Playwright lives in
+# its own .venv-demo so the app's lock is unchanged.
+demo-gif:
+	[ -x .venv-demo/bin/python ] || (uv venv --python 3.11 .venv-demo && \
+		uv pip install --python .venv-demo/bin/python playwright==1.66.0 && \
+		.venv-demo/bin/python -m playwright install chromium)
+	$(APP_ENV); .venv-demo/bin/python docs/demo/record_demo.py
 
 setup:
 	uv venv --python 3.11 .venv

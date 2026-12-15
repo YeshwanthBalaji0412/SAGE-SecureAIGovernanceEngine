@@ -1104,8 +1104,8 @@ if not st.session_state.corpus_loaded:
     with fc2:
         st.markdown("""
 <div class="feat-card">
-  <h4>🔍 Semantic RAG</h4>
-  <p>ChromaDB + OpenAI embeddings retrieves the most relevant policy sections — 80% fewer tokens vs. full-corpus injection.</p>
+  <h4>🔍 Quoted, checked answers</h4>
+  <p>Keyword and embedding search find the governing sections. Every quote in an answer is checked word for word against the clause it cites.</p>
 </div>""", unsafe_allow_html=True)
     with fc3:
         st.markdown("""
@@ -1118,14 +1118,14 @@ if not st.session_state.corpus_loaded:
 <div style="background:rgba(99,102,241,0.04);border:1px solid rgba(99,102,241,0.11);
             border-radius:10px;padding:10px 20px;text-align:center;margin-top:10px;">
   <div style="font-size:10px;color:#3d4f6b;text-transform:uppercase;
-              letter-spacing:1px;margin-bottom:5px;font-weight:700;">6-Layer Pipeline</div>
+              letter-spacing:1px;margin-bottom:5px;font-weight:700;">Pipeline</div>
   <div style="font-size:12.5px;color:#6366f1;font-weight:500;">
-    Security &nbsp;→&nbsp; Intent Router &nbsp;→&nbsp; RAG &nbsp;→&nbsp;
-    LangGraph Agent &nbsp;→&nbsp; Citation Verifier &nbsp;→&nbsp; Scoring &amp; Audit
+    Injection guards &nbsp;→&nbsp; Hybrid retrieval &nbsp;→&nbsp; LangGraph agent &nbsp;→&nbsp;
+    Quote verification &nbsp;→&nbsp; Risk check &amp; review &nbsp;→&nbsp; Audit log
   </div>
 </div>
 <div style="text-align:center;margin-top:14px;font-size:12.5px;color:#6366f1;font-weight:600;">
-  👈 Enter your OpenAI API key and click <b>Load &amp; Index Documents</b> to start
+  👈 Try a demo organization, or upload your policy files and click <b>Load &amp; Index</b>, to start
 </div>
 """, unsafe_allow_html=True)
 
