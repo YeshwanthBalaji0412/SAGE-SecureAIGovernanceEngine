@@ -90,8 +90,9 @@ _POLARITY = {"personal", "company", "corporate", "work", "private", "public", "h
              "last", "inside", "outside", "domestic", "international", "abroad", "contractor", "employee",
              "manager", "customer", "client", "vendor", "third", "sensitive", "confidential", "restricted",
              "encrypted", "unencrypted", "approved", "unapproved", "temporary", "permanent", "full", "part",
-             "own", "my", "their", "his", "her", "our", "someone", "colleague", "team", "everyone",
+             "own", "their", "his", "her", "someone", "colleague", "team", "everyone",
              "delete", "keep", "share", "store", "send", "print", "install", "remove", "upload", "download",
+             "uninstall", "off", "enable", "enabled", "disable", "disabled", "allow", "block",
              "laptop", "phone", "tablet", "usb", "email", "cloud", "wifi", "vpn", "proxy",
              "minimum", "maximum", "least", "most", "earliest", "latest", "early", "late", "max", "min"}
 _PLACES = set("""
@@ -131,17 +132,38 @@ def _stem(w: str) -> str:
     return w
 
 
+# Same meaning, different word: mapped to one key term so a rewording keeps its key terms
+_SYNONYMS = {"corporate": "company", "business": "company", "own": "personal", "disable": "off", "disabled": "off"}
+_DEVICES = {"laptop", "computer", "pc", "phone", "mobile", "device", "tablet", "email", "account", "machine"}
+_PHRASES = ((r"\b(multi-?factor|two-?factor|2-factor) authentication\b|\b2fa\b", "MFA"),)
+_NOT_NAMES = {"i", "i'm", "i'll", "i've", "i'd"}
+
+
 def key_terms(question: str) -> frozenset:
     """What must be identical for two questions to share an answer: numbers and amounts, units,
     negations, places and names, and words that flip a policy answer."""
-    norm = normalise(question)
-    words = [_stem(w) for w in norm.split()]
-    out = {w for w in words if re.search(r"\d", w) or w in _UNITS or w in _NEGATIONS or w in _POLARITY
-           or w in _PLACES}
+    text = unicodedata.normalize("NFKC", question)
+    for pattern, repl in _PHRASES:
+        text = re.sub(pattern, repl, text, flags=re.I)
+    words = [_stem(w) for w in normalise(text).split()]
+    out = set()
+    for i, w in enumerate(words):
+        if w == "work":                       # "work laptop" = "company laptop"; "to work" is no key term
+            if i + 1 < len(words) and words[i + 1] in _DEVICES:
+                out.add("company")
+            continue
+        w = _SYNONYMS.get(w, w)
+        if re.search(r"\d", w) or w in _UNITS or w in _NEGATIONS or w in _POLARITY or w in _PLACES:
+            out.add(w)
     out |= {a + " " + b for a, b in zip(words, words[1:]) if a + " " + b in _PLACES}
-    # Names: capitalised words that do not start the question or a sentence ("Spain", "Okta", "Jira")
-    raw = re.findall(r"[A-Za-z][\w'-]*", unicodedata.normalize("NFKC", question))
-    out |= {w.lower() for i, w in enumerate(raw) if i > 0 and w[0].isupper() and w not in ("I", "I'm", "I'll", "I've")}
+    # Names: capitalised words that do not start a sentence ("Spain", "Okta", "Jira"), and acronyms
+    for sentence in re.split(r"(?<=[.?!:;])\s+", text):
+        for j, w in enumerate(re.findall(r"[A-Za-z][\w'-]*", sentence)):
+            lw = w.lower()
+            if lw in _NOT_NAMES or lw in _STOP:
+                continue
+            if (len(w) > 1 and w.isupper()) or (j > 0 and w[0].isupper()):
+                out.add(_SYNONYMS.get(lw, lw))
     return frozenset(out)
 
 

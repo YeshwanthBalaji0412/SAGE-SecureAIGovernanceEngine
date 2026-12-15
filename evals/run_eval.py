@@ -1274,7 +1274,8 @@ def cmd_tools(args) -> None:
     print(f"→ {path.relative_to(ROOT)}")
 
 
-CACHE_PAIRS = EVALS / "data" / "cache_pairs.jsonl"
+CACHE_PAIRS = EVALS / "data" / "cache_pairs.jsonl"                    # dev: the key terms were fixed on it
+CACHE_PAIRS_HELDOUT = EVALS / "data" / "cache_pairs_heldout.jsonl"    # written after the fix, never tuned on
 CACHE_THRESHOLDS = (0.80, 0.85, 0.88, 0.90, 0.92, 0.94, 0.95, 0.96, 0.97, 0.98)
 
 
@@ -1393,7 +1394,8 @@ def cmd_cache(args) -> None:
     miss = [d for d in detail if d["kind"] == "near_miss"]
     summary = {
         "embed_model": model, "local": model.startswith("ollama"), "bases": len(bases),
-        "paraphrases": len(para), "near_misses": len(miss), "pairs_written_by": "Claude (hand-written, B8)",
+        "pairs": Path(args.pairs).name, "paraphrases": len(para), "near_misses": len(miss),
+        "pairs_written_by": "Claude (hand-written, B8)",
         "exact_tier": {"formatting_variants": len(fmt_rows),
                        "hit_pct": pct(sum(r["hit"] for r in fmt_rows), len(fmt_rows)),
                        "missed": [r["variant"] for r in fmt_rows if not r["hit"]],
@@ -1450,7 +1452,7 @@ def main() -> None:
     tc.set_defaults(fn=cmd_tools)
     ce = sub.add_parser("cache", help="B8: answer cache, exact and semantic tiers (default: local embeddings, $0)")
     ce.add_argument("--embed-model", default="nomic-embed-text", help="Ollama model name, or a full LiteLLM id")
-    ce.add_argument("--pairs", default=str(CACHE_PAIRS))
+    ce.add_argument("--pairs", default=str(CACHE_PAIRS), help="pairs JSONL (held-out: data/cache_pairs_heldout.jsonl)")
     ce.set_defaults(fn=cmd_cache)
     sub.add_parser("hf-export", help="B6: write the Hugging Face dataset files (evals/hf_dataset/data/)").set_defaults(fn=cmd_hf_export)
     lg = sub.add_parser("live-gate", help="B6: gpt-4o run + judge vs the baseline runs (needs key; ~$2)")

@@ -116,8 +116,10 @@ def test_score_tool_call():
 
 
 def test_cache_pairs_are_well_formed():
-    rows = R.load_jsonl(R.CACHE_PAIRS)
-    assert len(rows) == len({r["id"] for r in rows}) >= 60
+    dev, held = R.load_jsonl(R.CACHE_PAIRS), R.load_jsonl(R.CACHE_PAIRS_HELDOUT)
+    rows = dev + held
+    assert len(dev) >= 60 and len(held) >= 45 and len(rows) == len({r["id"] for r in rows})
+    assert not {r["base"] for r in dev} & {r["base"] for r in held}     # held-out shares no base question
     for r in rows:
         assert r["kind"] in ("paraphrase", "near_miss") and r["variant"] != r["base"] and r["why"]
 

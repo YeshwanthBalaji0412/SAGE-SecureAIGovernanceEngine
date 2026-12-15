@@ -45,13 +45,25 @@ def test_normalise_ignores_case_spacing_punctuation_and_number_words(a, b):
     ("Can I use public Wi-Fi with the VPN?", "Can I use public Wi-Fi without the VPN?"),
     ("Is it OK to print restricted documents?", "Is it not OK to print restricted documents?"),
     ("Can I install Slack on my laptop?", "Can I install Zoom on my laptop?"),
+    ("Can I turn off MFA on my VPN login?", "Can I turn on MFA on my VPN login?"),
+    ("I have VPN enabled. Is this permitted?", "I have VPN disabled. Is this permitted?"),
+    ("Can I install Slack on my laptop?", "Can I uninstall Slack on my laptop?"),
 ])
 def test_key_terms_tell_apart_questions_with_different_answers(a, b):
     assert ac.key_terms(a) != ac.key_terms(b)
 
 
-def test_key_terms_survive_a_rewording():
-    assert ac.key_terms("Can I work from Spain for six weeks?") == ac.key_terms("Am I allowed to work in Spain for 6 weeks")
+@pytest.mark.parametrize("a, b", [
+    ("Can I work from Spain for six weeks?", "Am I allowed to work in Spain for 6 weeks"),
+    # a word that starts a sentence is no name; acronyms count wherever they are
+    ("What do I need to work from Spain for 2 weeks?", "I want to work from Spain for 2 weeks. What do I need?"),
+    ("MFA on my VPN login slows me down. Can I disable it?", "Can I turn off MFA on my VPN login? It slows me down."),
+    ("Is MFA required for remote access?", "Do I have to use multi-factor authentication for remote access?"),
+    ("Can I install Slack on my company laptop?", "Am I allowed to install Slack on my work laptop?"),
+    ("Can I use my own phone for this?", "Can I use my personal phone for this?"),
+])
+def test_key_terms_survive_a_rewording(a, b):
+    assert ac.key_terms(a) == ac.key_terms(b)
 
 
 def test_only_plain_first_answers_are_cacheable():

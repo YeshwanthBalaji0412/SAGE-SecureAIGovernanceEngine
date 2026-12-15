@@ -126,6 +126,7 @@ eval-tools:
 # B8: answer cache, exact and semantic tiers, on local embeddings (Ollama nomic-embed-text; $0)
 eval-cache:
 	OPENAI_API_KEY= $(PY) evals/run_eval.py cache
+	OPENAI_API_KEY= $(PY) evals/run_eval.py cache --pairs evals/data/cache_pairs_heldout.jsonl
 
 # B6: the eval set as Hugging Face dataset files next to the card (evals/hf_dataset/README.md).
 hf-dataset:
