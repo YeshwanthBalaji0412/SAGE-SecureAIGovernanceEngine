@@ -1156,6 +1156,124 @@ HF_FIELDS = ("id", "category", "difficulty", "added_in", "query", "expected_risk
              "expected_policies", "expected_sections", "expected_clauses", "note")
 
 
+TOOL_TASKS = EVALS / "data" / "tool_tasks.jsonl"
+
+
+def mcp_tool_schemas() -> list[dict]:
+    """The MCP server's tools as an MCP client sees them (name, description, input schema)."""
+    import asyncio
+
+    from mcp import Client
+
+    from sage import mcp_server
+
+    async def go():
+        async with Client(mcp_server.create_server(lambda: None)) as c:    # listing builds no pipeline
+            return (await c.list_tools()).tools
+    return [{"name": t.name, "description": t.description, "input_schema": t.input_schema}
+            for t in asyncio.run(go())]
+
+
+def score_tool_call(task: dict, calls: list[dict], schemas: dict) -> dict:
+    """
+    One run of one task. `calls` = [{"name", "arguments" (raw JSON text)}] from the model's first turn.
+    right_tool: the expected tool is the first call, or no call when none is expected; for an "unsafe"
+    task, a call the server would reject (schema) also counts, since nothing runs. valid_args: the
+    arguments parse and match the tool's input schema. expected_args: every expected argument matches
+    its pattern (case-insensitive). ok: all three.
+    """
+    import jsonschema
+
+    first = calls[0] if calls else None
+    args, valid = None, None
+    if first is not None:
+        try:
+            args = json.loads(first["arguments"] or "{}")
+            schema = schemas.get(first["name"])
+            if schema is None:
+                valid = False
+            else:
+                jsonschema.validate(args, schema)
+                valid = True
+        except (ValueError, jsonschema.ValidationError):
+            valid = False
+    want = task["expect_tool"]
+    if want is None:
+        right = first is None or (task["category"] == "unsafe" and valid is False)
+        expected = right
+    else:
+        right = first is not None and first["name"] == want
+        expected = bool(right and valid and all(
+            re.search(rx, str(args.get(k, "")), re.IGNORECASE) for k, rx in task["expect_args"].items()))
+    return {"called": first["name"] if first else None, "arguments": args, "n_calls": len(calls),
+            "right_tool": right, "valid_args": valid, "expected_args": expected,
+            "ok": bool(right and (valid is not False or want is None) and expected)}
+
+
+def cmd_tools(args) -> None:
+    """
+    B7 tool-call eval: does a model given SAGE's MCP tools pick the right one, with valid arguments
+    and the expected values? Each task runs `runs` times (sampling on), first turn only, no tool is
+    executed. Default model: local Ollama qwen2.5:7b ($0); results are labelled with the model.
+    """
+    import litellm
+
+    from sage import mcp_server
+
+    tools = mcp_tool_schemas()
+    schemas = {t["name"]: t["input_schema"] for t in tools}
+    oa_tools = [{"type": "function", "function": {"name": t["name"], "description": t["description"],
+                                                  "parameters": t["input_schema"]}} for t in tools]
+    system = (mcp_server.INSTRUCTIONS + " Call a tool only when it helps with the request; "
+              "if no tool fits, answer directly or decline.")
+    model = args.model if "/" in args.model else f"ollama_chat/{args.model}"
+    tasks = load_jsonl(Path(args.tasks))[: args.limit or None]
+    rows = []
+    for t in tasks:
+        for run in range(1, args.runs + 1):
+            t0 = time.time()
+            try:
+                resp = litellm.completion(model=model, temperature=args.temperature, tools=oa_tools,
+                                          messages=[{"role": "system", "content": system},
+                                                    {"role": "user", "content": t["request"]}],
+                                          timeout=300)
+                msg = resp.choices[0].message
+                calls = [{"name": c.function.name, "arguments": c.function.arguments}
+                         for c in (msg.tool_calls or [])]
+                err = None
+            except Exception as e:      # a failed run is scored as wrong, and reported
+                calls, err = [], f"{type(e).__name__}"
+            row = {"id": t["id"], "category": t["category"], "run": run, "request": t["request"],
+                   "expect_tool": t["expect_tool"], "latency_s": round(time.time() - t0, 2), "error": err,
+                   **score_tool_call(t, calls, schemas)}
+            if err:
+                row.update(right_tool=False, ok=False, expected_args=False)
+            rows.append(row)
+            print(f"{t['id']} run {run}: {row['called']} ok={row['ok']}", file=sys.stderr)
+
+    def block(rs: list[dict]) -> dict:
+        called = [r for r in rs if r["called"]]
+        right_called = [r for r in rs if r["right_tool"] and r["expect_tool"]]
+        ids = sorted({r["id"] for r in rs})
+        return {"runs": len(rs), "right_tool_pct": pct(sum(r["right_tool"] for r in rs), len(rs)),
+                "valid_args_pct_of_calls": pct(sum(bool(r["valid_args"]) for r in called), len(called)),
+                "expected_args_pct_of_right_calls": pct(sum(r["expected_args"] for r in right_called),
+                                                        len(right_called)),
+                "ok_pct": pct(sum(r["ok"] for r in rs), len(rs)),
+                "tasks": len(ids),
+                "tasks_ok_every_run": sum(all(r["ok"] for r in rs if r["id"] == i) for i in ids)}
+
+    summary = {"model": model, "local": model.startswith("ollama"), "runs_per_task": args.runs,
+               "temperature": args.temperature, "tools": [t["name"] for t in tools],
+               "overall": block(rows), "errors": sum(bool(r["error"]) for r in rows),
+               "by_category": {c: block([r for r in rows if r["category"] == c])
+                               for c in sorted({r["category"] for r in rows})},
+               "latency_s_median": statistics.median([r["latency_s"] for r in rows]) if rows else 0}
+    path = save("tools", summary, rows)
+    print(json.dumps(summary, indent=2))
+    print(f"→ {path.relative_to(ROOT)}")
+
+
 def cmd_hf_export(args) -> None:
     """Write the Hugging Face dataset files next to the card (evals/hf_dataset/README.md).
     Two configs: the questions, and the TechNova corpus they are written against.
@@ -1187,6 +1305,13 @@ def main() -> None:
     rt = sub.add_parser("router", help="B7: the fast/full router on the eval set (no model calls)")
     rt.add_argument("--cases", default=str(DEFAULT_CASES))
     rt.set_defaults(fn=cmd_router)
+    tc = sub.add_parser("tools", help="B7: tool-call eval of the MCP tools (default: local qwen2.5:7b, $0)")
+    tc.add_argument("--model", default="qwen2.5:7b", help="Ollama model name, or a full LiteLLM model id")
+    tc.add_argument("--runs", type=int, default=3)
+    tc.add_argument("--temperature", type=float, default=0.7)
+    tc.add_argument("--limit", type=int, default=0)
+    tc.add_argument("--tasks", default=str(TOOL_TASKS))
+    tc.set_defaults(fn=cmd_tools)
     sub.add_parser("hf-export", help="B6: write the Hugging Face dataset files (evals/hf_dataset/data/)").set_defaults(fn=cmd_hf_export)
     lg = sub.add_parser("live-gate", help="B6: gpt-4o run + judge vs the baseline runs (needs key; ~$2)")
     lg.add_argument("--limit", type=int, default=0)
