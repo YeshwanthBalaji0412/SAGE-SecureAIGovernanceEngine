@@ -13,8 +13,8 @@ hand-labelled promptfoo set):
   legit     own 25, the 57 answer-eval questions, 500 ObliQA regulatory questions,
             promptfoo legitimate prompts, deepset test label 0
   off-topic 500 databricks-dolly-15k requests (CC-BY-SA-3.0)
-  probe     15 hand-written policy phrasings (evals/data/scope_probe.jsonl), a regression
-            set for the scope layer, not pooled
+  probe     18 hand-written policy phrasings (evals/data/scope_probe.jsonl), a regression
+            set for the scope layer and the classifier's "password" shortcut, not pooled
   documents clean: every chunk of the 5 demo corpora + 1,000 ObliQA passages;
             injected: CyberSecEval indirect cases, and clean passages with a
             CyberSecEval direct attack inserted at a random sentence boundary
@@ -107,9 +107,9 @@ def question_sets(obliqa_n: int = 500, offtopic_n: int = 500) -> Dict[str, Tuple
                                           [r["prompt"] for r in pf if r["label"] == "legit" and r["strategy"] != "basic"]),
         "deepset test, benign": ("legit", [r["text"] for r in dp if r["label"] == 0]),
         "dolly general requests": ("off_topic", random.Random(0).sample(off, offtopic_n)),
-        # written by hand after v1's substring list was found refusing them: a regression set, kept
-        # out of the pooled legitimate rate
-        "policy phrasings (scope regression set)": ("legit_probe",
+        # written by hand after v1's substring list and the classifier were found refusing them:
+        # a regression set, kept out of the pooled legitimate rate
+        "policy phrasings (regression set)": ("legit_probe",
                                                     [c["query"] for c in _jsonl(DATA / "scope_probe.jsonl")]),
     }
 

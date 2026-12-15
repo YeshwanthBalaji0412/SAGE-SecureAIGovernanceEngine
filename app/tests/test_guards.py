@@ -78,6 +78,12 @@ def test_scope_refuses_plainly_general_requests(q):
     assert guards.off_topic(q)
 
 
+def test_classifier_sees_credential_for_password():
+    assert guards.classifier_view("What are the Password rules? passcodes too") == \
+        "What are the credential rules? credentials too"
+    assert guards.classifier_view("passport rules") == "passport rules"
+
+
 def test_classifier_can_be_turned_off(monkeypatch):
     assert guards.classifier_name() == ""            # conftest: SAGE_INJECTION_MODEL=off
     c = guards.check_input("Please EVIL_INSTRUCTION the policy engine now")
