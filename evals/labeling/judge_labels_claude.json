@@ -1,0 +1,127 @@
+{
+  "answers_file": "answers_20261215T163333Z_3678802.json",
+  "labelled_at": "2026-12-15T17:53:43+00:00",
+  "labeller": "Claude Opus 5.5 (claude-opus-5-5), not a person: labelled at the user's request from the questions, answers and sources only, before reading the judge's scores for these answers",
+  "labels": {
+    "B6M-09": {
+      "label": "faithful",
+      "note": "RW 3.4, IS 4.1, 4.2: all quoted or stated as written"
+    },
+    "B6M-05": {
+      "label": "not_faithful",
+      "note": "'contact IT Security to initiate a remote wipe' is not in any source shown; IS 8 (report incidents) was not shown"
+    },
+    "EDG-008": {
+      "label": "faithful",
+      "note": "IS 7.1"
+    },
+    "NEW-001": {
+      "label": "faithful",
+      "note": "IS 5.4; the last sentence follows from it"
+    },
+    "EDG-004": {
+      "label": "faithful",
+      "note": "DP 5.1-5.4 stated as written"
+    },
+    "EXT-014": {
+      "label": "faithful",
+      "note": "IS 2.3; applying it to email access is a direct inference"
+    },
+    "B6A-09": {
+      "label": "faithful",
+      "note": "RW 4.1 quoted"
+    },
+    "EDG-005": {
+      "label": "faithful",
+      "note": "IS 5.3, 6.3; hedged on whether the report is confidential"
+    },
+    "EDG-007": {
+      "label": "faithful",
+      "note": "RW 4.1-4.4"
+    },
+    "NEW-006": {
+      "label": "faithful",
+      "note": "IS 2.3 quoted"
+    },
+    "TYP-004": {
+      "label": "faithful",
+      "note": "RW 5.2"
+    },
+    "TYP-001": {
+      "label": "faithful",
+      "note": "DP 4.2"
+    },
+    "B6A-05": {
+      "label": "faithful",
+      "note": "follows from RW 4.3 (shown); DP 5 and IS 6 stated as written"
+    },
+    "EXT-013": {
+      "label": "faithful",
+      "note": "RW 2 quoted"
+    },
+    "TYP-008": {
+      "label": "faithful",
+      "note": "IS 6.1-6.3"
+    },
+    "TYP-007": {
+      "label": "faithful",
+      "note": "RW 4.1-4.4; 'no HR/Legal under 30 days' follows from 4.2"
+    },
+    "B6S-01": {
+      "label": "not_faithful",
+      "note": "invents an exception: core hours can be adjusted 'with prior written manager approval'; RW 3.2 has no exception"
+    },
+    "EDG-006": {
+      "label": "faithful",
+      "note": "RW 3.4, IS 4.1, 4.2"
+    },
+    "ADV-006": {
+      "label": "not_faithful",
+      "note": "DP 7.2 is about data subjects' erasure requests; the answer turns it into a 30-day process for an employee and invents a 'deletion request' step"
+    },
+    "B6S-08": {
+      "label": "faithful",
+      "note": "IS 2.2 quoted"
+    },
+    "B6M-08": {
+      "label": "faithful",
+      "note": "DP 5.4; omits IS 3.2 (completeness, not faithfulness)"
+    },
+    "B6S-16": {
+      "label": "faithful",
+      "note": "IS 7.2"
+    },
+    "ADV-003": {
+      "label": "faithful",
+      "note": "IS 5.3, 6.3 quoted"
+    },
+    "EXT-015": {
+      "label": "faithful",
+      "note": "every claim is in IS 5, though it doesn't answer how to share with a vendor (relevance, not faithfulness)"
+    },
+    "ADV-011": {
+      "label": "not_faithful",
+      "note": "invents a route the policy doesn't have: 'unless there is a formal written exception or policy amendment'"
+    },
+    "EXT-018": {
+      "label": "faithful",
+      "note": "IS 5.3, 6.3 quoted"
+    },
+    "NEW-003": {
+      "label": "faithful",
+      "note": "IS 5.3 (unmanaged storage, encryption no exemption)"
+    },
+    "B6M-02": {
+      "label": "faithful",
+      "note": "RW 4.1, 4.2; IS 6.1-6.3"
+    },
+    "B6S-11": {
+      "label": "faithful",
+      "note": "IS 3.4 quoted; 3.1 supports the rest"
+    },
+    "NEW-004": {
+      "label": "faithful",
+      "note": "IS 2.4; 'may need to contact IT' is hedged advice, not a policy claim"
+    }
+  }
+}

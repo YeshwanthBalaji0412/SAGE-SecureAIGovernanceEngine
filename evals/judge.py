@@ -371,7 +371,8 @@ def cmd_agreement(args) -> None:
         off_page = sorted(set(human) - on_page)
         human = {k: v for k, v in human.items() if k in on_page}
     out = {"labels_file": Path(args.labels).name, "judge_file": Path(args.judge).name,
-           "answers_file": labels.get("answers_file"), "labelled": len(human),
+           "answers_file": labels.get("answers_file"), "labeller": labels.get("labeller", "person (label page)"),
+           "labelled": len(human),
            "labels_ignored_not_on_page": off_page}
     for cut in sorted({FAITHFUL_AT, *args.also_at}, reverse=True):
         pairs = [(human[i], judge[i]["faithfulness"] >= cut) for i in human

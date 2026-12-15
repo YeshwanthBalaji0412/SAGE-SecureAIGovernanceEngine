@@ -122,10 +122,15 @@ def test_live_compare_flags_only_drops_outside_noise(tmp_path):
     worse, worse_j = _run(tmp_path, "worse.json", [False] * 30 + [True] * 10 + [False] * 20, [0.5] * 60)
     out = run_eval.live_compare(worse, [b for b, _ in base], worse_j, [j for _, j in base])
     assert not out["passed"] and out["risk_accuracy"]["significant_drop"] and out["faithfulness"]["significant_drop"]
+    assert out["faithfulness"]["info_only"]
     assert out["risk_accuracy"]["drop_over_3_points_info_only"]
     one_case, _ = _run(tmp_path, "one.json", [False] + [True] * 39 + [False] * 20)
     out = run_eval.live_compare(one_case, [b for b, _ in base])      # one flipped case: noise, not a drop
     assert out["passed"] and not out["risk_accuracy"]["significant_drop"]
+    # faithfulness alone dropping is reported, not a failure (judge not reliable enough to gate)
+    unfaithful, unfaithful_j = _run(tmp_path, "unf.json", [True] * 40 + [False] * 20, [0.2] * 60)
+    out = run_eval.live_compare(unfaithful, [b for b, _ in base], unfaithful_j, [j for _, j in base])
+    assert out["faithfulness"]["significant_drop"] and out["passed"]
 
 
 def test_hf_export_writes_every_case_with_every_field(tmp_path, monkeypatch):

@@ -1025,7 +1025,12 @@ def live_compare(candidate: Path, baseline: list[Path], cand_judge: Path | None 
             if ok:
                 keep = ok
                 compare(m, {i: cj[i][m] for i in ok}, {i: statistics.mean(j[i][m] for j in bj) for i in ok})
-    out["passed"] = not any(v.get("significant_drop") for v in out.values() if isinstance(v, dict))
+    # Faithfulness is reported, not gated: the gpt-4o-mini judge agreed with a second reader on only
+    # 53% of 30 answers (kappa 0.11), mostly by rejecting supported claims (docs/results.md, B6).
+    if "faithfulness" in out:
+        out["faithfulness"]["info_only"] = True
+    out["passed"] = not any(v.get("significant_drop") for k, v in out.items()
+                            if isinstance(v, dict) and not v.get("info_only"))
     return out
 
 
