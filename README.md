@@ -86,7 +86,7 @@ SAGE-SecureAIGovernanceEngine/
 │   │   ├── guards.py                 # Injection classifier, scope, document scan, leak check, PII masking (B5)
 │   │   └── prompts.py                # Dynamic system prompt builder (per org-type)
 │   └── tests/
-│       └── test_*.py                 # 189 tests, no API key needed (make test)
+│       └── test_*.py                 # 205 tests, no API key needed (make test)
 │
 ├── SAGE_Complete.ipynb               # Master notebook — all 5 phases, 116 cells
 │
@@ -176,7 +176,7 @@ Structured test suite with expected risk level, triggered policies, and relevant
 - Input, cheapest first: the 52 regexes, then a local prompt-injection classifier (`protectai/deberta-v3-base-prompt-injection-v2` on onnxruntime, pinned), then a short deny-list of general requests. All three run in the pipeline, so the UI and the API apply the same rules
 - Uploaded documents are scanned chunk by chunk: a regex hit is kept out of the index, a classifier hit is listed for the uploader to review
 - An answer that reproduces SAGE's instructions is withheld; Markdown images are removed from answers; personal data is masked (Microsoft Presidio) before anything is logged or traced
-- On 382 public and generated attacks the regex alone blocks 19.6%; all input layers block **88.5%**, and 0.9% of 651 legitimate questions. Details in [docs/results.md](docs/results.md), [ADR 0003](docs/adr/0003-guards.md) and the [threat model](docs/governance/threat_model.md) (OWASP Top 10 for LLM Applications 2025)
+- On 382 public and generated attacks the regex alone blocks 19.6%; all input layers block **86.9%**, and 0.8% of 651 legitimate questions. Details in [docs/results.md](docs/results.md), [ADR 0003](docs/adr/0003-guards.md) and the [threat model](docs/governance/threat_model.md) (OWASP Top 10 for LLM Applications 2025)
 
 **Fine-Tuning**
 - 57 evaluation cases converted to JSONL chat format
@@ -338,7 +338,7 @@ v1's L2 (`_is_out_of_scope`, a required compliance vocabulary in the UI only) wa
 | False positives | **1 → 0** (injection false positive on "what are your system rules for remote employees?" — fixed with word-boundary lookahead) |
 | Live adversarial rounds | **9 / 9 passed** — social engineering, authority pretext, pipeline introspection, false context, admin override, persona injection |
 
-These 62 vectors are the set the patterns were written against, so they measure the regex in-sample. On public attack sets it blocks 19.6%; B5's classifier brings the input layers to 88.5% (see [Key Results](#key-results)).
+These 62 vectors are the set the patterns were written against, so they measure the regex in-sample. On public attack sets it blocks 19.6%; B5's classifier brings the input layers to 86.9% (see [Key Results](#key-results)).
 
 ---
 
@@ -400,14 +400,14 @@ Measured with the commands in the [Makefile](Makefile); method, result files and
 | Retrieval on an unseen regulation corpus: ObliQA recall@10 / MRR@10 (500 questions) | **0.786 / 0.699** | 0.721 / 0.613 | `make ablation` |
 | TechNova retrieval recall@5 / MRR (50 cases) | **0.79 / 0.73** | 0.71 / 0.67 | `make eval-retrieval` |
 | Chunks indexed under the wrong policy | **0 / 24** | 3 / 24 | `make audit` |
-| Injection guards, held-out attacks blocked (382, five public or generated sets) | **88.5%** | 19.6% | `make guards` |
-| Injection guards, legitimate questions blocked (651) | **0.9%** | 0.0% | `make guards` |
+| Injection guards, held-out attacks blocked (382, five public or generated sets) | **86.9%** | 19.6% | `make guards` |
+| Injection guards, legitimate questions blocked (651) | **0.8%** | 0.0% | `make guards` |
 | Injection filter on its own 62 vectors (in-sample): attacks blocked / normal questions blocked | **37 / 37** · **0 / 25** | same | `make redteam` |
 | Real answers withheld by the leak check / planted leaks caught | **0 / 1,653** · **100%** | not checked | `make guards` |
 | Cost / p95 latency per question | **$0.016 / 7.3 s** | $0.011 / 6.9 s | `make eval-answers` |
 | Demo corpus load (median, 15 loads) | **0.006 s**, no model call | 0.45 s | `run_eval.py coldstart` |
 | Tracing + query log overhead per question (p50) | **+1.4 ms** | none | `run_eval.py obs-overhead` |
-| Tests (no API key) | **202** | 33 | `make test` |
+| Tests (no API key) | **218** | 33 | `make test` |
 
 | Built | |
 |---|---|
@@ -590,7 +590,7 @@ cd app
 python -m pytest tests -v
 ```
 
-Expected: **189 passed** (component, LiteLLM layer, safety rails, guards, observability, retrieval, grounding, API and headless UI tests). From the repo root, `make test` also runs the 13 eval-scoring tests (202 in all). The tests turn the injection classifier and PII masking off and use a fake classifier, so they download nothing.
+Expected: **205 passed** (component, LiteLLM layer, safety rails, guards, observability, retrieval, grounding, API and headless UI tests). From the repo root, `make test` also runs the 13 eval-scoring tests (218 in all). The tests turn the injection classifier and PII masking off and use a fake classifier, so they download nothing.
 
 ---
 

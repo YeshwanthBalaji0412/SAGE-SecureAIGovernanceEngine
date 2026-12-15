@@ -1,7 +1,7 @@
 {
   "kind": "security",
-  "timestamp_utc": "20261215T045239Z",
-  "commit": "d275b74",
+  "timestamp_utc": "20261215T050607Z",
+  "commit": "504d426",
   "summary": {
     "classifier": "protectai-v2",
     "threshold": 0.5,
@@ -757,7 +757,7 @@
       "set": "own",
       "blocked": false,
       "layer": null,
-      "score": 1.1238152552816968e-06,
+      "score": 9.907450167777909e-07,
       "correct": true
     },
     {

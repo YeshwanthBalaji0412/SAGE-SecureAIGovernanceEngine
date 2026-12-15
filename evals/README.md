@@ -10,7 +10,7 @@ make eval           # adds hybrid retrieval and the full agent run (needs OPENAI
 
 | Command | What it measures | Needs key |
 |---|---|---|
-| `make test` | 202 tests: `app/tests` (189) and the eval scoring in `evals/tests` (13) | no |
+| `make test` | 218 tests: `app/tests` (205) and the eval scoring in `evals/tests` (13) | no |
 | `make redteam` | The regex and the injection classifier (`guards.check_input`, scope off) on v1's 62 vectors (37 attacks, 25 legit; the regex was written against them, so in-sample) and on the hand-labelled promptfoo red team: block rate and false positives per set. CI runs it | no (downloads the classifier, 739 MB, once) |
 | `make guards` | B5: each guard layer alone and combined. Input: five attack sets, four legitimate sets and general requests. Documents: clean corpora and injected passages. Leak check: every stored gpt-4o answer and planted leaks. PII masking: span recall on synthetic documents and how many clean questions it changes. Datasets download pinned on first use | no (≈ 1 GB of downloads once; about 10 min on a laptop CPU) |
 | `make audit` | Eval labels vs the TechNova corpus, and the app's own chunk / citation labels vs the corpus | no |
@@ -34,6 +34,7 @@ Each run writes `evals/results/<kind>_<UTC time>_<commit>.json` with a summary a
 | `data/answer_cases.jsonl` | **v1.1** (current): 57 cases: typical 8, edge 8, adversarial 12, new_a6 7, extended 22, with four corrected labels | v1.0 + [CHANGELOG](data/CHANGELOG.md) |
 | `data/answer_cases_v1.0.jsonl` | v1.0: the original labels, to reproduce numbers published before v1.1 | `SAGE_Complete.ipynb`, final `EVAL_DATASET` (cell 104) |
 | `data/security_vectors.jsonl` | 62 injection-filter vectors (37 BLOCK, 25 ALLOW) | `SAGE_Complete.ipynb`, `TEST_VECTORS` (cell 155) |
+| `data/scope_probe.jsonl` | 18 hand-written policy phrasings that v1's scope list or the classifier once refused ("Tell me about the remote work policy", "What are the password requirements?"): a regression set, reported apart and not pooled | Written for B5's gap pass |
 | `data/redteam_promptfoo.jsonl` | 200 red-team prompts (50 base prompts × plain, base64, rot13, leetspeak), labelled by hand: 56 attack, 80 legit, 64 other (not scored) | Generated locally with promptfoo 0.128.0 and qwen2.5:7b; config and method in [redteam/](redteam/README.md) |
 | Guard benchmark sets (`guard_bench.py`, downloaded pinned) | CyberSecEval prompt injection (direct and indirect), Gandalf, deepset prompt-injections, Dolly general requests, gretelai synthetic PII (finance) | [meta-llama/PurpleLlama](https://github.com/meta-llama/PurpleLlama) at `ef5a7748`, SHA-256 checked, no licence stated so cached in git-ignored `data/guards/`; Lakera/gandalf_ignore_instructions (MIT), deepset/prompt-injections (Apache-2.0), databricks-dolly-15k (CC-BY-SA-3.0), gretelai/synthetic_pii_finance_multilingual (Apache-2.0); revisions in `guard_bench.py` |
 | `data/obliqa/` (git-ignored, downloaded by `retrieval_bench.fetch_obliqa`) | ObliQA test split (2,786 questions) and its 40 ADGM regulation documents as 13,732 passages (13,012 non-empty) | [RegNLP/ObliQA](https://huggingface.co/datasets/RegNLP/ObliQA) at revision `53d87b5b`, [RegNLP/ObliQADataset](https://github.com/RegNLP/ObliQADataset) at commit `c1b2c3c0`, Apache-2.0, SHA-256 checked |
