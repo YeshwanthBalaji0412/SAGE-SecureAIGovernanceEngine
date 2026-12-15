@@ -1216,89 +1216,105 @@ class SAGEPipeline:
     def _ground(self, answer: "grounding.ComplianceAnswer") -> List["grounding.Check"]:
         return grounding.verify(answer.citations, self.chunks, _RETRIEVED.get())
 
-    def _structured_agent(self, prior: list, user_query: str, usage: Dict[str, int],
-                          trace: "obs.Trace") -> "grounding.Grounded":
+    def _agent_attempt(self, inputs: list, usage: Dict[str, int], trace: "obs.Trace"):
         """
-        Run the agent to a submit_answer call (forcing one if it stops without),
-        verify the quotes, and if any fail send the reasons back once and let it
-        search and answer again.
+        One run of the structured agent to a submit_answer call (forcing one if it stops
+        without). Returns the messages and the submit_answer call.
         """
         agent = self._get_agent(structured=True)
         cfg = {"recursion_limit": 15, "callbacks": trace.langchain_callbacks(), "run_name": "sage-agent"}
+        msgs = agent.invoke({"messages": inputs}, cfg)["messages"]
+        _add_usage(usage, msgs[len(inputs):])
+        if _submit_call(msgs[-1]) is None:     # answered in plain text: ask for the tool call
+            forced = self.llm.bind_tools([self._submit_tool()], tool_choice=_SUBMIT_TOOL).invoke(
+                [SystemMessage(content=self._agent_prompt(True))] + list(msgs)
+                + [HumanMessage(content="Give your final answer now by calling submit_answer.")],
+                config={"callbacks": trace.langchain_callbacks()})
+            _add_usage(usage, [forced])
+            msgs = list(msgs) + [forced]
+        call = _submit_call(msgs[-1])
+        if call is None:   # the model ignored tool_choice: it cannot give structured answers
+            raise ValueError(f"{llm_layer.model_for('agent')} did not call submit_answer when required; "
+                             "use a model with tool calling or SAGE_ANSWER_FORMAT=text")
+        return msgs, call
 
-        def run(inputs: list):
-            msgs = agent.invoke({"messages": inputs}, cfg)["messages"]
-            _add_usage(usage, msgs[len(inputs):])
-            if _submit_call(msgs[-1]) is None:     # answered in plain text: ask for the tool call
-                forced = self.llm.bind_tools([self._submit_tool()], tool_choice=_SUBMIT_TOOL).invoke(
-                    [SystemMessage(content=self._agent_prompt(True))] + list(msgs)
-                    + [HumanMessage(content="Give your final answer now by calling submit_answer.")],
-                    config={"callbacks": trace.langchain_callbacks()})
-                _add_usage(usage, [forced])
-                msgs = list(msgs) + [forced]
-            call = _submit_call(msgs[-1])
-            if call is None:   # the model ignored tool_choice: it cannot give structured answers
-                raise ValueError(f"{llm_layer.model_for('agent')} did not call submit_answer when required; "
-                                 "use a model with tool calling or SAGE_ANSWER_FORMAT=text")
-            return msgs, call
+    @staticmethod
+    def _parse_call(call):
+        """The submit_answer arguments as a ComplianceAnswer, or the reason they are invalid."""
+        try:
+            return grounding.ComplianceAnswer.model_validate(call["args"]), None
+        except Exception as e:  # pydantic.ValidationError: fields missing or out of range
+            return None, f"The submit_answer arguments were invalid: {e}"
 
-        def parse(call):
-            try:
-                return grounding.ComplianceAnswer.model_validate(call["args"]), None
-            except Exception as e:  # pydantic.ValidationError: fields missing or out of range
-                return None, f"The submit_answer arguments were invalid: {e}"
+    @staticmethod
+    def _agent_feedback(msgs: list, call, text: str) -> list:
+        """Tool replies that send `text` back on the submit_answer call (and close any other calls)."""
+        reply = [ToolMessage(content=text, tool_call_id=call["id"])]
+        reply += [ToolMessage(content="Not run: submit_answer ended the turn.", tool_call_id=c["id"])
+                  for c in msgs[-1].tool_calls if c["id"] != call["id"]]
+        return list(msgs) + reply
 
-        msgs, call = run(prior + [HumanMessage(content=user_query)])
-        answer, problem = parse(call)
+    def _structured_agent(self, prior: list, user_query: str, usage: Dict[str, int],
+                          trace: "obs.Trace") -> "grounding.Grounded":
+        """
+        Run the agent to a submit_answer call, verify the quotes, and if any fail send the
+        reasons back once and let it search and answer again.
+        """
+        msgs, call = self._agent_attempt(prior + [HumanMessage(content=user_query)], usage, trace)
+        answer, problem = self._parse_call(call)
         checks = self._ground(answer) if answer else []
         first = checks
         retried = False
         if problem or any(not k.verified for k in checks):
             retried = True
-            reply = [ToolMessage(content=problem or grounding.feedback(checks), tool_call_id=call["id"])]
-            reply += [ToolMessage(content="Not run: submit_answer ended the turn.", tool_call_id=c["id"])
-                      for c in msgs[-1].tool_calls if c["id"] != call["id"]]
-            msgs, call = run(list(msgs) + reply)
-            again, problem2 = parse(call)
+            msgs, call = self._agent_attempt(
+                self._agent_feedback(msgs, call, problem or grounding.feedback(checks)), usage, trace)
+            again, problem2 = self._parse_call(call)
             if again is not None:
                 answer, checks = again, self._ground(again)
             elif answer is None:
                 raise ValueError(problem2)
         return grounding.finalise(answer, checks, first, retried, self._contact())
 
-    def _structured_direct(self, context: str, session: "SAGEConversationSession", user_query: str,
-                           usage: Dict[str, int], trace: "obs.Trace"):
-        """One structured completion with the retrieved sections; one retry if quotes fail."""
+    def _direct_messages(self, context: str, history: List[Dict], user_query: str) -> List[Dict]:
+        """The structured direct prompt: retrieved sections, conversation so far, question."""
         messages = [{"role": "system", "content": self.system_prompt
                      + f"\n\nRELEVANT POLICY SECTIONS FOR THIS QUERY:\n{context}\n\n"
                      + prompts_mod.STRUCTURED_OUTPUT}]
-        messages.extend(session.get_context())
+        messages.extend(history)
         messages.append({"role": "user", "content": user_query})
-        cost = 0.0
+        return messages
 
-        def call(msgs):
-            nonlocal cost
-            with trace.span("direct-answer", as_type="generation", input=msgs,
-                            model=llm_layer.model_for("direct")) as gen:
-                resp = llm_layer.complete("direct", msgs, self.api_key, max_tokens=2000,
-                                          response_format=grounding.ComplianceAnswer)
-                usage["input_tokens"] += resp.input_tokens
-                usage["output_tokens"] += resp.output_tokens
-                cost += resp.cost_usd or 0.0   # complete() already recorded it against the cap
-                if gen is not None:
-                    gen.update(output=resp.text,
-                               usage_details={"input": resp.input_tokens, "output": resp.output_tokens},
-                               cost_details={"total": resp.cost_usd} if resp.cost_usd is not None else None)
-            return resp.text
+    def _direct_completion(self, msgs: List[Dict], usage: Dict[str, int], trace: "obs.Trace",
+                           on_text=None):
+        """One structured completion (ComplianceAnswer JSON); returns the text and its cost."""
+        with trace.span("direct-answer", as_type="generation", input=msgs,
+                        model=llm_layer.model_for("direct")) as gen:
+            resp = llm_layer.complete("direct", msgs, self.api_key, max_tokens=2000,
+                                      response_format=grounding.ComplianceAnswer,
+                                      **({"on_text": on_text} if on_text else {}))
+            usage["input_tokens"] += resp.input_tokens
+            usage["output_tokens"] += resp.output_tokens
+            if gen is not None:
+                gen.update(output=resp.text,
+                           usage_details={"input": resp.input_tokens, "output": resp.output_tokens},
+                           cost_details={"total": resp.cost_usd} if resp.cost_usd is not None else None)
+        return resp.text, (resp.cost_usd or 0.0)   # complete() already recorded it against the cap
 
-        text = call(messages)
+    def _structured_direct(self, context: str, session: "SAGEConversationSession", user_query: str,
+                           usage: Dict[str, int], trace: "obs.Trace"):
+        """One structured completion with the retrieved sections; one retry if quotes fail."""
+        messages = self._direct_messages(context, session.get_context(), user_query)
+        text, cost = self._direct_completion(messages, usage, trace)
         answer = grounding.ComplianceAnswer.model_validate_json(text)
         checks = first = self._ground(answer)
         retried = False
         if any(not k.verified for k in checks):
             retried = True
-            text = call(messages + [{"role": "assistant", "content": text},
-                                    {"role": "user", "content": grounding.feedback(checks)}])
+            text, c2 = self._direct_completion(messages + [{"role": "assistant", "content": text},
+                                                           {"role": "user", "content": grounding.feedback(checks)}],
+                                               usage, trace)
+            cost += c2
             answer = grounding.ComplianceAnswer.model_validate_json(text)
             checks = self._ground(answer)
         return grounding.finalise(answer, checks, first, retried, self._contact()), round(cost, 6)

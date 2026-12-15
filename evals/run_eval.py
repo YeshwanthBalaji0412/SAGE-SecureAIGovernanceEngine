@@ -1067,6 +1067,90 @@ def cmd_live_gate(args) -> None:
         sys.exit(1)
 
 
+def cmd_router(args) -> None:
+    """
+    B7 router (sage/router.py) on the eval set, no model calls. A case is "multi-section" when its
+    expected clauses sit in two or more chunks (policy, top-level section): the fast path's single
+    search then misses evidence more often. Reports how many multi-section cases go to the full
+    path (recall), the share of fast-path questions, and how often one BM25 search (k=7) already
+    covers every expected section.
+    """
+    from sage import router
+    os.environ.setdefault("SAGE_RETRIEVAL", "bm25")
+    pipeline, _, _ = build_pipeline(None, with_embeddings=False)
+    sections, by_text = corpus_truth()
+    rows = []
+    for c in load_jsonl(Path(args.cases)):
+        q = core.sanitize_query(c["query"])
+        context = pipeline._rag_search(q)
+        rel = relevant_chunks(c, sections)
+        top = {x["true"] for x in ranked_chunks(context, by_text)[:7]}
+        r = router.decide(q, context)
+        rows.append({"id": c["id"], "category": c["category"], "expected_chunks": len(rel),
+                     "multi_section": len(rel) >= 2, "one_search_covers": rel <= top if rel else None,
+                     "route": r.path, "signals": r.signals})
+    multi = [r for r in rows if r["multi_section"]]
+    single = [r for r in rows if r["expected_chunks"] == 1]
+    full = [r for r in rows if r["route"] == router.FULL]
+    summary = {
+        "cases": len(rows), "multi_section_cases": len(multi), "retrieval": "bm25",
+        "multi_section_sent_to_full": sum(r["route"] == router.FULL for r in multi),
+        "full_path_cases": len(full), "fast_path_pct": pct(len(rows) - len(full), len(rows)),
+        "precision_of_full": pct(sum(r["multi_section"] for r in full), len(full)),
+        "one_search_covers_multi_section": sum(bool(r["one_search_covers"]) for r in multi),
+        "one_search_covers_single_section": sum(bool(r["one_search_covers"]) for r in single),
+        "single_section_cases": len(single),
+        "missed": [r["id"] for r in multi if r["route"] == router.FAST],
+    }
+    path = save("router", summary, rows)
+    print(json.dumps(summary, indent=2))
+    print(f"→ {path.relative_to(ROOT)}")
+
+
+def cmd_risk_check(args) -> None:
+    """
+    B7 risk scorer (sage/risk.py) on saved structured answers runs, no model calls: how often the
+    risk level breaks the verdict rule, how many verdicts it flags for review and how many of those
+    are wrong, and what changing the flagged verdicts automatically would do (it isn't done).
+    """
+    import retrieval_bench as rb
+    from sage import risk
+    cases = {c["id"]: c for c in load_jsonl(DEFAULT_CASES)}
+    answered = inconsistent = flagged = flagged_wrong = wrong = 0
+    before, after, rows = [], [], []
+    for f in args.answers:
+        for r in json.loads(Path(f).read_text())["rows"]:
+            if r.get("blocked") or not r.get("verdict"):
+                continue
+            answered += 1
+            rc = risk.check(r["verdict"], r["predicted_risk"], r.get("answer") or "")
+            inconsistent += any(x.startswith("risk ") for x in rc.flags)
+            exp = cases[r["id"]].get("expected_verdict")
+            text_flag = any(x.startswith("verdict ") for x in rc.flags)
+            if exp:
+                ok = bool(verdict_correct(exp, r["verdict"]))
+                flagged += text_flag
+                flagged_wrong += text_flag and not ok
+                wrong += not ok
+                fixed = r["verdict"]
+                if text_flag:
+                    fixed = "violates" if risk.PROHIBITION.search(r["answer"]) else "requires_action"
+                before.append(float(ok))
+                after.append(float(bool(verdict_correct(exp, fixed))))
+            rows.append({"file": Path(f).name, "id": r["id"], "flags": rc.flags})
+    lo, hi = rb.bootstrap_diff(before, after)
+    summary = {"files": [Path(f).name for f in args.answers], "answered": answered,
+               "risk_inconsistent_with_verdict": inconsistent,
+               "v12_verdicts": len(before), "flagged_for_review": flagged, "flagged_and_wrong": flagged_wrong,
+               "wrong_verdicts": wrong,
+               "verdict_accuracy_pct": pct(sum(before), len(before)),
+               "verdict_accuracy_if_flags_auto_corrected_pct": pct(sum(after), len(after)),
+               "auto_correct_diff_ci95": [lo, hi]}
+    path = save("risk-check", summary, rows)
+    print(json.dumps(summary, indent=2))
+    print(f"→ {path.relative_to(ROOT)}")
+
+
 HF_DIR = ROOT / "evals" / "hf_dataset"
 HF_FIELDS = ("id", "category", "difficulty", "added_in", "query", "expected_risk", "expected_verdict",
              "expected_policies", "expected_sections", "expected_clauses", "note")
@@ -1097,6 +1181,12 @@ def main() -> None:
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("security").set_defaults(fn=cmd_security)
     sub.add_parser("gate", help="B6: free CI gate (deterministic checks vs evals/gate.json)").set_defaults(fn=cmd_gate)
+    rk = sub.add_parser("risk-check", help="B7: the risk scorer on saved answers runs (no model calls)")
+    rk.add_argument("answers", nargs="+")
+    rk.set_defaults(fn=cmd_risk_check)
+    rt = sub.add_parser("router", help="B7: the fast/full router on the eval set (no model calls)")
+    rt.add_argument("--cases", default=str(DEFAULT_CASES))
+    rt.set_defaults(fn=cmd_router)
     sub.add_parser("hf-export", help="B6: write the Hugging Face dataset files (evals/hf_dataset/data/)").set_defaults(fn=cmd_hf_export)
     lg = sub.add_parser("live-gate", help="B6: gpt-4o run + judge vs the baseline runs (needs key; ~$2)")
     lg.add_argument("--limit", type=int, default=0)
