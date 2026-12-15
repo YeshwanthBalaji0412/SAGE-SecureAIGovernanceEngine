@@ -201,6 +201,7 @@ reviews_table = Table(
     Column("question", Text),
     Column("draft", JSON),
     Column("decision", JSON),
+    Column("result", JSON),           # the released answer, for the person who asked
     Column("created_at", DateTime(timezone=True)),
     Column("decided_at", DateTime(timezone=True)),
 )
@@ -226,6 +227,10 @@ class ReviewQueue:
         with self.engine.begin() as c:
             c.execute(update(reviews_table).where(reviews_table.c.review_id == review_id)
                       .values(status=status, decision=decision, decided_at=datetime.now(timezone.utc)))
+
+    def set_result(self, review_id: str, result: Dict) -> None:
+        with self.engine.begin() as c:
+            c.execute(update(reviews_table).where(reviews_table.c.review_id == review_id).values(result=result))
 
     def get(self, review_id: str) -> Optional[Dict]:
         with self.engine.connect() as c:
@@ -316,10 +321,14 @@ class Workflow:
                emit: Optional[Callable[[Dict], None]] = None) -> Dict:
         """Release a paused answer with a reviewer's decision (ReviewDecision fields)."""
         d = ReviewDecision(**decision).model_dump()
-        if not self.reviews.pending(thread_id):
+        waiting = self.reviews.pending(thread_id)
+        if not waiting:
             raise LookupError(f"no answer waits for review in conversation {thread_id}")
         question = (self.graph.get_state(self._cfg(thread_id)).values or {}).get("raw_question", "")
-        return self._invoke(Command(resume=d), thread_id, question, source, client, emit, True)
+        result = self._invoke(Command(resume=d), thread_id, question, source, client, emit, True)
+        self.reviews.set_result(waiting[0]["review_id"],
+                                {k: v for k, v in result.items() if k not in ("contexts", "usage")})
+        return result
 
     def stream(self, question: str, thread_id: str, **kw) -> Iterator[Dict]:
         """run(), yielding events as they happen: step, search, token, reset, then result or error."""

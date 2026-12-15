@@ -13,15 +13,28 @@ Configuration (environment variables):
     SAGE_ESCALATION_CONTACT, SAGE_DISCLAIMER   see sage/escalation.py
     SAGE_MAX_SESSIONS       conversation sessions kept in memory, least recent dropped (default: 500)
     SAGE_DATABASE_URL, LANGFUSE_*   query log and tracing, see sage/store.py and sage/observability.py
+    SAGE_WORKFLOW=graph     B7 workflow (sage/workflow.py): router, review, streaming; conversations kept
+                            by a checkpointer, so they survive restarts
+    SAGE_REVIEW_MODE=1      with the workflow: a "violates" verdict (or one the risk check flags) waits
+                            for a reviewer before it is released
+    SAGE_REVIEWER_TOKENS    "name:token,name:token": who may list and decide reviews (header
+                            X-Reviewer-Token). Unset: the review endpoints are off
 
 Endpoints:
     GET  /healthz    liveness + configuration summary (no auth, no model call)
     POST /v1/query   ask a question; header X-Invite-Code required when invite codes are set
                      (429 when rate limited, 503 when the spending cap is reached)
     POST /v1/feedback  👍/👎 (+ optional comment) on an answer you received; needs the query log
+    POST /v1/query/stream   (workflow) the same answer as server-sent events: step, search, token,
+                            reset, review, then result (a QueryResponse) or error
+    GET  /v1/answers/{review_id}   (workflow) the asker collects an answer released by a reviewer
+    GET  /v1/reviews        (reviewer token) answers waiting for review
+    POST /v1/reviews/{review_id}   (reviewer token) approve, override the verdict, or reject
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import logging
 import os
 import secrets
@@ -37,18 +50,22 @@ from slowapi import Limiter
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 from slowapi.util import get_remote_address
-from starlette.responses import JSONResponse
+from starlette.responses import JSONResponse, StreamingResponse
 
 from sage import access, budget, guards
 from sage import escalation as esc
 from sage import llm
 from sage import observability as obs
 from sage import store as store_mod
+from sage import workflow as wf_mod
 from sage.core import SAGEConversationSession, SAGEPipeline
 
 log = logging.getLogger("sage.api")
 
-API_VERSION = "1.3.0"   # 1.2: verdict, abstained, checked_citations, removed_citations (B4); 1.3: refused_reason (B5)
+API_VERSION = "1.4.0"   # 1.2: verdict, abstained, checked_citations, removed_citations (B4); 1.3: refused_reason (B5)
+#                         1.4: status, route, review_id, streaming, reviews (B7)
+REVIEW_WAIT_TEXT = ("This answer is waiting for a reviewer. Collect it with GET /v1/answers/{review_id} "
+                    "once it has been reviewed.")
 MAX_QUESTION_CHARS = 1200  # same cap as core.sanitize_query
 
 
@@ -58,6 +75,22 @@ MAX_QUESTION_CHARS = 1200  # same cap as core.sanitize_query
 _invite_codes = access.invite_codes
 _rate_limit = access.rate_limit
 _valid_invite = access.valid_invite
+
+
+def _reviewer_tokens() -> Dict[str, str]:
+    """token -> reviewer name, from SAGE_REVIEWER_TOKENS ("name:token,...")."""
+    out = {}
+    for item in os.environ.get("SAGE_REVIEWER_TOKENS", "").split(","):
+        name, _, token = item.strip().partition(":")
+        if name and len(token) >= 16:
+            out[token] = name
+    return out
+
+
+def _thread_id(owner: str, session_id: str) -> str:
+    """A conversation's checkpoint key: the caller's identity (hashed) and its session id, so one
+    caller can never resume another's conversation, even with the same session id."""
+    return hashlib.sha256(owner.encode()).hexdigest()[:16] + "-" + session_id
 
 
 def _rate_key(request: Request) -> str:
@@ -146,7 +179,18 @@ class CheckedCitation(BaseModel):
     retrieved: bool = False
 
 
+class ReviewRequest(BaseModel):
+    action: Literal["approve", "override", "reject"]
+    verdict: Optional[Literal["complies", "violates", "requires_action", "not_covered"]] = None
+    risk_level: Optional[Literal["Low", "Medium", "High", "N/A"]] = None
+    note: str = Field("", max_length=1000)
+
+
 class QueryResponse(BaseModel):
+    # answered, or pending_review (workflow with review mode: collect the answer later)
+    status: Literal["answered", "pending_review"] = "answered"
+    review_id: Optional[str] = None
+    route: Optional[Literal["fast", "full"]] = None     # workflow only
     session_id: str
     query_id: Optional[str] = None
     audit_id: Optional[str]
@@ -172,14 +216,66 @@ class QueryResponse(BaseModel):
     tokens: int
 
 
+def _check_result(result: Dict) -> None:
+    """Raise the HTTP error for a result that is not an answer (spending cap, model failure)."""
+    if result.get("budget_exceeded"):
+        raise HTTPException(status_code=503, detail=result.get("response", "Spending limit reached."))
+    if result.get("response", "").startswith(("[Agent error", "[API error")):
+        log.error("model call failed: %s", result["response"][:500])  # server log only; never echoed to clients
+        raise HTTPException(status_code=502, detail="SAGE could not answer right now. Try again later.")
+
+
+def _respond(result: Dict, session_id: str) -> "QueryResponse":
+    if result.get("status") == "pending_review":
+        return QueryResponse(
+            status="pending_review", review_id=result.get("review_id"), route=None, session_id=session_id,
+            audit_id=None, blocked=False, grounded=True, answer="",
+            response=REVIEW_WAIT_TEXT.replace("{review_id}", result.get("review_id", "")),
+            risk_level="N/A", citations=[], confidence=0, severity=0, conflicts=[],
+            escalation=Escalation(recommended=False, contact=esc.escalation_contact(),
+                                  reason="Waiting for a reviewer."),
+            disclaimer=esc.disclaimer(), latency_s=0.0, tokens=0)
+    _check_result(result)
+    text = result.get("response", "")
+    return QueryResponse(
+        status="answered",
+        review_id=(result.get("review") or {}).get("review_id"),
+        route=result.get("route"),
+        session_id=session_id,
+        query_id=result.get("query_id"),
+        audit_id=result.get("audit_id"),
+        blocked=bool(result.get("blocked")),
+        refused_reason=result.get("refused_reason"),
+        grounded=result.get("grounded", True) is not False,
+        answer=result.get("answer") or text,
+        response=text,
+        risk_level=result.get("risk_level", "Unknown"),
+        verdict=result.get("verdict"),
+        abstained=bool(result.get("abstained")),
+        citations=result.get("citations", []),
+        checked_citations=[CheckedCitation(**c) for c in (result.get("grounding") or {}).get("citations", [])],
+        removed_citations=[CheckedCitation(**c) for c in
+                           (result.get("grounding") or {}).get("rejected_citations", [])],
+        confidence=int((result.get("confidence") or {}).get("score", 0)),
+        severity=int((result.get("severity") or {}).get("score", 0)),
+        conflicts=result.get("conflicts", []),
+        escalation=Escalation(**esc.escalation(result)),
+        disclaimer=esc.disclaimer(),
+        latency_s=float(result.get("latency", 0.0)),
+        tokens=int(result.get("tokens", 0)),
+    )
+
+
 # ── app ───────────────────────────────────────────────────────────────────────
 
-def create_app(pipeline_factory: Callable[[], SAGEPipeline] = build_default_pipeline) -> FastAPI:
+def create_app(pipeline_factory: Callable[[], SAGEPipeline] = build_default_pipeline,
+               workflow_factory: Callable[[SAGEPipeline], Any] = lambda p: wf_mod.Workflow(p)) -> FastAPI:
     limiter = Limiter(key_func=_rate_key, default_limits=[])
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         app.state.pipeline = pipeline_factory()
+        app.state.workflow = workflow_factory(app.state.pipeline) if wf_mod.enabled() else None
         guards.warm()
         app.state.sessions = SessionStore(int(os.environ.get("SAGE_MAX_SESSIONS", "500")))
         if not _invite_codes():
@@ -215,11 +311,23 @@ def create_app(pipeline_factory: Callable[[], SAGEPipeline] = build_default_pipe
             "spending_cap": budget.caps() if budget.enabled() else None,
             "query_log": store_mod.enabled(),
             "tracing": obs.enabled(),
+            "workflow": "graph" if getattr(request.app.state, "workflow", None) is not None else "agent",
+            "review_mode": wf_mod.review_mode() if getattr(request.app.state, "workflow", None) else False,
         }
 
     @app.post("/v1/query", response_model=QueryResponse, dependencies=[Depends(require_invite)])
     @limiter.limit(_rate_limit)
     def query(request: Request, body: QueryRequest) -> QueryResponse:
+        workflow = request.app.state.workflow
+        if workflow is not None:
+            session_id = body.session_id or uuid.uuid4().hex
+            try:
+                result = workflow.run(body.question, _thread_id(_rate_key(request), session_id),
+                                      use_agent=body.use_agent, source="api", client=_rate_key(request))
+            except Exception:
+                log.exception("workflow failure")
+                raise HTTPException(status_code=502, detail="SAGE could not answer right now. Try again later.")
+            return _respond(result, session_id)
         session = request.app.state.sessions.get(body.session_id, owner=_rate_key(request))
         try:
             result = request.app.state.pipeline.query(body.question, session, use_agent=body.use_agent,
@@ -227,36 +335,84 @@ def create_app(pipeline_factory: Callable[[], SAGEPipeline] = build_default_pipe
         except Exception:
             log.exception("pipeline failure")
             raise HTTPException(status_code=502, detail="SAGE could not answer right now. Try again later.")
-        if result.get("budget_exceeded"):
-            raise HTTPException(status_code=503, detail=result.get("response", "Spending limit reached."))
-        text = result.get("response", "")
-        if text.startswith(("[Agent error", "[API error")):
-            log.error("model call failed: %s", text[:500])  # server log only; never echoed to clients
-            raise HTTPException(status_code=502, detail="SAGE could not answer right now. Try again later.")
-        return QueryResponse(
-            session_id=session.session_id,
-            query_id=result.get("query_id"),
-            audit_id=result.get("audit_id"),
-            blocked=bool(result.get("blocked")),
-            refused_reason=result.get("refused_reason"),
-            grounded=result.get("grounded", True) is not False,
-            answer=result.get("answer") or text,
-            response=text,
-            risk_level=result.get("risk_level", "Unknown"),
-            verdict=result.get("verdict"),
-            abstained=bool(result.get("abstained")),
-            citations=result.get("citations", []),
-            checked_citations=[CheckedCitation(**c) for c in (result.get("grounding") or {}).get("citations", [])],
-            removed_citations=[CheckedCitation(**c) for c in
-                               (result.get("grounding") or {}).get("rejected_citations", [])],
-            confidence=int((result.get("confidence") or {}).get("score", 0)),
-            severity=int((result.get("severity") or {}).get("score", 0)),
-            conflicts=result.get("conflicts", []),
-            escalation=Escalation(**esc.escalation(result)),
-            disclaimer=esc.disclaimer(),
-            latency_s=float(result.get("latency", 0.0)),
-            tokens=int(result.get("tokens", 0)),
-        )
+        return _respond(result, session.session_id)
+
+    def require_workflow(request: Request):
+        if request.app.state.workflow is None:
+            raise HTTPException(status_code=404, detail="Not available: the server runs without SAGE_WORKFLOW=graph.")
+        return request.app.state.workflow
+
+    def require_reviewer(request: Request, x_reviewer_token: Optional[str] = Header(None)) -> str:
+        require_workflow(request)
+        tokens = _reviewer_tokens()
+        if not tokens:
+            raise HTTPException(status_code=404, detail="Review is off: SAGE_REVIEWER_TOKENS is not set.")
+        for token, name in tokens.items():
+            if x_reviewer_token and secrets.compare_digest(token.encode(), x_reviewer_token.encode()):
+                return name
+        raise HTTPException(status_code=401, detail="A valid X-Reviewer-Token header is required.")
+
+    @app.post("/v1/query/stream", dependencies=[Depends(require_invite)])
+    @limiter.limit(_rate_limit)
+    def query_stream(request: Request, body: QueryRequest):
+        workflow = require_workflow(request)
+        session_id = body.session_id or uuid.uuid4().hex
+        owner = _rate_key(request)
+
+        def events():
+            for ev in workflow.stream(body.question, _thread_id(owner, session_id), use_agent=body.use_agent,
+                                      source="api", client=owner):
+                kind = ev["type"]
+                if kind == "result":
+                    try:
+                        data = _respond(ev["result"], session_id).model_dump()
+                    except HTTPException as e:
+                        kind, data = "error", {"status": e.status_code, "detail": e.detail}
+                elif kind == "error":       # details stay in the server log
+                    data = {"status": 502, "detail": "SAGE could not answer right now. Try again later."}
+                else:
+                    data = {k: v for k, v in ev.items() if k != "type"}
+                yield f"event: {kind}\ndata: {json.dumps(data)}\n\n"
+
+        return StreamingResponse(events(), media_type="text/event-stream",
+                                 headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+    @app.get("/v1/answers/{review_id}", response_model=QueryResponse, dependencies=[Depends(require_invite)])
+    @limiter.limit(_rate_limit)
+    def reviewed_answer(request: Request, review_id: str) -> QueryResponse:
+        workflow = require_workflow(request)
+        row = workflow.reviews.get(review_id[:120])
+        prefix = _thread_id(_rate_key(request), "")
+        if row is None or not row["thread_id"].startswith(prefix):   # another caller's: same reply, no oracle
+            raise HTTPException(status_code=404, detail="No answer with that review_id for this caller.")
+        session_id = row["thread_id"][len(prefix):]
+        if row["status"] == "pending" or not row.get("result"):
+            return _respond({"status": "pending_review", "review_id": review_id}, session_id)
+        return _respond(row["result"], session_id)
+
+    @app.get("/v1/reviews")
+    @limiter.limit(_rate_limit)
+    def list_reviews(request: Request, reviewer: str = Depends(require_reviewer)) -> List[Dict[str, Any]]:
+        return [{"review_id": r["review_id"], "question": r["question"], "draft": r["draft"],
+                 "created_at": r["created_at"].isoformat() if r.get("created_at") else None}
+                for r in request.app.state.workflow.reviews.pending()]
+
+    @app.post("/v1/reviews/{review_id}", response_model=QueryResponse)
+    @limiter.limit(_rate_limit)
+    def decide_review(request: Request, review_id: str, body: ReviewRequest,
+                      reviewer: str = Depends(require_reviewer)) -> QueryResponse:
+        workflow = request.app.state.workflow
+        row = workflow.reviews.get(review_id[:120])
+        if row is None or row["status"] != "pending":
+            raise HTTPException(status_code=404, detail="No answer with that review_id is waiting for review.")
+        try:
+            result = workflow.resume(row["thread_id"], {**body.model_dump(), "reviewer": reviewer}, source="api")
+        except LookupError:
+            raise HTTPException(status_code=404, detail="No answer with that review_id is waiting for review.")
+        except Exception:
+            log.exception("review failure")
+            raise HTTPException(status_code=502, detail="The review could not be applied. Try again later.")
+        return _respond(result, row["thread_id"].split("-", 1)[1])
 
     @app.post("/v1/feedback", status_code=204, dependencies=[Depends(require_invite)])
     @limiter.limit(_rate_limit)

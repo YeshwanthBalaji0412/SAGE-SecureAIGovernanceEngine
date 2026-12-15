@@ -252,3 +252,103 @@ def test_unknown_state_url_is_refused():
 
 def test_structured_answer_schema_unchanged():
     assert set(ComplianceAnswer.model_fields) >= {"answer", "verdict", "risk_level", "citations"}
+
+
+# ── HTTP API in workflow mode ─────────────────────────────────────────────────
+
+REVIEWER = "dana:" + "r" * 24
+
+
+@pytest.fixture
+def api_client(corpus, tmp_path, monkeypatch, route_to):
+    import api
+    from fastapi.testclient import TestClient
+    for k in ("SAGE_INVITE_CODES", "SAGE_RATE_LIMIT"):
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setenv("SAGE_WORKFLOW", "graph")
+    monkeypatch.setenv("SAGE_REVIEW_MODE", "1")
+    monkeypatch.setenv("SAGE_REVIEWER_TOKENS", REVIEWER)
+    route_to(router.FAST)
+    p = _pipeline(corpus)
+    app = api.create_app(lambda: p, workflow_factory=lambda pl: workflow.Workflow(
+        pl, checkpointer=InMemorySaver(), state_db=f"sqlite:///{tmp_path / 'api_state.db'}"))
+    with TestClient(app) as c:
+        yield c
+
+
+def _ask(c, q="Can I work from Germany for 6 weeks?", session_id=None, **headers):
+    body = {"question": q, **({"session_id": session_id} if session_id else {})}
+    return c.post("/v1/query", json=body, headers=headers)
+
+
+def test_api_workflow_answers_and_keeps_the_conversation(api_client, monkeypatch):
+    calls = _scripted(monkeypatch, [answer([GOOD]), answer([GOOD])])
+    r = _ask(api_client).json()
+    assert r["status"] == "answered" and r["route"] == "fast" and r["verdict"] == "requires_action"
+    _ask(api_client, "And for 3 weeks?", session_id=r["session_id"])
+    assert calls[1][-3]["content"] == "Can I work from Germany for 6 weeks?"
+    assert api_client.get("/healthz").json()["workflow"] == "graph"
+
+
+def test_api_review_round_trip(api_client, monkeypatch):
+    _scripted(monkeypatch, [answer([GOOD], verdict="violates", risk="High")])
+    r = _ask(api_client).json()
+    assert r["status"] == "pending_review" and r["answer"] == "" and r["verdict"] is None
+    rid = r["review_id"]
+    assert api_client.get(f"/v1/answers/{rid}").json()["status"] == "pending_review"
+    assert api_client.get("/v1/reviews").status_code == 401
+    assert api_client.get("/v1/reviews", headers={"X-Reviewer-Token": "wrong" * 5}).status_code == 401
+    token = {"X-Reviewer-Token": REVIEWER.split(":")[1]}
+    pending = api_client.get("/v1/reviews", headers=token).json()
+    assert [x["review_id"] for x in pending] == [rid] and pending[0]["draft"]["verdict"] == "violates"
+    done = api_client.post(f"/v1/reviews/{rid}", json={"action": "override", "verdict": "requires_action",
+                                                       "risk_level": "Medium", "note": "needs approval, not banned"},
+                           headers=token).json()
+    assert done["status"] == "answered" and done["verdict"] == "requires_action" and "Reviewed by dana" in done["response"]
+    got = api_client.get(f"/v1/answers/{rid}").json()
+    assert got["status"] == "answered" and got["verdict"] == "requires_action" and got["review_id"] == rid
+    assert api_client.post(f"/v1/reviews/{rid}", json={"action": "approve"}, headers=token).status_code == 404
+
+
+def test_api_answers_and_conversations_are_private_to_the_caller(api_client, monkeypatch):
+    monkeypatch.setenv("SAGE_INVITE_CODES", "alice-code-123,bob-code-456")
+    calls = _scripted(monkeypatch, [answer([GOOD], verdict="violates", risk="High"), answer([GOOD])])
+    r = _ask(api_client, session_id="shared", **{"X-Invite-Code": "alice-code-123"}).json()
+    assert api_client.get(f"/v1/answers/{r['review_id']}", headers={"X-Invite-Code": "bob-code-456"}).status_code == 404
+    _ask(api_client, "Can I work from Spain for 6 weeks?", session_id="shared", **{"X-Invite-Code": "bob-code-456"})
+    assert [m["role"] for m in calls[1]] == ["system", "user"]     # bob's turn sees none of alice's
+
+
+def test_api_review_endpoints_are_off_without_tokens(api_client, monkeypatch):
+    monkeypatch.setenv("SAGE_REVIEWER_TOKENS", "dana:short")       # tokens under 16 characters are ignored
+    assert api_client.get("/v1/reviews", headers={"X-Reviewer-Token": "short"}).status_code == 404
+
+
+def test_api_stream_sends_steps_text_and_the_result(api_client, monkeypatch):
+    _scripted(monkeypatch, [answer([GOOD])])
+    with api_client.stream("POST", "/v1/query/stream", json={"question": "Can I work from Germany for 6 weeks?"}) as r:
+        assert r.headers["content-type"].startswith("text/event-stream")
+        body = "".join(r.iter_text())
+    events = [(b.split("\n")[0][7:], json.loads(b.split("\n")[1][6:])) for b in body.strip().split("\n\n")]
+    kinds = [k for k, _ in events]
+    assert kinds[0] == "step" and "token" in kinds and kinds[-1] == "result"
+    assert events[-1][1]["status"] == "answered" and events[-1][1]["verdict"] == "requires_action"
+
+
+def test_api_stream_hides_failure_details(api_client, monkeypatch):
+    def boom(*a, **k):
+        raise RuntimeError("secret detail sk-should-not-leak")
+    monkeypatch.setattr(llm_layer, "complete", boom)
+    with api_client.stream("POST", "/v1/query/stream", json={"question": "Can I work from Germany for 6 weeks?"}) as r:
+        body = "".join(r.iter_text())
+    assert "event: error" in body and "sk-should-not-leak" not in body
+
+
+def test_api_without_workflow_has_no_stream_or_reviews(corpus, monkeypatch):
+    import api
+    from fastapi.testclient import TestClient
+    monkeypatch.delenv("SAGE_WORKFLOW", raising=False)
+    with TestClient(api.create_app(lambda: _pipeline(corpus))) as c:
+        assert c.post("/v1/query/stream", json={"question": "x y z"}).status_code == 404
+        assert c.get("/v1/reviews").status_code == 404
+        assert c.get("/healthz").json()["workflow"] == "agent"
