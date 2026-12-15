@@ -532,7 +532,7 @@ gpt-4o never gives a risk level that contradicts its verdict, so only the text c
 Design record: [ADR 0006](adr/0006-cost-latency.md). Model spend: **$0**. Like B7, B8 had no API budget. Everything below was measured without a model, on the local Ollama models `qwen2.5:7b` and `nomic-embed-text`, or estimated from the prompts the pipeline builds. **Nothing was run on gpt-4o.** Costs in this section are estimates at gpt-4o list prices; latencies are the local model's.
 
 What was added:
-- **An answer cache** (`sage/answer_cache.py`, `SAGE_ANSWER_CACHE`, default `exact`). A first question asked again gets the stored answer, with no retrieval or model call. The input guards, rate limits, the query log and the audit log still apply. Entries belong to a fingerprint of the corpus text, prompt versions, models and answer path. Only plain answered first questions are stored: no follow-ups, refusals, errors, held answers, or questions where masking found personal data. A `semantic` tier (close embeddings and identical key terms) is opt-in and experimental. It is kept in a table next to the workflow state (`sage/state.py`; Postgres or SQLite).
+- **An answer cache** (`sage/answer_cache.py`, `SAGE_ANSWER_CACHE`, default `exact`). A first question asked again gets the stored answer, with no retrieval or model call. The input guards, rate limits, the query log and the audit log still apply. Entries belong to a fingerprint of the corpus text, prompt versions, models and answer path. Only plain answered first questions are stored: no follow-ups, refusals, errors, held answers, or questions where masking found personal data. A `semantic` tier (close embeddings and identical key terms) is opt-in and experimental. It is kept in a table next to the workflow state (`sage/state.py`; Postgres or SQLite). If that database can't be opened or written, questions are answered without the cache, and the store is retried every 5 minutes.
 - **Cached prompt tokens are counted and priced.** OpenAI caches the start of any prompt of 1,024 tokens or more and bills it at half price. The pipeline now reads `cached_tokens` from every call and prices it at the cached rate (`llm.cost_usd`). Anthropic models get an explicit cache mark on the system message (`llm.cache_marked`). The query log records `cached_tokens` and `cache_tier`.
 - **A cache-friendly direct prompt** (system v3). The answer schema moved in front of the retrieved sections, so the part every question shares grows from 3,200 to 3,456 cacheable tokens (gpt-4o tokenizer).
 - **Searches reused within a question, and stage timings.** An identical search in the same question returns the earlier result. Every answer carries `timings_ms`: guards, retrieval, answer, total, and searches made and reused.
@@ -576,8 +576,8 @@ What was added:
 
 | Check | Result | Evidence |
 |---|---|---|
-| Tests (no network) | **328**: 298 app (1 more, Postgres, runs in CI), 30 evals | `make test` |
-| New tests | 39 app (answer cache, search reuse and timings, prompt caching, the query-log columns) and 5 eval (cache pairs, formatting variants, the threshold sweep, the prompt-cache rule, warm/cold pricing) | `test_answer_cache.py`, `test_cost_latency.py`, `test_llm.py`, `test_observability.py`, `evals/tests/test_scoring.py` |
+| Tests (no network) | **329**: 299 app (1 more, Postgres, runs in CI), 30 evals | `make test` |
+| New tests | 40 app (answer cache, search reuse and timings, prompt caching, the query-log columns) and 5 eval (cache pairs, formatting variants, the threshold sweep, the prompt-cache rule, warm/cold pricing) | `test_answer_cache.py`, `test_cost_latency.py`, `test_llm.py`, `test_observability.py`, `evals/tests/test_scoring.py` |
 | `make gate` | PASS, unchanged | `gate_20261215T210104Z_ebf84d0.json` (not committed), CI |
 
 

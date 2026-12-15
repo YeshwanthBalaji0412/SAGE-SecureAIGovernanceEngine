@@ -288,6 +288,8 @@ def fingerprint(chunks: List[Dict], *parts: str) -> str:
 
 
 _DEFAULT: Optional[AnswerCache] = None
+_FAILED_AT = float("-inf")
+RETRY_AFTER_S = 300
 _LOCK = threading.Lock()
 
 
@@ -296,17 +298,22 @@ def get_cache() -> Optional[AnswerCache]:
     global _DEFAULT
     if mode() == "off":
         return None
+    global _FAILED_AT
     with _LOCK:
         if _DEFAULT is None:
+            if time.monotonic() - _FAILED_AT < RETRY_AFTER_S:
+                return None              # failed recently: answer without the cache, quietly
             try:
                 _DEFAULT = AnswerCache()
             except Exception:
-                log.exception("answer cache unavailable")
+                _FAILED_AT = time.monotonic()
+                log.exception("answer cache unavailable; answering without it, retry in %d s", RETRY_AFTER_S)
                 return None
         return _DEFAULT
 
 
 def reset(cache: Optional[AnswerCache] = None) -> None:
-    global _DEFAULT
+    global _DEFAULT, _FAILED_AT
+    _FAILED_AT = float("-inf")
     with _LOCK:
         _DEFAULT = cache

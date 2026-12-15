@@ -196,3 +196,19 @@ def test_a_cache_hit_is_logged_as_one(corpus, cache_on, monkeypatch, tmp_path):
     assert [r["cache_tier"] for r in rows] == [None, "exact"]
     assert rows[1]["input_tokens"] == 0 and rows[1]["cost_usd"] == 0.0
     store.reset_store(None)
+
+
+def test_an_unavailable_store_is_not_retried_on_every_question(monkeypatch):
+    monkeypatch.setenv("SAGE_ANSWER_CACHE", "exact")
+    tries = []
+
+    def broken(*a, **k):
+        tries.append(1)
+        raise OSError("read-only file system")
+
+    monkeypatch.setattr(ac, "AnswerCache", broken)
+    ac.reset(None)
+    assert ac.get_cache() is None and ac.get_cache() is None and len(tries) == 1
+    monkeypatch.setattr(ac, "_FAILED_AT", ac._FAILED_AT - ac.RETRY_AFTER_S - 1)   # five minutes later
+    assert ac.get_cache() is None and len(tries) == 2
+    ac.reset(None)
