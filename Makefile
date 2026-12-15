@@ -12,7 +12,7 @@ EPY ?= .venv-eval/bin/python
 
 .PHONY: hf-dataset judge-agreement setup lock index test redteam guards audit eval-retrieval-offline eval-retrieval ablation eval-answers \
 	eval-answers-local eval-offline eval gate setup-eval lock-eval judge judge-local label-page live-gate \
-	obs-init obs-up obs-down obs-status ui api report mcp eval-router eval-risk eval-tools
+	obs-init obs-up obs-down obs-status ui api report mcp eval-router eval-risk eval-tools eval-cache
 
 # ── Local observability (B2): Langfuse + the SAGE query log, all on this machine ──
 OBS = docker compose --env-file infra/observability/.env -f infra/observability/docker-compose.yml
@@ -122,6 +122,10 @@ eval-risk:
 
 eval-tools:
 	OPENAI_API_KEY= $(PY) evals/run_eval.py tools --model $(LOCAL_MODEL) --runs 3
+
+# B8: answer cache, exact and semantic tiers, on local embeddings (Ollama nomic-embed-text; $0)
+eval-cache:
+	OPENAI_API_KEY= $(PY) evals/run_eval.py cache
 
 # B6: the eval set as Hugging Face dataset files next to the card (evals/hf_dataset/README.md).
 hf-dataset:

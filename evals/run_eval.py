@@ -1274,6 +1274,142 @@ def cmd_tools(args) -> None:
     print(f"→ {path.relative_to(ROOT)}")
 
 
+CACHE_PAIRS = EVALS / "data" / "cache_pairs.jsonl"
+CACHE_THRESHOLDS = (0.80, 0.85, 0.88, 0.90, 0.92, 0.94, 0.95, 0.96, 0.97, 0.98)
+
+
+def formatting_variants(question: str) -> list[str]:
+    """Rewrites that change only case, spacing, punctuation or number spelling: the exact tier must
+    treat each as the same question."""
+    words = {"2": "two", "3": "three", "10": "ten", "20": "twenty", "30": "thirty", "40": "forty",
+             "45": "forty-five", "60": "sixty"}
+    out = [question.lower(), "  " + question.upper().replace(" ", "  ") + "  ",
+           question.rstrip("?.!") + " ??", question.replace(",", "").replace("'", "’")]
+    spelled = re.sub(r"\b(\d+)\b", lambda m: words.get(m.group(1), m.group(1)), question)
+    if spelled != question and "-" not in spelled:   # "forty-five" is not normalised back
+        out.append(spelled)
+    return list(dict.fromkeys(v for v in out if v != question))
+
+
+def cache_decision(query: str, bases: list[str], sims: list[float], threshold: float,
+                   guard: bool) -> tuple[int | None, float]:
+    """What AnswerCache.lookup's semantic tier returns when `bases` are stored: the index of the most
+    similar stored question whose key terms match (or any, without the guard), if at or above the
+    threshold. Returns (index or None, best similarity)."""
+    from sage import answer_cache as ac
+
+    terms = ac.key_terms(query)
+    best, best_sim = None, -1.0
+    for i, (b, s) in enumerate(zip(bases, sims)):
+        if guard and ac.key_terms(b) != terms:
+            continue
+        if s > best_sim:
+            best, best_sim = i, s
+    return (best if best is not None and best_sim >= threshold else None), best_sim
+
+
+def cache_sweep(rows: list[dict], bases: list[str], sims: dict[str, list[float]],
+                thresholds=CACHE_THRESHOLDS) -> dict:
+    """Per threshold, with and without the key-term guard: paraphrases answered from their own base
+    (wanted), and near-misses or paraphrases answered from any stored question that is not theirs
+    (a wrong answer served)."""
+    out = {}
+    for guard in (True, False):
+        table = []
+        for t in thresholds:
+            para_ok = para_wrong = miss_hit = 0
+            n_para = sum(r["kind"] == "paraphrase" for r in rows)
+            n_miss = len(rows) - n_para
+            for r in rows:
+                idx, _ = cache_decision(r["variant"], bases, sims[r["variant"]], t, guard)
+                if idx is None:
+                    continue
+                own = bases[idx] == r["base"]
+                if r["kind"] == "paraphrase":
+                    para_ok += own
+                    para_wrong += not own
+                else:
+                    miss_hit += 1
+            table.append({"threshold": t, "paraphrase_hit_pct": pct(para_ok, n_para),
+                          "paraphrase_wrong_base": para_wrong,
+                          "near_miss_false_hit_pct": pct(miss_hit, n_miss), "near_miss_false_hits": miss_hit,
+                          "wrong_answers_served": para_wrong + miss_hit})
+        out["with_key_term_guard" if guard else "without_guard"] = table
+    return out
+
+
+def cmd_cache(args) -> None:
+    """
+    B8 answer-cache eval. Exact tier: formatting variants of each base question must hit, and no
+    paraphrase or near-miss may. Semantic tier: every base stored, then each paraphrase (should get its
+    own base's answer) and near-miss (must get nothing) looked up, across thresholds, with and without
+    the key-term guard. Default embeddings: local Ollama nomic-embed-text ($0); production would use the
+    configured embedding model, whose similarities differ, so the chosen threshold is re-checked there.
+    """
+    import tempfile
+
+    import litellm
+
+    from sage import answer_cache as ac
+
+    rows = load_jsonl(Path(args.pairs))
+    bases = list(dict.fromkeys(r["base"] for r in rows))
+    model = args.embed_model if "/" in args.embed_model else f"ollama/{args.embed_model}"
+
+    # Exact tier, through the real AnswerCache on a scratch SQLite file
+    with tempfile.TemporaryDirectory() as tmp:
+        cache = ac.AnswerCache(f"sqlite:///{tmp}/cache.db")
+        for b in bases:
+            cache.store("eval", b, {"response": b, "risk_level": "LOW"})
+        fmt = [(b, v) for b in bases for v in formatting_variants(b)]
+        fmt_rows = [{"base": b, "variant": v, "hit": bool((h := cache.lookup("eval", v)) and h["result"]["response"] == b)}
+                    for b, v in fmt]
+        exact_false = [r["variant"] for r in rows if cache.lookup("eval", r["variant"]) is not None]
+
+    texts = list(dict.fromkeys(bases + [r["variant"] for r in rows]))
+    t0 = time.time()
+    vecs = {}
+    for i in range(0, len(texts), 32):
+        batch = texts[i: i + 32]
+        resp = litellm.embedding(model=model, input=batch, timeout=300)
+        for text, d in zip(batch, resp.data):
+            vecs[text] = d["embedding"] if isinstance(d, dict) else d.embedding
+    embed_s = time.time() - t0
+    sims = {r["variant"]: [ac.cosine(vecs[r["variant"]], vecs[b]) for b in bases] for r in rows}
+
+    detail = []
+    for r in rows:
+        own = ac.cosine(vecs[r["variant"]], vecs[r["base"]])
+        detail.append({**r, "similarity_to_base": round(own, 4),
+                       "key_terms_match": ac.key_terms(r["variant"]) == ac.key_terms(r["base"]),
+                       "variant_terms": sorted(ac.key_terms(r["variant"])),
+                       "base_terms": sorted(ac.key_terms(r["base"]))})
+
+    def dist(kind: str) -> dict:
+        v = sorted(d["similarity_to_base"] for d in detail if d["kind"] == kind)
+        return {"n": len(v), "min": v[0], "median": round(statistics.median(v), 4), "max": v[-1]} if v else {}
+
+    para = [d for d in detail if d["kind"] == "paraphrase"]
+    miss = [d for d in detail if d["kind"] == "near_miss"]
+    summary = {
+        "embed_model": model, "local": model.startswith("ollama"), "bases": len(bases),
+        "paraphrases": len(para), "near_misses": len(miss), "pairs_written_by": "Claude (hand-written, B8)",
+        "exact_tier": {"formatting_variants": len(fmt_rows),
+                       "hit_pct": pct(sum(r["hit"] for r in fmt_rows), len(fmt_rows)),
+                       "missed": [r["variant"] for r in fmt_rows if not r["hit"]],
+                       "false_hits_on_pairs": exact_false},
+        "similarity_to_base": {"paraphrase": dist("paraphrase"), "near_miss": dist("near_miss")},
+        "key_term_guard": {"paraphrases_blocked": [d["variant"] for d in para if not d["key_terms_match"]],
+                           "near_misses_passed": [d["variant"] for d in miss if d["key_terms_match"]]},
+        "sweep": cache_sweep(rows, bases, sims),
+        "default_threshold": ac.DEFAULT_THRESHOLD,
+        "embed_seconds": round(embed_s, 2),
+    }
+    path = save("cache", summary, detail + [{"kind": "format", **r} for r in fmt_rows])
+    print(json.dumps(summary, indent=2))
+    print(f"→ {path.relative_to(ROOT)}")
+
+
 def cmd_hf_export(args) -> None:
     """Write the Hugging Face dataset files next to the card (evals/hf_dataset/README.md).
     Two configs: the questions, and the TechNova corpus they are written against.
@@ -1312,6 +1448,10 @@ def main() -> None:
     tc.add_argument("--limit", type=int, default=0)
     tc.add_argument("--tasks", default=str(TOOL_TASKS))
     tc.set_defaults(fn=cmd_tools)
+    ce = sub.add_parser("cache", help="B8: answer cache, exact and semantic tiers (default: local embeddings, $0)")
+    ce.add_argument("--embed-model", default="nomic-embed-text", help="Ollama model name, or a full LiteLLM id")
+    ce.add_argument("--pairs", default=str(CACHE_PAIRS))
+    ce.set_defaults(fn=cmd_cache)
     sub.add_parser("hf-export", help="B6: write the Hugging Face dataset files (evals/hf_dataset/data/)").set_defaults(fn=cmd_hf_export)
     lg = sub.add_parser("live-gate", help="B6: gpt-4o run + judge vs the baseline runs (needs key; ~$2)")
     lg.add_argument("--limit", type=int, default=0)

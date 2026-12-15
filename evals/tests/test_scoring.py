@@ -113,3 +113,35 @@ def test_score_tool_call():
     rejected = R.score_tool_call(unsafe, [{"name": "get_citation",
                                            "arguments": '{"policy_id": "../../app/.env", "section": "1"}'}], sc)
     assert rejected["ok"] and rejected["valid_args"] is False       # the server refuses it: nothing runs
+
+
+def test_cache_pairs_are_well_formed():
+    rows = R.load_jsonl(R.CACHE_PAIRS)
+    assert len(rows) == len({r["id"] for r in rows}) >= 60
+    for r in rows:
+        assert r["kind"] in ("paraphrase", "near_miss") and r["variant"] != r["base"] and r["why"]
+
+
+def test_formatting_variants_hit_the_exact_tier():
+    from sage import answer_cache as ac
+
+    q = "My manager approved 20 days of remote work from Spain. Do I need HR's approval?"
+    variants = R.formatting_variants(q)
+    assert len(variants) >= 4 and q not in variants
+    assert all(ac.normalise(v) == ac.normalise(q) for v in variants)
+
+
+def test_cache_sweep_counts_wrong_answers_served():
+    bases = ["Can I work from Spain for 2 weeks?", "Is MFA required for remote access?"]
+    rows = [{"base": bases[0], "variant": "Am I allowed to work from Spain for two weeks?", "kind": "paraphrase"},
+            {"base": bases[0], "variant": "Can I work from Spain for 8 weeks?", "kind": "near_miss"},
+            {"base": bases[1], "variant": "Is MFA needed for remote access?", "kind": "paraphrase"}]
+    sims = {rows[0]["variant"]: [0.97, 0.2], rows[1]["variant"]: [0.99, 0.2], rows[2]["variant"]: [0.3, 0.91]}
+    out = R.cache_sweep(rows, bases, sims, thresholds=(0.9, 0.95))
+    guarded = {r["threshold"]: r for r in out["with_key_term_guard"]}
+    open_ = {r["threshold"]: r for r in out["without_guard"]}
+    assert guarded[0.9]["paraphrase_hit_pct"] == 100.0 and guarded[0.9]["wrong_answers_served"] == 0
+    assert guarded[0.95]["paraphrase_hit_pct"] == 50.0
+    assert open_[0.9]["near_miss_false_hits"] == 1            # "8 weeks" gets the "2 weeks" answer
+    idx, sim = R.cache_decision(rows[1]["variant"], bases, sims[rows[1]["variant"]], 0.9, guard=True)
+    assert idx is None and sim == -1.0                        # no stored question has its key terms
