@@ -446,6 +446,57 @@ A fixed 3-point rule would fail unchanged code on verdict accuracy and faithfuln
 |---|---|---|
 | Tests (no network) | **229**: 206 app, 23 evals | `make test` |
 
+### B7 workflow and MCP (`feature/agent-mcp`)
+
+Design record: [ADR 0005](adr/0005-workflow-mcp.md). Model spend: **$0**. B7 had no API budget, so everything below was measured without a model or on the local Ollama model `qwen2.5:7b`. **The workflow was not run on gpt-4o.** It is therefore off by default, and every number above, from the B6 baseline, still describes the default agent path.
+
+What was added:
+- **A LangGraph workflow** (`sage/workflow.py`, `SAGE_WORKFLOW=graph`). The steps are input guards → retrieve → route → analyze → verify quotes (one retry) → risk check → output guard → review → finish. Conversations and paused reviews are kept in a checkpointer: Postgres when `SAGE_DATABASE_URL` is set, else SQLite.
+- **Human review** in reviewer mode (`SAGE_REVIEW_MODE=1`). A "violates" verdict, or one the risk check flags, waits for a reviewer, who approves, changes or rejects it. Reviewers work in the API (`/v1/reviews`) or in the UI's reviewer panel. Every decision is stored.
+- **Streaming.** Each step, each search and the answer text are sent as they happen: server-sent events in the API (`POST /v1/query/stream`) and live status in the UI.
+- **An MCP server** (`sage/mcp_server.py`) with `search_policies`, `check_scenario` and `get_citation`. All three are read-only and validated, and the server is stdio only. `.mcp.json` starts it for Claude Code on the local model.
+- **The UI no longer shows provider error text.** A failed model call showed "[API error: …]", and a provider's authentication error can quote part of the key. The API already hid this.
+
+**Router, on the 111 cases, BM25, no model** (`router_20261215T183743Z_8606508.json`). A case is multi-section when its expected clauses sit in two or more chunks (21 cases). One search already covers every expected section for 11 of the 21, against 60 of the 70 single-section cases.
+
+| | Result |
+|---|---|
+| Multi-section cases sent to the agent | **20 of 21** (missed: B6M-08) |
+| Questions on the fast path | 24.3% (27 of 111) |
+| Share of agent-routed questions that are multi-section | 23.8% |
+| Rejected alternative: a section planner on qwen2.5:7b | 12 of 21 sent to the agent, +1.7 s per question (prototype, not kept) |
+
+The rules favour recall. A simple question sent to the agent costs a few extra calls, while a multi-part question on the fast path loses evidence. The router has not been tested for what the fast path does to answer quality on gpt-4o. That needs the paid A/B in ADR 0005 (about $5).
+
+**Risk check, on the three B6 gpt-4o runs** (`risk-check_20261215T183747Z_8606508.json`; answers from `3678802`; no model calls):
+
+| | Result |
+|---|---|
+| Answers with a verdict | 306 |
+| Risk level that breaks the verdict rule | 0 |
+| Answers flagged for review | 30 (9.8%) |
+| Flagged answers that are wrong (v1.2 cases, which have expected verdicts) | 15 of 30 |
+| Wrong verdicts among the 147 answered v1.2 cases, and how many were flagged | 27, of which 15 flagged |
+| Verdict accuracy of those 147 answers, as given / if the flags changed the verdict automatically | 81.6% / 80.3% (paired 95% interval of the change: −8.2 to +5.4 points) |
+
+gpt-4o never gives a risk level that contradicts its verdict, so only the text check flags anything. That check looks for "complies" next to "you must" or "is prohibited". Every flagged answer had the verdict "complies". Changing those verdicts automatically doesn't help, so a flag sends the answer to a reviewer and the verdict is left alone. The rules were written after reading these runs' errors, so the 50% precision is in-sample. (81.6% counts answered cases only. B6's 77.8% also counts refusals.)
+
+**Tool-call eval, local qwen2.5:7b, 42 tasks × 3 runs** (TOOLS_FILE):
+
+TOOLS_TABLE
+
+**The workflow on the local model, end to end** (a dev check, not a reported number): WF_SMOKE
+
+**MCP from a client.** In-process tests and a real stdio subprocess both run the three tools, through the same command `.mcp.json` gives Claude Code. `check_scenario` on qwen2.5:7b answered "Can I work from Spain for 6 weeks?" with requires action / Medium and a verified quote of RW §4.2, in about 45 s. An injection attempt was refused before any model call. Claude Desktop and Claude Code themselves were not run in this session.
+
+| Check | Result | Evidence |
+|---|---|---|
+| Tests (no network) | **282**: 257 app (1 more, Postgres, runs in CI), 25 evals | `make test` |
+| New tests | 52 app (workflow and API 33, including the Postgres one; UI 4; MCP 15) and 2 eval (tool-call scoring) | `test_workflow.py`, `test_ui_workflow.py`, `test_mcp_server.py`, `evals/tests/test_scoring.py` |
+| Restart: conversation and a paused review survive a new process | SQLite in every test run; Postgres (`PostgresSaver`, `postgres:16`) in CI | `test_conversation_and_paused_review_survive_a_restart`, `test_postgres_checkpointer_survives_a_restart` |
+| MCP security | read-only annotations, 6 rejected-argument cases, no key in any output (including a provider error that quotes one), guards on `check_scenario`, rate limit | `test_mcp_server.py` |
+| `make gate` | unchanged | CI |
+
 ## Known v1 defects found by the baseline
 
 These are measured, not fixed: B0 records the starting point. Each should get its own fix PR with a before/after row in this file.

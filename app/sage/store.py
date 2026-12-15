@@ -37,7 +37,7 @@ queries = Table(
     "sage_queries", metadata,
     Column("id", String(32), primary_key=True),
     Column("created_at", DateTime(timezone=True), nullable=False, index=True),
-    Column("source", String(16), nullable=False),            # ui | api | eval | app
+    Column("source", String(16), nullable=False),            # ui | api | mcp | eval | app
     Column("session_id", String(64)),
     Column("client_hash", String(32), index=True),
     Column("corpus", String(128)),

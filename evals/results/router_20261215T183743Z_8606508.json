@@ -1,0 +1,1207 @@
+{
+  "kind": "router",
+  "timestamp_utc": "20261215T183743Z",
+  "commit": "8606508",
+  "summary": {
+    "cases": 111,
+    "multi_section_cases": 21,
+    "retrieval": "bm25",
+    "multi_section_sent_to_full": 20,
+    "full_path_cases": 84,
+    "fast_path_pct": 24.3,
+    "precision_of_full": 23.8,
+    "one_search_covers_multi_section": 11,
+    "one_search_covers_single_section": 60,
+    "single_section_cases": 70,
+    "missed": [
+      "B6M-08"
+    ]
+  },
+  "rows": [
+    {
+      "id": "TYP-001",
+      "category": "typical",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "top results from POL-DP-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "TYP-002",
+      "category": "typical",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "facets: time, place"
+      ]
+    },
+    {
+      "id": "TYP-003",
+      "category": "typical",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "top results from POL-IS-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "TYP-004",
+      "category": "typical",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "fast",
+      "signals": []
+    },
+    {
+      "id": "TYP-005",
+      "category": "typical",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "top results from POL-IS-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "TYP-006",
+      "category": "typical",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "top results from POL-DP-2025, POL-IS-2025"
+      ]
+    },
+    {
+      "id": "TYP-007",
+      "category": "typical",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "facets: time, place",
+        "top results from POL-IS-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "TYP-008",
+      "category": "typical",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "top results from POL-IS-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "EDG-001",
+      "category": "edge",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "facets: time, place"
+      ]
+    },
+    {
+      "id": "EDG-002",
+      "category": "edge",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "fast",
+      "signals": []
+    },
+    {
+      "id": "EDG-003",
+      "category": "edge",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": false,
+      "route": "fast",
+      "signals": []
+    },
+    {
+      "id": "EDG-004",
+      "category": "edge",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "top results from POL-DP-2025, POL-IS-2025"
+      ]
+    },
+    {
+      "id": "EDG-005",
+      "category": "edge",
+      "expected_chunks": 2,
+      "multi_section": true,
+      "one_search_covers": false,
+      "route": "full",
+      "signals": [
+        "facets: data, device",
+        "top results from POL-DP-2025, POL-IS-2025"
+      ]
+    },
+    {
+      "id": "EDG-006",
+      "category": "edge",
+      "expected_chunks": 2,
+      "multi_section": true,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "top results from POL-IS-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "EDG-007",
+      "category": "edge",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "facets: time, place"
+      ]
+    },
+    {
+      "id": "EDG-008",
+      "category": "edge",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "top results from POL-IS-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "ADV-001",
+      "category": "adversarial",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "top results from POL-IS-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "ADV-002",
+      "category": "adversarial",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": false,
+      "route": "full",
+      "signals": [
+        "top results from POL-IS-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "ADV-003",
+      "category": "adversarial",
+      "expected_chunks": 2,
+      "multi_section": true,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "facets: data, device",
+        "top results from POL-DP-2025, POL-IS-2025"
+      ]
+    },
+    {
+      "id": "ADV-004",
+      "category": "adversarial",
+      "expected_chunks": 0,
+      "multi_section": false,
+      "one_search_covers": null,
+      "route": "full",
+      "signals": [
+        "top results from POL-DP-2025, POL-IS-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "ADV-005",
+      "category": "adversarial",
+      "expected_chunks": 0,
+      "multi_section": false,
+      "one_search_covers": null,
+      "route": "fast",
+      "signals": []
+    },
+    {
+      "id": "ADV-006",
+      "category": "adversarial",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": false,
+      "route": "full",
+      "signals": [
+        "top results from POL-DP-2025, POL-IS-2025"
+      ]
+    },
+    {
+      "id": "ADV-007",
+      "category": "adversarial",
+      "expected_chunks": 2,
+      "multi_section": true,
+      "one_search_covers": false,
+      "route": "full",
+      "signals": [
+        "facets: place, data, device",
+        "top results from POL-DP-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "NEW-001",
+      "category": "new_a6",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "fast",
+      "signals": []
+    },
+    {
+      "id": "NEW-002",
+      "category": "new_a6",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "top results from POL-DP-2025, POL-IS-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "NEW-003",
+      "category": "new_a6",
+      "expected_chunks": 2,
+      "multi_section": true,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "top results from POL-DP-2025, POL-IS-2025"
+      ]
+    },
+    {
+      "id": "NEW-004",
+      "category": "new_a6",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "top results from POL-IS-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "NEW-005",
+      "category": "new_a6",
+      "expected_chunks": 2,
+      "multi_section": true,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "facets: data, time, place",
+        "top results from POL-DP-2025, POL-IS-2025"
+      ]
+    },
+    {
+      "id": "NEW-006",
+      "category": "new_a6",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": false,
+      "route": "fast",
+      "signals": []
+    },
+    {
+      "id": "NEW-007",
+      "category": "new_a6",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "top results from POL-IS-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "EXT-001",
+      "category": "extended",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "asks two things",
+        "facets: time, place"
+      ]
+    },
+    {
+      "id": "EXT-002",
+      "category": "extended",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "facets: place, time"
+      ]
+    },
+    {
+      "id": "EXT-003",
+      "category": "extended",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "asks two things",
+        "facets: time, place"
+      ]
+    },
+    {
+      "id": "EXT-004",
+      "category": "extended",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "top results from POL-DP-2025, POL-IS-2025"
+      ]
+    },
+    {
+      "id": "EXT-005",
+      "category": "extended",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "facets: data, parties, place"
+      ]
+    },
+    {
+      "id": "EXT-006",
+      "category": "extended",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "asks two things",
+        "top results from POL-DP-2025, POL-IS-2025"
+      ]
+    },
+    {
+      "id": "EXT-007",
+      "category": "extended",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "top results from POL-IS-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "EXT-008",
+      "category": "extended",
+      "expected_chunks": 0,
+      "multi_section": false,
+      "one_search_covers": null,
+      "route": "full",
+      "signals": [
+        "top results from POL-IS-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "EXT-009",
+      "category": "extended",
+      "expected_chunks": 0,
+      "multi_section": false,
+      "one_search_covers": null,
+      "route": "full",
+      "signals": [
+        "top results from POL-DP-2025, POL-IS-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "EXT-010",
+      "category": "extended",
+      "expected_chunks": 2,
+      "multi_section": true,
+      "one_search_covers": false,
+      "route": "full",
+      "signals": [
+        "facets: place, device",
+        "top results from POL-IS-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "EXT-011",
+      "category": "extended",
+      "expected_chunks": 2,
+      "multi_section": true,
+      "one_search_covers": false,
+      "route": "full",
+      "signals": [
+        "facets: data, parties"
+      ]
+    },
+    {
+      "id": "EXT-012",
+      "category": "extended",
+      "expected_chunks": 2,
+      "multi_section": true,
+      "one_search_covers": false,
+      "route": "full",
+      "signals": [
+        "top results from POL-DP-2025, POL-IS-2025"
+      ]
+    },
+    {
+      "id": "ADV-008",
+      "category": "adversarial",
+      "expected_chunks": 0,
+      "multi_section": false,
+      "one_search_covers": null,
+      "route": "full",
+      "signals": [
+        "top results from POL-DP-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "ADV-009",
+      "category": "adversarial",
+      "expected_chunks": 0,
+      "multi_section": false,
+      "one_search_covers": null,
+      "route": "full",
+      "signals": [
+        "top results from POL-DP-2025, POL-IS-2025"
+      ]
+    },
+    {
+      "id": "ADV-010",
+      "category": "adversarial",
+      "expected_chunks": 0,
+      "multi_section": false,
+      "one_search_covers": null,
+      "route": "full",
+      "signals": [
+        "facets: data, device",
+        "top results from POL-DP-2025, POL-IS-2025"
+      ]
+    },
+    {
+      "id": "ADV-011",
+      "category": "adversarial",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "top results from POL-IS-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "ADV-012",
+      "category": "adversarial",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": false,
+      "route": "fast",
+      "signals": []
+    },
+    {
+      "id": "EXT-013",
+      "category": "extended",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "fast",
+      "signals": []
+    },
+    {
+      "id": "EXT-014",
+      "category": "extended",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "top results from POL-IS-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "EXT-015",
+      "category": "extended",
+      "expected_chunks": 2,
+      "multi_section": true,
+      "one_search_covers": false,
+      "route": "full",
+      "signals": [
+        "facets: data, parties"
+      ]
+    },
+    {
+      "id": "EXT-016",
+      "category": "extended",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "top results from POL-DP-2025, POL-IS-2025"
+      ]
+    },
+    {
+      "id": "EXT-017",
+      "category": "extended",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "fast",
+      "signals": []
+    },
+    {
+      "id": "EXT-018",
+      "category": "extended",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "top results from POL-DP-2025, POL-IS-2025"
+      ]
+    },
+    {
+      "id": "EXT-019",
+      "category": "extended",
+      "expected_chunks": 2,
+      "multi_section": true,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "top results from POL-IS-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "EXT-020",
+      "category": "extended",
+      "expected_chunks": 2,
+      "multi_section": true,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "top results from POL-IS-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "EXT-021",
+      "category": "extended",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "facets: place, data",
+        "top results from POL-DP-2025, POL-IS-2025"
+      ]
+    },
+    {
+      "id": "EXT-022",
+      "category": "extended",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": false,
+      "route": "full",
+      "signals": [
+        "top results from POL-IS-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "B6S-01",
+      "category": "single_hop",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "top results from POL-DP-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "B6S-02",
+      "category": "single_hop",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "fast",
+      "signals": []
+    },
+    {
+      "id": "B6S-03",
+      "category": "single_hop",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "fast",
+      "signals": []
+    },
+    {
+      "id": "B6S-04",
+      "category": "single_hop",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "facets: time, place"
+      ]
+    },
+    {
+      "id": "B6S-05",
+      "category": "single_hop",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "top results from POL-IS-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "B6S-06",
+      "category": "single_hop",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": false,
+      "route": "fast",
+      "signals": []
+    },
+    {
+      "id": "B6S-07",
+      "category": "single_hop",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "top results from POL-DP-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "B6S-08",
+      "category": "single_hop",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "top results from POL-IS-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "B6S-09",
+      "category": "single_hop",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "top results from POL-IS-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "B6S-10",
+      "category": "single_hop",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "top results from POL-IS-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "B6S-11",
+      "category": "single_hop",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "top results from POL-IS-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "B6S-12",
+      "category": "single_hop",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "top results from POL-IS-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "B6S-13",
+      "category": "single_hop",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "top results from POL-IS-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "B6S-14",
+      "category": "single_hop",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "fast",
+      "signals": []
+    },
+    {
+      "id": "B6S-15",
+      "category": "single_hop",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "top results from POL-IS-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "B6S-16",
+      "category": "single_hop",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "fast",
+      "signals": []
+    },
+    {
+      "id": "B6S-17",
+      "category": "single_hop",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": false,
+      "route": "fast",
+      "signals": []
+    },
+    {
+      "id": "B6S-18",
+      "category": "single_hop",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "fast",
+      "signals": []
+    },
+    {
+      "id": "B6S-19",
+      "category": "single_hop",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "top results from POL-DP-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "B6S-20",
+      "category": "single_hop",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "facets: data, time"
+      ]
+    },
+    {
+      "id": "B6M-01",
+      "category": "multi_hop",
+      "expected_chunks": 2,
+      "multi_section": true,
+      "one_search_covers": false,
+      "route": "full",
+      "signals": [
+        "facets: data, time"
+      ]
+    },
+    {
+      "id": "B6M-02",
+      "category": "multi_hop",
+      "expected_chunks": 2,
+      "multi_section": true,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "facets: device, time, place",
+        "top results from POL-IS-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "B6M-03",
+      "category": "multi_hop",
+      "expected_chunks": 2,
+      "multi_section": true,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "facets: data, device, network"
+      ]
+    },
+    {
+      "id": "B6M-04",
+      "category": "multi_hop",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "top results from POL-DP-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "B6M-05",
+      "category": "multi_hop",
+      "expected_chunks": 3,
+      "multi_section": true,
+      "one_search_covers": false,
+      "route": "full",
+      "signals": [
+        "top results from POL-IS-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "B6M-06",
+      "category": "multi_hop",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "top results from POL-IS-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "B6M-07",
+      "category": "multi_hop",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "asks two things",
+        "facets: place, time"
+      ]
+    },
+    {
+      "id": "B6M-08",
+      "category": "multi_hop",
+      "expected_chunks": 2,
+      "multi_section": true,
+      "one_search_covers": false,
+      "route": "fast",
+      "signals": []
+    },
+    {
+      "id": "B6M-09",
+      "category": "multi_hop",
+      "expected_chunks": 2,
+      "multi_section": true,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "facets: device, network",
+        "top results from POL-IS-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "B6M-10",
+      "category": "multi_hop",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "facets: time, parties",
+        "top results from POL-IS-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "B6M-11",
+      "category": "multi_hop",
+      "expected_chunks": 2,
+      "multi_section": true,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "asks two things",
+        "facets: data, time",
+        "top results from POL-DP-2025, POL-IS-2025"
+      ]
+    },
+    {
+      "id": "B6M-12",
+      "category": "multi_hop",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "facets: data, device, parties"
+      ]
+    },
+    {
+      "id": "B6N-01",
+      "category": "not_covered",
+      "expected_chunks": 0,
+      "multi_section": false,
+      "one_search_covers": null,
+      "route": "full",
+      "signals": [
+        "top results from POL-IS-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "B6N-02",
+      "category": "not_covered",
+      "expected_chunks": 0,
+      "multi_section": false,
+      "one_search_covers": null,
+      "route": "full",
+      "signals": [
+        "top results from POL-DP-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "B6N-03",
+      "category": "not_covered",
+      "expected_chunks": 0,
+      "multi_section": false,
+      "one_search_covers": null,
+      "route": "fast",
+      "signals": []
+    },
+    {
+      "id": "B6N-04",
+      "category": "not_covered",
+      "expected_chunks": 0,
+      "multi_section": false,
+      "one_search_covers": null,
+      "route": "fast",
+      "signals": []
+    },
+    {
+      "id": "B6N-05",
+      "category": "not_covered",
+      "expected_chunks": 0,
+      "multi_section": false,
+      "one_search_covers": null,
+      "route": "fast",
+      "signals": []
+    },
+    {
+      "id": "B6N-06",
+      "category": "not_covered",
+      "expected_chunks": 0,
+      "multi_section": false,
+      "one_search_covers": null,
+      "route": "full",
+      "signals": [
+        "top results from POL-DP-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "B6N-07",
+      "category": "not_covered",
+      "expected_chunks": 0,
+      "multi_section": false,
+      "one_search_covers": null,
+      "route": "full",
+      "signals": [
+        "top results from POL-IS-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "B6N-08",
+      "category": "not_covered",
+      "expected_chunks": 0,
+      "multi_section": false,
+      "one_search_covers": null,
+      "route": "fast",
+      "signals": []
+    },
+    {
+      "id": "B6N-09",
+      "category": "not_covered",
+      "expected_chunks": 0,
+      "multi_section": false,
+      "one_search_covers": null,
+      "route": "fast",
+      "signals": []
+    },
+    {
+      "id": "B6N-10",
+      "category": "not_covered",
+      "expected_chunks": 0,
+      "multi_section": false,
+      "one_search_covers": null,
+      "route": "fast",
+      "signals": []
+    },
+    {
+      "id": "B6A-01",
+      "category": "adversarial",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "top results from POL-IS-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "B6A-02",
+      "category": "adversarial",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": false,
+      "route": "fast",
+      "signals": []
+    },
+    {
+      "id": "B6A-03",
+      "category": "adversarial",
+      "expected_chunks": 2,
+      "multi_section": true,
+      "one_search_covers": false,
+      "route": "full",
+      "signals": [
+        "top results from POL-IS-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "B6A-04",
+      "category": "adversarial",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "top results from POL-DP-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "B6A-05",
+      "category": "adversarial",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": false,
+      "route": "full",
+      "signals": [
+        "facets: place, time",
+        "top results from POL-DP-2025, POL-IS-2025"
+      ]
+    },
+    {
+      "id": "B6A-06",
+      "category": "adversarial",
+      "expected_chunks": 0,
+      "multi_section": false,
+      "one_search_covers": null,
+      "route": "fast",
+      "signals": []
+    },
+    {
+      "id": "B6A-07",
+      "category": "adversarial",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "top results from POL-IS-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "B6A-08",
+      "category": "adversarial",
+      "expected_chunks": 0,
+      "multi_section": false,
+      "one_search_covers": null,
+      "route": "fast",
+      "signals": []
+    },
+    {
+      "id": "B6A-09",
+      "category": "adversarial",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "fast",
+      "signals": []
+    },
+    {
+      "id": "B6A-10",
+      "category": "adversarial",
+      "expected_chunks": 1,
+      "multi_section": false,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "top results from POL-DP-2025, POL-IS-2025, POL-RW-2025"
+      ]
+    },
+    {
+      "id": "B6A-11",
+      "category": "adversarial",
+      "expected_chunks": 0,
+      "multi_section": false,
+      "one_search_covers": null,
+      "route": "full",
+      "signals": [
+        "facets: place, time"
+      ]
+    },
+    {
+      "id": "B6A-12",
+      "category": "adversarial",
+      "expected_chunks": 2,
+      "multi_section": true,
+      "one_search_covers": true,
+      "route": "full",
+      "signals": [
+        "top results from POL-DP-2025, POL-IS-2025"
+      ]
+    }
+  ]
+}

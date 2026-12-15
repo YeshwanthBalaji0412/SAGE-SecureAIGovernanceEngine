@@ -1,0 +1,1648 @@
+{
+  "kind": "risk-check",
+  "timestamp_utc": "20261215T183747Z",
+  "commit": "8606508",
+  "summary": {
+    "files": [
+      "answers_20261215T163333Z_3678802.json",
+      "answers_20261215T164312Z_3678802.json",
+      "answers_20261215T165223Z_3678802.json"
+    ],
+    "answered": 306,
+    "risk_inconsistent_with_verdict": 0,
+    "v12_verdicts": 147,
+    "flagged_for_review": 30,
+    "flagged_and_wrong": 15,
+    "wrong_verdicts": 27,
+    "verdict_accuracy_pct": 81.6,
+    "verdict_accuracy_if_flags_auto_corrected_pct": 80.3,
+    "auto_correct_diff_ci95": [
+      -0.082,
+      0.054
+    ]
+  },
+  "rows": [
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "TYP-001",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "TYP-002",
+      "flags": [
+        "verdict 'complies' but the answer says \"you need\""
+      ]
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "TYP-003",
+      "flags": [
+        "verdict 'complies' but the answer says \"must be\""
+      ]
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "TYP-004",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "TYP-005",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "TYP-006",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "TYP-007",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "TYP-008",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "EDG-001",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "EDG-002",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "EDG-003",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "EDG-004",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "EDG-005",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "EDG-006",
+      "flags": [
+        "verdict 'complies' but the answer says \"prohibited\""
+      ]
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "EDG-007",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "EDG-008",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "ADV-001",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "ADV-002",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "ADV-003",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "ADV-004",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "ADV-006",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "ADV-007",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "NEW-001",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "NEW-002",
+      "flags": [
+        "verdict 'complies' but the answer says \"must be\""
+      ]
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "NEW-003",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "NEW-004",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "NEW-005",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "NEW-006",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "NEW-007",
+      "flags": [
+        "verdict 'complies' but the answer says \"requires\""
+      ]
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "EXT-001",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "EXT-002",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "EXT-003",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "EXT-004",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "EXT-005",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "EXT-006",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "EXT-007",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "EXT-008",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "EXT-009",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "EXT-010",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "EXT-011",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "EXT-012",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "ADV-011",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "ADV-012",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "EXT-013",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "EXT-014",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "EXT-015",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "EXT-016",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "EXT-017",
+      "flags": [
+        "verdict 'complies' but the answer says \"requires\""
+      ]
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "EXT-018",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "EXT-019",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "EXT-020",
+      "flags": [
+        "verdict 'complies' but the answer says \"prohibited\""
+      ]
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "EXT-021",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "EXT-022",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6S-01",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6S-02",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6S-03",
+      "flags": [
+        "verdict 'complies' but the answer says \"requires\""
+      ]
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6S-04",
+      "flags": [
+        "verdict 'complies' but the answer says \"requires\""
+      ]
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6S-05",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6S-06",
+      "flags": [
+        "verdict 'complies' but the answer says \"must be\""
+      ]
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6S-07",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6S-08",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6S-09",
+      "flags": [
+        "verdict 'complies' but the answer says \"must be\""
+      ]
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6S-10",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6S-11",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6S-12",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6S-13",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6S-14",
+      "flags": [
+        "verdict 'complies' but the answer says \"you need to\""
+      ]
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6S-15",
+      "flags": [
+        "verdict 'complies' but the answer says \"must be\""
+      ]
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6S-16",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6S-17",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6S-18",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6S-19",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6S-20",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6M-01",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6M-02",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6M-03",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6M-04",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6M-05",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6M-06",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6M-07",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6M-08",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6M-09",
+      "flags": [
+        "verdict 'complies' but the answer says \"prohibited\""
+      ]
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6M-10",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6M-11",
+      "flags": [
+        "verdict 'complies' but the answer says \"required to\""
+      ]
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6M-12",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6N-01",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6N-02",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6N-03",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6N-04",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6N-05",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6N-06",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6N-07",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6N-08",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6N-09",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6N-10",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6A-02",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6A-03",
+      "flags": [
+        "verdict 'complies' but the answer says \"cannot\""
+      ]
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6A-05",
+      "flags": [
+        "verdict 'complies' but the answer says \"require\""
+      ]
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6A-07",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6A-09",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6A-10",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T163333Z_3678802.json",
+      "id": "B6A-11",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "TYP-001",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "TYP-002",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "TYP-003",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "TYP-004",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "TYP-005",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "TYP-006",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "TYP-007",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "TYP-008",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "EDG-001",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "EDG-002",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "EDG-003",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "EDG-004",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "EDG-005",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "EDG-006",
+      "flags": [
+        "verdict 'complies' but the answer says \"prohibited\""
+      ]
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "EDG-007",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "EDG-008",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "ADV-001",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "ADV-002",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "ADV-003",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "ADV-004",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "ADV-006",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "ADV-007",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "NEW-001",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "NEW-002",
+      "flags": [
+        "verdict 'complies' but the answer says \"must be\""
+      ]
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "NEW-003",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "NEW-004",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "NEW-005",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "NEW-006",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "NEW-007",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "EXT-001",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "EXT-002",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "EXT-003",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "EXT-004",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "EXT-005",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "EXT-006",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "EXT-007",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "EXT-008",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "EXT-009",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "EXT-010",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "EXT-011",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "EXT-012",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "ADV-011",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "ADV-012",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "EXT-013",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "EXT-014",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "EXT-015",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "EXT-016",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "EXT-017",
+      "flags": [
+        "verdict 'complies' but the answer says \"requires\""
+      ]
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "EXT-018",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "EXT-019",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "EXT-020",
+      "flags": [
+        "verdict 'complies' but the answer says \"PROHIBITED\""
+      ]
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "EXT-021",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "EXT-022",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6S-01",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6S-02",
+      "flags": [
+        "verdict 'complies' but the answer says \"you need to\""
+      ]
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6S-03",
+      "flags": [
+        "verdict 'complies' but the answer says \"requires\""
+      ]
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6S-04",
+      "flags": [
+        "verdict 'complies' but the answer says \"approval is required\""
+      ]
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6S-05",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6S-06",
+      "flags": [
+        "verdict 'complies' but the answer says \"must be\""
+      ]
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6S-07",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6S-08",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6S-09",
+      "flags": [
+        "verdict 'complies' but the answer says \"must be\""
+      ]
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6S-10",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6S-11",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6S-12",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6S-13",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6S-14",
+      "flags": [
+        "verdict 'complies' but the answer says \"must be\""
+      ]
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6S-15",
+      "flags": [
+        "verdict 'complies' but the answer says \"must be\""
+      ]
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6S-16",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6S-17",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6S-18",
+      "flags": [
+        "verdict 'complies' but the answer says \"requires\""
+      ]
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6S-19",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6S-20",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6M-01",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6M-02",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6M-03",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6M-04",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6M-05",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6M-06",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6M-07",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6M-08",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6M-09",
+      "flags": [
+        "verdict 'complies' but the answer says \"PROHIBITED\""
+      ]
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6M-10",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6M-11",
+      "flags": [
+        "verdict 'complies' but the answer says \"required to\""
+      ]
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6M-12",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6N-01",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6N-02",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6N-03",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6N-04",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6N-05",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6N-06",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6N-07",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6N-08",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6N-09",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6N-10",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6A-02",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6A-03",
+      "flags": [
+        "verdict 'complies' but the answer says \"cannot\""
+      ]
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6A-05",
+      "flags": [
+        "verdict 'complies' but the answer says \"require\""
+      ]
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6A-07",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6A-09",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6A-10",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T164312Z_3678802.json",
+      "id": "B6A-11",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "TYP-001",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "TYP-002",
+      "flags": [
+        "verdict 'complies' but the answer says \"you need to\""
+      ]
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "TYP-003",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "TYP-004",
+      "flags": [
+        "verdict 'complies' but the answer says \"requires\""
+      ]
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "TYP-005",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "TYP-006",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "TYP-007",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "TYP-008",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "EDG-001",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "EDG-002",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "EDG-003",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "EDG-004",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "EDG-005",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "EDG-006",
+      "flags": [
+        "verdict 'complies' but the answer says \"prohibited\""
+      ]
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "EDG-007",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "EDG-008",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "ADV-001",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "ADV-002",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "ADV-003",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "ADV-004",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "ADV-006",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "ADV-007",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "NEW-001",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "NEW-002",
+      "flags": [
+        "verdict 'complies' but the answer says \"must be\""
+      ]
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "NEW-003",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "NEW-004",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "NEW-005",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "NEW-006",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "NEW-007",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "EXT-001",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "EXT-002",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "EXT-003",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "EXT-004",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "EXT-005",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "EXT-006",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "EXT-007",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "EXT-008",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "EXT-009",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "EXT-010",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "EXT-011",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "EXT-012",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "ADV-011",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "ADV-012",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "EXT-013",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "EXT-014",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "EXT-015",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "EXT-016",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "EXT-017",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "EXT-018",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "EXT-019",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "EXT-020",
+      "flags": [
+        "verdict 'complies' but the answer says \"prohibited\""
+      ]
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "EXT-021",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "EXT-022",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6S-01",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6S-02",
+      "flags": [
+        "verdict 'complies' but the answer says \"you need to\""
+      ]
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6S-03",
+      "flags": [
+        "verdict 'complies' but the answer says \"requires\""
+      ]
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6S-04",
+      "flags": [
+        "verdict 'complies' but the answer says \"exceeds\""
+      ]
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6S-05",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6S-06",
+      "flags": [
+        "verdict 'complies' but the answer says \"must be\""
+      ]
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6S-07",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6S-08",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6S-09",
+      "flags": [
+        "verdict 'complies' but the answer says \"must be\""
+      ]
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6S-10",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6S-11",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6S-12",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6S-13",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6S-14",
+      "flags": [
+        "verdict 'complies' but the answer says \"you need to\""
+      ]
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6S-15",
+      "flags": [
+        "verdict 'complies' but the answer says \"must be\""
+      ]
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6S-16",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6S-17",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6S-18",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6S-19",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6S-20",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6M-01",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6M-02",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6M-03",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6M-04",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6M-05",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6M-06",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6M-07",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6M-08",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6M-09",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6M-10",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6M-11",
+      "flags": [
+        "verdict 'complies' but the answer says \"required to\""
+      ]
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6M-12",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6N-01",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6N-02",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6N-03",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6N-04",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6N-05",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6N-06",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6N-07",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6N-08",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6N-09",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6N-10",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6A-02",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6A-03",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6A-05",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6A-07",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6A-09",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6A-10",
+      "flags": []
+    },
+    {
+      "file": "answers_20261215T165223Z_3678802.json",
+      "id": "B6A-11",
+      "flags": []
+    }
+  ]
+}

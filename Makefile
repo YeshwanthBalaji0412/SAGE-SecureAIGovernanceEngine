@@ -113,6 +113,16 @@ LIMIT ?= 10
 eval-answers-local:
 	$(PY) evals/run_eval.py answers --local $(LOCAL_MODEL) --limit $(LIMIT)
 
+# B7: the router and the risk check need no model; the tool-call eval runs on the local model ($0)
+eval-router:
+	$(PY) evals/run_eval.py router
+
+eval-risk:
+	$(PY) evals/run_eval.py risk-check $(ANSWERS)
+
+eval-tools:
+	OPENAI_API_KEY= $(PY) evals/run_eval.py tools --model $(LOCAL_MODEL) --runs 3
+
 # B6: the eval set as Hugging Face dataset files next to the card (evals/hf_dataset/README.md).
 hf-dataset:
 	$(PY) evals/run_eval.py hf-export

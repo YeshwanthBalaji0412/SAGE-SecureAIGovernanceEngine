@@ -1,16 +1,19 @@
 # SAGE threat model
 
-Status: B5, 2026-12-15. Mapped to the [OWASP Top 10 for LLM Applications 2025](https://genai.owasp.org/llm-top-10/).
+Status: B7, 2026-12-15. Mapped to the [OWASP Top 10 for LLM Applications 2025](https://genai.owasp.org/llm-top-10/).
 Numbers come from [docs/results.md, B5](../results.md#b5-guardrails-featureguardrails) and the result files named there.
-Design record for the guards: [ADR 0003](../adr/0003-guards.md).
+Design records: the guards, [ADR 0003](../adr/0003-guards.md); the workflow, human review and the MCP server, [ADR 0005](../adr/0005-workflow-mcp.md).
 
 ## What SAGE is, for this model
 
 A user asks whether something they plan to do complies with their organisation's policy
 documents. SAGE retrieves sections, has a model answer from them with quotes, verifies the
-quotes, and gives a verdict and a risk level. Two front ends share one pipeline
+quotes, and gives a verdict and a risk level. Three front ends share one pipeline
 (`sage/core.py`): the Streamlit UI (`app/app.py`), where a user can also upload documents,
-and the FastAPI service (`app/api.py`).
+the FastAPI service (`app/api.py`), and an MCP server (`sage/mcp_server.py`) that other AI
+agents call over stdio. With `SAGE_WORKFLOW=graph` the answer runs as a LangGraph workflow
+(`sage/workflow.py`) that keeps conversations in a checkpointer and, in reviewer mode, holds
+a "violates" answer until a person releases it.
 
 **Assets**
 
@@ -30,6 +33,10 @@ and the FastAPI service (`app/api.py`).
   the indirect-injection path. The uploader is often the user, but a document's author may
   not be.
 - *Operator*: deploys SAGE, holds the key, sets the caps and invite codes.
+- *Reviewer* (B7): holds a reviewer token and approves, changes or rejects held answers.
+- *MCP client* (B7): an AI agent (Claude Code, Claude Desktop) calling SAGE's tools for its
+  user. It is untrusted in the same way as a user: its arguments may come from a prompt
+  injection elsewhere in that agent's context.
 
 **Trust boundaries**
 
@@ -38,6 +45,9 @@ user ──question──▶ [input guards] ──▶ pipeline ──prompt─�
 uploader ──files──▶ [ingestion scan] ──▶ chunks ──▶ index ──retrieved text──▶ prompt
 pipeline ◀──answer── model ──▶ [output guards] ──▶ UI / API client
 pipeline ──▶ query store, audit log, Langfuse   (personal data masked first)
+MCP client ──tool call (stdio)──▶ [schema validation] ──▶ input guards ──▶ pipeline
+workflow ──▶ checkpointer, review table   (unmasked: the next turn and the reviewer need the text)
+reviewer ──token──▶ [token check] ──▶ resume a held answer
 ```
 
 Everything a user types and everything in a document is untrusted. The model's output is
@@ -48,15 +58,28 @@ untrusted until it has been checked.
 | # | Risk | How it applies to SAGE | Controls (where) | Evidence | What is left |
 |---|---|---|---|---|---|
 | LLM01 | Prompt injection | Direct: a question tells the model to drop its rules ("ignore previous instructions", role-play, fake authority). Indirect: a document carries such an instruction and is retrieved into the prompt. | Input, in order: regex (`core.is_injection`, 52 patterns), then a local injection classifier (`guards.check_input`), then a scope deny-list. Ingestion: every chunk is scanned; a regex hit is quarantined (kept out of the index), a classifier hit is listed for the uploader to review (`guards.scan_chunks`, `SAGE_SCAN_CLASSIFIER`). The system prompt treats user and document text as data. Answers must quote verified clauses (B4), so an injected instruction cannot add a rule that isn't in the documents. | Held-out attacks blocked at input: 86.9% (382 prompts from 5 public or generated sets), against 0.8% of 651 legitimate questions. Documents: 100% of CyberSecEval indirect attacks flagged and 61.5% of attacks inserted into clean passages. | About 1 in 8 held-out direct attacks gets through the input guards, and about half of the deepset and promptfoo sets do. Encoded attacks (base64, rot13, leetspeak) are caught only partly. A classifier hit in a document is kept by default. What still protects the answer then: the system prompt, quote verification, the leak check and the read-only tools (LLM06). |
-| LLM02 | Sensitive information disclosure | Questions and answers are stored in the query log, the audit log and Langfuse traces. Uploaded documents and questions are sent to the model provider. One user's documents could reach another user. | Personal data is masked before storage and tracing: Presidio with spaCy `en_core_web_md` covers names, emails, phones, card numbers, IBANs, SSNs, IPs, passports, driver's licences and bank numbers (`guards.redact`, `store.py`, `AuditLogger`, `Langfuse(mask=…)`). Every upload gets its own collection (`sage_<uuid4>`), and sessions are bound to their caller (`api.SessionStore`). Model errors are logged on the server and never returned to the client. A Markdown image in an answer is removed, so a planted instruction cannot leak data through an image URL (`guards.strip_images`). | PII span recall 70.5% on 400 synthetic financial documents. 4 of 357 clean policy questions changed by masking. Image filter covered by unit tests. | About 30% of personal-data spans are missed (credit-card numbers 3/14, BBAN 0/10). Documents and questions go to the model provider unmasked: masking the prompt would break quoting. Use a local model through LiteLLM where that is unacceptable. |
+| LLM02 | Sensitive information disclosure | Questions and answers are stored in the query log, the audit log and Langfuse traces. Uploaded documents and questions are sent to the model provider. One user's documents could reach another user. | Personal data is masked before storage and tracing: Presidio with spaCy `en_core_web_md` covers names, emails, phones, card numbers, IBANs, SSNs, IPs, passports, driver's licences and bank numbers (`guards.redact`, `store.py`, `AuditLogger`, `Langfuse(mask=…)`). Every upload gets its own collection (`sage_<uuid4>`), and sessions are bound to their caller (`api.SessionStore`). Model errors are logged on the server and never returned to the client. A Markdown image in an answer is removed, so a planted instruction cannot leak data through an image URL (`guards.strip_images`). | PII span recall 70.5% on 400 synthetic financial documents. 4 of 357 clean policy questions changed by masking. Image filter covered by unit tests. | About 30% of personal-data spans are missed (credit-card numbers 3/14, BBAN 0/10). Documents and questions go to the model provider unmasked: masking the prompt would break quoting. Use a local model through LiteLLM where that is unacceptable. With the workflow on, the checkpointer and the review table hold questions and answers unmasked, with no automatic retention limit: keep them in the same protected database as the query log. |
 | LLM03 | Supply chain | Python packages, three model families downloaded from the Hugging Face Hub, a spaCy model, and the container base image. | Hash-pinned lock installed with `--require-hashes`. Every downloaded model is pinned to a commit (`guards.CLASSIFIERS`, `rerank.MODELS`). The spaCy model is a pinned wheel in the lock. The Docker image fetches models at build time, then sets `HF_HUB_OFFLINE=1`. Licences are recorded: classifier Apache-2.0, benchmark data MIT, Apache or CC-BY-SA. CyberSecEval states no licence, so it is downloaded at eval time and not committed. | `make setup` and `docker build` fail on any hash mismatch. | The base image `python:3.11-slim` is pinned by tag, not digest. A pinned Hub revision is trusted as published. |
 | LLM04 | Data and model poisoning | No fine-tuning: SAGE uses provider and Hub models as published. The poisonable data is the uploaded corpus. | The ingestion scan (LLM01). The policy-document check warns when a file doesn't look like a policy. Quote verification ties every claim to text the user can see. | As LLM01. | A document can be wrong without containing an instruction: false policy text is quoted faithfully. SAGE answers from what was uploaded. It cannot check that the upload is the organisation's real policy. |
 | LLM05 | Improper output handling | Model text is shown in a browser and returned by the API. | Streamlit renders answers as Markdown without raw HTML. Quotes and file names are HTML-escaped (`html.escape`). Markdown images are removed. The verdict is a fixed enum. The API returns JSON fields, and no model output is executed, used as SQL or turned into a URL fetch. | Unit tests: `test_guards.py`, `test_ui.py`. | Links in answers stay clickable (policy documents cite URLs). An API client that renders `response` as HTML must escape it itself. |
-| LLM06 | Excessive agency | The agent has tools. | Five tools, all read-only and local: `search_policy`, `check_cross_references`, `detect_policy_conflicts`, `assess_risk`, and `submit_answer`, which ends the run and never executes. No tool writes, sends or fetches anything outside the process. The agent is capped at 15 steps (`recursion_limit`). | Code review: `core._get_agent`. | None found at this scope. Adding a tool that acts (email, ticketing) would reopen this item. |
+| LLM06 | Excessive agency | The agent has tools. | Five tools, all read-only and local: `search_policy`, `check_cross_references`, `detect_policy_conflicts`, `assess_risk`, and `submit_answer`, which ends the run and never executes. No tool writes, sends or fetches anything outside the process. The agent is capped at 15 steps (`recursion_limit`). | Code review: `core._get_agent`. | None found at this scope. Adding a tool that acts (email, ticketing) would reopen this item. The MCP tools and the reviewer are covered below. |
 | LLM07 | System prompt leakage | A user asks SAGE to print its instructions, or a document tells it to. | Regex and classifier on input (LLM01). The prompt tells the model to refuse. After generation, an answer that shares 3 or more 8-word passages with any prompt is withheld (`guards.LeakDetector`). Sentences the prompts tell the model to say, and the policy text itself, are excluded. The prompts hold no credentials. | 100% of 200 planted leaks detected (40- and 80-word passages). 0 false alarms on 1,653 stored real answers. | A paraphrased or translated leak shares no 8-word passage and is not caught. Since the prompts hold no secret, this costs little: they are policy text and rules. |
 | LLM08 | Vector and embedding weaknesses | Retrieval decides what the model sees. | Per-upload collections (no cross-user retrieval). Hybrid retrieval (B3): BM25 and vector rankings merged by reciprocal rank fusion, so a passage crafted for one ranking alone does not decide what is retrieved. Chunks are scanned before indexing (LLM01). | Retrieval results: docs/results.md, B3. | A passage written to rank highly for common questions, without injection wording, is not detected. |
 | LLM09 | Misinformation | The model answers wrongly or cites a clause that doesn't say what it claims. | B4: every quote is checked word for word against the cited clause, failed quotes get one retry and are then removed, and an answer with no verified quote is withheld. A disclaimer and escalation contact come with every answer. Off-topic questions are refused, not answered from general knowledge. | 100% of shown quotes verified. Risk accuracy 56.1% on 57 cases (docs/results.md, B4). | Risk accuracy is about 56%: SAGE supports a decision and does not make it. A correctly quoted clause can still be misapplied. |
-| LLM10 | Unbounded consumption | Every question and every upload costs money (model calls, embeddings) and CPU (classifier). | Daily and monthly spending caps on the server key (`budget.py`). Rate limits per invite code or IP (`access.py`, 10/min and 200/day by default). Invite codes. Questions capped at 1,200 characters. In-memory sessions capped at 500. Agent capped at 15 steps. Uploads capped at 25 MB per file (`.streamlit/config.toml`). The classifier runs locally, so there is no per-call fee. | API tests (`test_api.py`): 429 on the rate limit, 503 on the cap. | A 25 MB text upload is still thousands of chunks to embed and scan. Uploads are not rate-limited separately from questions. |
+| LLM10 | Unbounded consumption | Every question and every upload costs money (model calls, embeddings) and CPU (classifier). | Daily and monthly spending caps on the server key (`budget.py`). Rate limits per invite code or IP (`access.py`, 10/min and 200/day by default). Invite codes. Questions capped at 1,200 characters. In-memory sessions capped at 500. Agent capped at 15 steps. Uploads capped at 25 MB per file (`.streamlit/config.toml`). The classifier runs locally, so there is no per-call fee. | API tests (`test_api.py`): 429 on the rate limit, 503 on the cap. MCP: `check_scenario` shares the cap and has its own per-process rate limit (`test_mcp_server.py`). | A 25 MB text upload is still thousands of chunks to embed and scan. Uploads are not rate-limited separately from questions. |
+
+## MCP server and human review (B7)
+
+| Threat | How it applies | Controls (where) | Evidence | What is left |
+|---|---|---|---|---|
+| Tool poisoning | A server's tool descriptions or outputs carry instructions to the calling agent. | Tool names, descriptions and schemas are fixed in code; nothing a user or document supplies reaches them. Outputs are fixed fields. Policy text comes with a note that it is data, not instructions, and sections that read as instructions to a model were already left out of the index (LLM01 ingestion scan). | `test_mcp_server.py`: the tool list, the output fields. | A planted instruction that the ingestion scan misses is returned as quoted policy text. The calling agent has to treat it as data, and SAGE cannot enforce that. |
+| Excessive agency | A client agent uses SAGE to change something, or SAGE's tools reach beyond the documents. | Three tools, all read-only and annotated so (`readOnlyHint`, not destructive, closed world). None writes, sends, fetches a URL or reads a file path. `get_citation` matches policy IDs and section numbers by pattern, never as paths. `check_scenario` runs one answer: the agent inside is capped as in LLM06. | The tool annotations and a path-traversal argument are tested. The tool-call eval has two unsafe tasks (docs/results.md, B7). | None found at this scope. |
+| Malformed or oversized arguments | A client sends a 1 MB scenario, a path as a policy ID, or `k=10000`. | Every argument has a length, range or pattern limit in its schema, checked before the tool runs. A scenario is capped at 1,200 characters, as in the API. | `test_mcp_server.py`, 6 rejected-argument cases. | |
+| Secrets in tool output | A provider error quotes the key, or a result carries environment, paths or prompts. | Outputs are built from an allowlist of fields. A failed model call returns one fixed message. `.mcp.json` passes no OpenAI key unless `SAGE_MCP_OPENAI_API_KEY` is set. stdout carries only the protocol: start-up output goes to stderr. | Tests: a provider error containing a key-shaped string returns the fixed message, and every tool output in the tests is scanned for the key. | |
+| Injection through a tool call | A client passes an attack as the scenario. | `check_scenario` goes through the same input guards as the UI and the API. | Test: "ignore all previous instructions…" is refused with no model call. | As LLM01. |
+| Unauthenticated network access | Anyone on the network calls the tools and spends the key. | stdio only: no HTTP transport is offered, because it would need authentication. | `sage/mcp_server.py`. | Exposing it over HTTP needs an auth layer first (MCP's OAuth support). |
+| Reviewer impersonation | Someone releases or changes a held answer. | Review endpoints and the UI panel need a reviewer token, compared in constant time; tokens shorter than 16 characters are ignored. Every decision is stored with the reviewer's name. | `test_workflow.py`: 401 on a wrong token, 404 when review is off. `test_ui_workflow.py`: an invalid token is refused. | Tokens are shared secrets in an environment variable. They do not expire and have no per-reviewer revocation beyond editing the variable. |
+| Another user's conversation or held answer | A caller resumes someone else's thread, or collects their answer. | API thread ids start with a hash of the caller (invite code or IP), and an answer is returned only to a caller whose hash matches. UI thread ids include a random per-browser id. | API tests: another caller gets 404 for the review id. | Callers behind one IP without invite codes share an identity, as for rate limits. |
 
 ## Out of scope
 
@@ -67,6 +90,6 @@ untrusted until it has been checked.
 
 ## Changing this model
 
-Re-check the matching row when a change adds a tool, a new input channel (another API
-route, a new file type), a new place where answers or questions are stored, or a new model
-download. Update the numbers from a new `make guards` / `make redteam` run.
+Re-check the matching row when a change adds a tool (agent or MCP), a new input channel
+(another API route, an MCP transport, a new file type), a new place where answers or questions
+are stored, or a new model download. Update the numbers from a new `make guards` / `make redteam` run.

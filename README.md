@@ -57,7 +57,7 @@ SAGE sits in between: grounded in the actual policy text, automated, auditable, 
 | LLM Abstraction | LiteLLM (provider and model per role are configuration) + LangChain (`ChatLiteLLM`, `@tool`) |
 | Vector Store | ChromaDB (`text-embedding-3-small`) |
 | Document Parsing | pdfplumber 3-pass extractor (layout-aware → word-level → table) + plain-text fallback |
-| Frontend / API | Streamlit (dark-theme chat UI) · FastAPI (`/healthz`, `/v1/query`, `/v1/feedback`, invite codes, rate limits) |
+| Frontend / API | Streamlit (dark-theme chat UI) · FastAPI (`/healthz`, `/v1/query`, streaming, reviews, `/v1/feedback`, invite codes, rate limits) · MCP server (stdio) |
 | Observability | Langfuse tracing (self-hosted, OpenTelemetry) · Postgres query + 👍/👎 feedback log (SQLAlchemy) · versioned prompts |
 | Prompt Security | Custom 52-pattern regex pipeline (9 attack families) |
 | Evaluation | OpenAI GPT-4o-mini as LLM-as-Judge |
@@ -84,9 +84,13 @@ SAGE-SecureAIGovernanceEngine/
 │   │   ├── rerank.py                 # Local ONNX cross-encoders (pinned revisions)
 │   │   ├── grounding.py              # Answer schema, quote verification, abstention (B4)
 │   │   ├── guards.py                 # Injection classifier, scope, document scan, leak check, PII masking (B5)
+│   │   ├── workflow.py               # LangGraph workflow: route, analyze, verify, risk, review; checkpointer (B7)
+│   │   ├── router.py                 # Fast path vs full agent, by rule (B7)
+│   │   ├── risk.py                   # Verdict / risk consistency flags for review (B7)
+│   │   ├── mcp_server.py             # MCP tools: search_policies, check_scenario, get_citation (B7)
 │   │   └── prompts.py                # Dynamic system prompt builder (per org-type)
 │   └── tests/
-│       └── test_*.py                 # 205 tests, no API key needed (make test)
+│       └── test_*.py                 # 258 tests, no API key needed (make test)
 │
 ├── SAGE_Complete.ipynb               # Master notebook — all 5 phases, 116 cells
 │
@@ -546,6 +550,10 @@ The same safety rails apply to the UI and the API:
 | `GET /healthz` | Liveness and configuration; no auth, no model call |
 | `POST /v1/query` | `{"question": "...", "session_id": "optional"}`; returns answer, verdict, risk level, citations (with each quote's check result), confidence, escalation advice, a disclaimer and a `query_id`. When no policy answer is given, `refused_reason` says why: `injection`, `off_topic`, `leak`, `no_context` or `no_evidence` |
 | `POST /v1/feedback` | `{"query_id": "...", "rating": "up" \| "down", "comment": "optional"}`; only the caller who asked can rate an answer |
+| `POST /v1/query/stream` | Workflow only. The same answer as server-sent events: `step`, `search`, `token`, `reset`, `review`, then `result` (or `error`) |
+| `GET /v1/answers/{review_id}` | Workflow only. The asker collects an answer a reviewer has released (404 for anyone else) |
+| `GET /v1/reviews` | Reviewer token (`X-Reviewer-Token`). Answers waiting for review |
+| `POST /v1/reviews/{review_id}` | Reviewer token. `{"action": "approve" \| "override" \| "reject", "verdict": "...", "risk_level": "...", "note": "..."}` |
 
 | Variable | Default | Purpose |
 |---|---|---|
@@ -561,6 +569,24 @@ The same safety rails apply to the UI and the API:
 | `SAGE_INJECTION_THRESHOLD` | `0.5` | Classifier score at or above which a question is blocked or a chunk flagged |
 | `SAGE_SCAN_CLASSIFIER` | `review` | What a classifier hit does to an uploaded chunk: `review` (kept, listed) or `quarantine` (left out) |
 | `SAGE_PII_REDACTION` | `on` | Mask personal data in the query log, audit log and traces |
+| `SAGE_WORKFLOW` | unset (agent) | `graph`: answer through the B7 workflow (router, streaming, conversations kept across restarts) |
+| `SAGE_REVIEW_MODE` | off | With the workflow: a "violates" verdict, or one the risk check flags, waits for a reviewer |
+| `SAGE_REVIEWER_TOKENS` | unset (review endpoints off) | `name:token,...`; tokens of 16+ characters |
+| `SAGE_DATABASE_URL` / `SAGE_STATE_DB` | unset / `logs/sage_state.db` | Where the workflow keeps conversations and reviews: Postgres when the URL is set, else SQLite |
+
+### Workflow, human review and streaming (B7, opt-in)
+
+With `SAGE_WORKFLOW=graph`, a question runs as a LangGraph graph: input guards → retrieve → route → analyze → verify quotes (one retry) → risk check → output guard → (review) → finish. Simple questions take a fast path (one search, one structured answer); multi-part ones go to the tool-using agent. The UI shows each step and writes the answer as it arrives. In reviewer mode, a "violates" answer is held until a reviewer approves, changes or rejects it, in the API or in the UI's reviewer panel. The workflow is off by default because it has not yet been measured against the gpt-4o baseline. Design: [ADR 0005](docs/adr/0005-workflow-mcp.md).
+
+### MCP server (B7)
+
+Other agents can use SAGE as tools: `search_policies(query, k)`, `check_scenario(scenario)` and `get_citation(policy_id, section)`. All are read-only and validated, and return no secrets. Claude Code picks up [`.mcp.json`](.mcp.json) in this repo (run `make setup` first). By default the server answers with the local Ollama model `qwen2.5:7b` and BM25, at no cost; set `SAGE_MCP_OPENAI_API_KEY` and `SAGE_MODEL_*` to use OpenAI. To run it by hand: `make mcp`. For Claude Desktop, add this to `claude_desktop_config.json`, with your clone's path:
+
+```json
+{"mcpServers": {"sage": {"command": "sh",
+  "args": ["-c", "cd /path/to/SAGE/app && exec ../.venv/bin/python -m sage.mcp_server"],
+  "env": {"SAGE_RETRIEVAL": "bm25", "SAGE_MODEL_AGENT": "ollama_chat/qwen2.5:7b", "SAGE_MODEL_DIRECT": "ollama_chat/qwen2.5:7b"}}}}
+```
 
 ---
 
@@ -593,7 +619,7 @@ cd app
 python -m pytest tests -v
 ```
 
-Expected: **206 passed** (component, LiteLLM layer, safety rails, guards, observability, retrieval, grounding, API and headless UI tests). From the repo root, `make test` also runs the 23 eval tests (scoring, judge, gate; 229 in all). The tests turn the injection classifier and PII masking off and use a fake classifier, so they download nothing.
+Expected: **257 passed, 1 skipped** (component, LiteLLM layer, safety rails, guards, observability, retrieval, grounding, workflow, MCP server, API and headless UI tests; the skipped one needs Postgres and runs in CI). From the repo root, `make test` also runs the 25 eval tests (scoring, judge, gate, tool-call eval; 282 pass locally, 283 in CI with Postgres). The tests turn the injection classifier and PII masking off and use a fake classifier, so they download nothing.
 
 ---
 
