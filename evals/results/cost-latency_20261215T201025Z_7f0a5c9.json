@@ -1,0 +1,242 @@
+{
+  "kind": "cost-latency",
+  "timestamp_utc": "20261215T201025Z",
+  "commit": "7f0a5c9",
+  "summary": {
+    "estimate": true,
+    "local_model": "ollama_chat/qwen2.5:7b",
+    "priced_as": "gpt-4o",
+    "prices_per_1m_usd": [
+      2.5,
+      1.25,
+      10.0
+    ],
+    "tokenizer": "o200k_base (gpt-4o)",
+    "retrieval": "bm25",
+    "questions": 2,
+    "cases": [
+      "TYP-001",
+      "EXT-021"
+    ],
+    "paths": {
+      "agent": {
+        "warm": {
+          "input_tokens_mean": 8043,
+          "cached_tokens_mean": 5824,
+          "cached_share_pct": 72.4,
+          "output_tokens_mean": 600,
+          "cost_per_question_usd": 0.01883,
+          "cost_without_prompt_cache_usd": 0.02611
+        },
+        "cold": {
+          "input_tokens_mean": 8043,
+          "cached_tokens_mean": 5056,
+          "cached_share_pct": 62.9,
+          "output_tokens_mean": 600,
+          "cost_per_question_usd": 0.01979,
+          "cost_without_prompt_cache_usd": 0.02611
+        },
+        "latency_s": {
+          "p50": 107.58,
+          "p95": 107.58
+        },
+        "stage_ms_mean": {
+          "guards": 109.4,
+          "retrieval": 0.6,
+          "answer": 80943.1,
+          "total": 81053.0
+        },
+        "model_share_of_latency_pct": 98.6,
+        "model_calls_mean": 3.5,
+        "searches_mean": 2,
+        "searches_reused_total": 0
+      },
+      "workflow": {
+        "warm": {
+          "input_tokens_mean": 8984,
+          "cached_tokens_mean": 5760,
+          "cached_share_pct": 64.1,
+          "output_tokens_mean": 439,
+          "cost_per_question_usd": 0.01965,
+          "cost_without_prompt_cache_usd": 0.02685
+        },
+        "cold": {
+          "input_tokens_mean": 8984,
+          "cached_tokens_mean": 4992,
+          "cached_share_pct": 55.6,
+          "output_tokens_mean": 439,
+          "cost_per_question_usd": 0.02061,
+          "cost_without_prompt_cache_usd": 0.02685
+        },
+        "latency_s": {
+          "p50": 138.13,
+          "p95": 138.13
+        },
+        "stage_ms_mean": {
+          "guards": 370.8,
+          "retrieval": 0.7,
+          "answer": 86681.6,
+          "total": 87053.0
+        },
+        "model_share_of_latency_pct": 99.2,
+        "model_calls_mean": 4,
+        "searches_mean": 2,
+        "searches_reused_total": 0,
+        "fast_route_pct": 0.0
+      },
+      "direct": {
+        "warm": {
+          "input_tokens_mean": 6436,
+          "cached_tokens_mean": 3776,
+          "cached_share_pct": 58.7,
+          "output_tokens_mean": 319,
+          "cost_per_question_usd": 0.01456,
+          "cost_without_prompt_cache_usd": 0.01928
+        },
+        "cold": {
+          "input_tokens_mean": 6436,
+          "cached_tokens_mean": 2048,
+          "cached_share_pct": 31.8,
+          "output_tokens_mean": 319,
+          "cost_per_question_usd": 0.01672,
+          "cost_without_prompt_cache_usd": 0.01928
+        },
+        "latency_s": {
+          "p50": 154.5,
+          "p95": 154.5
+        },
+        "stage_ms_mean": {
+          "guards": 581.0,
+          "retrieval": 0.3,
+          "answer": 112230.8,
+          "total": 112812.0
+        },
+        "model_share_of_latency_pct": 99.3,
+        "model_calls_mean": 1.5,
+        "searches_mean": 1,
+        "searches_reused_total": 0
+      }
+    },
+    "answer_cache": {
+      "questions": 2,
+      "hits_on_first_pass": 0,
+      "hits_on_repeat": 1,
+      "hit_latency_ms": {
+        "p50": 345.6,
+        "p95": 345.6
+      },
+      "first_pass_latency_s": {
+        "p50": 74.89331441698596,
+        "p95": 74.89331441698596
+      },
+      "model_calls_on_repeat": 4,
+      "searches_on_repeat": 2
+    },
+    "note": "Token counts and costs are gpt-4o estimates from the prompts the pipeline built; output length is the local model's. Latency is the local model's. Prompt cache simulated: warm = every earlier prompt still cached; cold = only the same question's calls.",
+    "measured_baseline": "B6 gpt-4o agent: $0.0153 per question, p50 5.03 s, p95 7.96 s (docs/results.md)"
+  },
+  "rows": [
+    {
+      "path": "agent",
+      "id": "TYP-001",
+      "category": "typical",
+      "route": null,
+      "latency_s": 56.44,
+      "timings_ms": {
+        "guards": 11.8,
+        "retrieval": 0.6,
+        "answer": 54652.6,
+        "total": 54665.0,
+        "searches": 2,
+        "searches_reused": 0
+      },
+      "model_calls": 3,
+      "model_s": 54.56
+    },
+    {
+      "path": "agent",
+      "id": "EXT-021",
+      "category": "extended",
+      "route": null,
+      "latency_s": 107.58,
+      "timings_ms": {
+        "guards": 207.0,
+        "retrieval": 0.5,
+        "answer": 107233.5,
+        "total": 107441.0,
+        "searches": 2,
+        "searches_reused": 0
+      },
+      "model_calls": 4,
+      "model_s": 107.15
+    },
+    {
+      "path": "workflow",
+      "id": "TYP-001",
+      "category": "typical",
+      "route": "full",
+      "latency_s": 36.27,
+      "timings_ms": {
+        "guards": 317.2,
+        "retrieval": 0.7,
+        "answer": 35832.1,
+        "total": 36150.0,
+        "searches": 2,
+        "searches_reused": 0
+      },
+      "model_calls": 3,
+      "model_s": 35.63
+    },
+    {
+      "path": "workflow",
+      "id": "EXT-021",
+      "category": "extended",
+      "route": "full",
+      "latency_s": 138.13,
+      "timings_ms": {
+        "guards": 424.3,
+        "retrieval": 0.7,
+        "answer": 137531.0,
+        "total": 137956.0,
+        "searches": 2,
+        "searches_reused": 0
+      },
+      "model_calls": 5,
+      "model_s": 137.31
+    },
+    {
+      "path": "direct",
+      "id": "TYP-001",
+      "category": "typical",
+      "route": null,
+      "latency_s": 71.52,
+      "timings_ms": {
+        "guards": 434.5,
+        "retrieval": 0.3,
+        "answer": 70874.2,
+        "total": 71309.0,
+        "searches": 1,
+        "searches_reused": 0
+      },
+      "model_calls": 1,
+      "model_s": 70.85
+    },
+    {
+      "path": "direct",
+      "id": "EXT-021",
+      "category": "extended",
+      "route": null,
+      "latency_s": 154.5,
+      "timings_ms": {
+        "guards": 727.4,
+        "retrieval": 0.3,
+        "answer": 153587.3,
+        "total": 154315.0,
+        "searches": 1,
+        "searches_reused": 0
+      },
+      "model_calls": 2,
+      "model_s": 153.56
+    }
+  ]
+}

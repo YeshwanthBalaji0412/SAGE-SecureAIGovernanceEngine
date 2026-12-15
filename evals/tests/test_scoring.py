@@ -147,3 +147,26 @@ def test_cache_sweep_counts_wrong_answers_served():
     assert open_[0.9]["near_miss_false_hits"] == 1            # "8 weeks" gets the "2 weeks" answer
     idx, sim = R.cache_decision(rows[1]["variant"], bases, sims[rows[1]["variant"]], 0.9, guard=True)
     assert idx is None and sim == -1.0                        # no stored question has its key terms
+
+
+def test_cached_prefix_follows_openais_rules():
+    a = list(range(3000))
+    assert R.cached_prefix(a, []) == 0
+    assert R.cached_prefix(a[:1000] + [-1] * 2000, [a]) == 0            # under 1,024 shared: nothing cached
+    assert R.cached_prefix(a[:1100] + [-1] * 2000, [a]) == 1024
+    assert R.cached_prefix(a[:1500] + [-1] * 10, [a]) == 1408           # rounded down to a 128-token step
+    assert R.cached_prefix(a, [a[:2000], a[:1200]]) == 1920             # the longest shared prefix counts
+
+
+def test_price_calls_warm_and_cold():
+    import tiktoken
+
+    enc = tiktoken.get_encoding("o200k_base")
+    static = "policy text " * 800                                        # well over 1,024 tokens
+    calls = [{"question": q, "messages": [{"role": "system", "content": static},
+                                          {"role": "user", "content": f"question {q}"}],
+              "tools": None, "output": "answer"} for q in ("A", "B")]
+    warm, cold = R.price_calls(calls, enc, "gpt-4o", True), R.price_calls(calls, enc, "gpt-4o", False)
+    assert warm[0]["cached"] == cold[0]["cached"] == cold[1]["cached"] == 0
+    assert warm[1]["cached"] >= 1024 and warm[1]["cost"] < warm[1]["cost_uncached"]
+    assert warm[1]["output"] == 1

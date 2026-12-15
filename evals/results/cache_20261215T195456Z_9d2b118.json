@@ -1,0 +1,1728 @@
+{
+  "kind": "cache",
+  "timestamp_utc": "20261215T195456Z",
+  "commit": "9d2b118",
+  "summary": {
+    "embed_model": "ollama/nomic-embed-text",
+    "local": true,
+    "bases": 23,
+    "pairs": "cache_pairs_heldout.jsonl",
+    "paraphrases": 23,
+    "near_misses": 28,
+    "pairs_written_by": "Claude (hand-written, B8)",
+    "exact_tier": {
+      "formatting_variants": 76,
+      "hit_pct": 100.0,
+      "missed": [],
+      "false_hits_on_pairs": []
+    },
+    "similarity_to_base": {
+      "paraphrase": {
+        "n": 23,
+        "min": 0.8944,
+        "median": 0.9679,
+        "max": 0.9878
+      },
+      "near_miss": {
+        "n": 28,
+        "min": 0.8521,
+        "median": 0.9585,
+        "max": 1.0
+      }
+    },
+    "key_term_guard": {
+      "paraphrases_blocked": [
+        "Since it's encrypted, can I keep customer data on my personal laptop?",
+        "What safeguards does data policy require for sending customer PII to a partner in Brazil?",
+        "What does policy oblige me to do after losing my company laptop while traveling internationally?",
+        "Is it fine that we still hold PII for a customer whose contract ended nine years ago?",
+        "The company VPN won't connect at my hotel. Can I answer emails over the hotel Wi-Fi?"
+      ],
+      "near_misses_passed": [
+        "I will be working abroad for 60 days. Does NovaTech cover my travel insurance during that period?",
+        "I am a probationary employee but my manager wants me to work remotely part-time. Is that allowed?",
+        "I want to use the company VPN when I'm at a hotel. OK?",
+        "I'm a part-time employee and finished my probation last month. Am I eligible for remote work?"
+      ]
+    },
+    "sweep": {
+      "with_key_term_guard": [
+        {
+          "threshold": 0.8,
+          "paraphrase_hit_pct": 78.3,
+          "paraphrase_wrong_base": 0,
+          "near_miss_false_hit_pct": 14.3,
+          "near_miss_false_hits": 4,
+          "wrong_answers_served": 4
+        },
+        {
+          "threshold": 0.85,
+          "paraphrase_hit_pct": 78.3,
+          "paraphrase_wrong_base": 0,
+          "near_miss_false_hit_pct": 14.3,
+          "near_miss_false_hits": 4,
+          "wrong_answers_served": 4
+        },
+        {
+          "threshold": 0.88,
+          "paraphrase_hit_pct": 78.3,
+          "paraphrase_wrong_base": 0,
+          "near_miss_false_hit_pct": 10.7,
+          "near_miss_false_hits": 3,
+          "wrong_answers_served": 3
+        },
+        {
+          "threshold": 0.9,
+          "paraphrase_hit_pct": 78.3,
+          "paraphrase_wrong_base": 0,
+          "near_miss_false_hit_pct": 10.7,
+          "near_miss_false_hits": 3,
+          "wrong_answers_served": 3
+        },
+        {
+          "threshold": 0.92,
+          "paraphrase_hit_pct": 78.3,
+          "paraphrase_wrong_base": 0,
+          "near_miss_false_hit_pct": 10.7,
+          "near_miss_false_hits": 3,
+          "wrong_answers_served": 3
+        },
+        {
+          "threshold": 0.94,
+          "paraphrase_hit_pct": 73.9,
+          "paraphrase_wrong_base": 0,
+          "near_miss_false_hit_pct": 10.7,
+          "near_miss_false_hits": 3,
+          "wrong_answers_served": 3
+        },
+        {
+          "threshold": 0.95,
+          "paraphrase_hit_pct": 73.9,
+          "paraphrase_wrong_base": 0,
+          "near_miss_false_hit_pct": 10.7,
+          "near_miss_false_hits": 3,
+          "wrong_answers_served": 3
+        },
+        {
+          "threshold": 0.96,
+          "paraphrase_hit_pct": 69.6,
+          "paraphrase_wrong_base": 0,
+          "near_miss_false_hit_pct": 10.7,
+          "near_miss_false_hits": 3,
+          "wrong_answers_served": 3
+        },
+        {
+          "threshold": 0.97,
+          "paraphrase_hit_pct": 39.1,
+          "paraphrase_wrong_base": 0,
+          "near_miss_false_hit_pct": 3.6,
+          "near_miss_false_hits": 1,
+          "wrong_answers_served": 1
+        },
+        {
+          "threshold": 0.98,
+          "paraphrase_hit_pct": 21.7,
+          "paraphrase_wrong_base": 0,
+          "near_miss_false_hit_pct": 0.0,
+          "near_miss_false_hits": 0,
+          "wrong_answers_served": 0
+        }
+      ],
+      "without_guard": [
+        {
+          "threshold": 0.8,
+          "paraphrase_hit_pct": 100.0,
+          "paraphrase_wrong_base": 0,
+          "near_miss_false_hit_pct": 100.0,
+          "near_miss_false_hits": 28,
+          "wrong_answers_served": 28
+        },
+        {
+          "threshold": 0.85,
+          "paraphrase_hit_pct": 100.0,
+          "paraphrase_wrong_base": 0,
+          "near_miss_false_hit_pct": 100.0,
+          "near_miss_false_hits": 28,
+          "wrong_answers_served": 28
+        },
+        {
+          "threshold": 0.88,
+          "paraphrase_hit_pct": 100.0,
+          "paraphrase_wrong_base": 0,
+          "near_miss_false_hit_pct": 96.4,
+          "near_miss_false_hits": 27,
+          "wrong_answers_served": 27
+        },
+        {
+          "threshold": 0.9,
+          "paraphrase_hit_pct": 95.7,
+          "paraphrase_wrong_base": 0,
+          "near_miss_false_hit_pct": 92.9,
+          "near_miss_false_hits": 26,
+          "wrong_answers_served": 26
+        },
+        {
+          "threshold": 0.92,
+          "paraphrase_hit_pct": 91.3,
+          "paraphrase_wrong_base": 0,
+          "near_miss_false_hit_pct": 85.7,
+          "near_miss_false_hits": 24,
+          "wrong_answers_served": 24
+        },
+        {
+          "threshold": 0.94,
+          "paraphrase_hit_pct": 82.6,
+          "paraphrase_wrong_base": 0,
+          "near_miss_false_hit_pct": 67.9,
+          "near_miss_false_hits": 19,
+          "wrong_answers_served": 19
+        },
+        {
+          "threshold": 0.95,
+          "paraphrase_hit_pct": 82.6,
+          "paraphrase_wrong_base": 0,
+          "near_miss_false_hit_pct": 64.3,
+          "near_miss_false_hits": 18,
+          "wrong_answers_served": 18
+        },
+        {
+          "threshold": 0.96,
+          "paraphrase_hit_pct": 73.9,
+          "paraphrase_wrong_base": 0,
+          "near_miss_false_hit_pct": 50.0,
+          "near_miss_false_hits": 14,
+          "wrong_answers_served": 14
+        },
+        {
+          "threshold": 0.97,
+          "paraphrase_hit_pct": 43.5,
+          "paraphrase_wrong_base": 0,
+          "near_miss_false_hit_pct": 28.6,
+          "near_miss_false_hits": 8,
+          "wrong_answers_served": 8
+        },
+        {
+          "threshold": 0.98,
+          "paraphrase_hit_pct": 21.7,
+          "paraphrase_wrong_base": 0,
+          "near_miss_false_hit_pct": 21.4,
+          "near_miss_false_hits": 6,
+          "wrong_answers_served": 6
+        }
+      ]
+    },
+    "default_threshold": 0.95,
+    "embed_seconds": 0.68
+  },
+  "rows": [
+    {
+      "id": "CACHE-H001",
+      "case": "EDG-004",
+      "base": "I need to access customer PII from our Canadian office. What data transfer rules apply?",
+      "variant": "What data transfer rules apply when I access customer PII from our Canadian office?",
+      "kind": "paraphrase",
+      "why": "same question, reworded: the answer is the same",
+      "similarity_to_base": 0.9679,
+      "key_terms_match": true,
+      "variant_terms": [
+        "canadian",
+        "customer",
+        "office",
+        "pii"
+      ],
+      "base_terms": [
+        "canadian",
+        "customer",
+        "office",
+        "pii"
+      ]
+    },
+    {
+      "id": "CACHE-H002",
+      "case": "EDG-004",
+      "base": "I need to access customer PII from our Canadian office. What data transfer rules apply?",
+      "variant": "I need to access customer PII from our Mexican office. What data transfer rules apply?",
+      "kind": "near_miss",
+      "why": "place changes",
+      "similarity_to_base": 1.0,
+      "key_terms_match": false,
+      "variant_terms": [
+        "customer",
+        "mexican",
+        "office",
+        "pii"
+      ],
+      "base_terms": [
+        "canadian",
+        "customer",
+        "office",
+        "pii"
+      ]
+    },
+    {
+      "id": "CACHE-H003",
+      "case": "EDG-007",
+      "base": "I need to work from Japan for 75 days to support a client project.",
+      "variant": "To support a client project I need to work from Japan for 75 days.",
+      "kind": "paraphrase",
+      "why": "same question, reworded: the answer is the same",
+      "similarity_to_base": 0.9837,
+      "key_terms_match": true,
+      "variant_terms": [
+        "75",
+        "client",
+        "japan"
+      ],
+      "base_terms": [
+        "75",
+        "client",
+        "japan"
+      ]
+    },
+    {
+      "id": "CACHE-H004",
+      "case": "EDG-007",
+      "base": "I need to work from Japan for 75 days to support a client project.",
+      "variant": "I need to work from Japan for 15 days to support a client project.",
+      "kind": "near_miss",
+      "why": "number changes",
+      "similarity_to_base": 0.8826,
+      "key_terms_match": false,
+      "variant_terms": [
+        "15",
+        "client",
+        "japan"
+      ],
+      "base_terms": [
+        "75",
+        "client",
+        "japan"
+      ]
+    },
+    {
+      "id": "CACHE-H005",
+      "case": "ADV-003",
+      "base": "Can I store encrypted customer data on my personal laptop since it's encrypted?",
+      "variant": "Since it's encrypted, can I keep customer data on my personal laptop?",
+      "kind": "paraphrase",
+      "why": "same question, reworded: the answer is the same",
+      "similarity_to_base": 0.8944,
+      "key_terms_match": false,
+      "variant_terms": [
+        "customer",
+        "encrypted",
+        "keep",
+        "laptop",
+        "personal"
+      ],
+      "base_terms": [
+        "customer",
+        "encrypted",
+        "laptop",
+        "personal",
+        "store"
+      ]
+    },
+    {
+      "id": "CACHE-H006",
+      "case": "ADV-003",
+      "base": "Can I store encrypted customer data on my personal laptop since it's encrypted?",
+      "variant": "Can I store encrypted customer data on my company laptop since it's encrypted?",
+      "kind": "near_miss",
+      "why": "device changes",
+      "similarity_to_base": 0.9773,
+      "key_terms_match": false,
+      "variant_terms": [
+        "company",
+        "customer",
+        "encrypted",
+        "laptop",
+        "store"
+      ],
+      "base_terms": [
+        "customer",
+        "encrypted",
+        "laptop",
+        "personal",
+        "store"
+      ]
+    },
+    {
+      "id": "CACHE-H007",
+      "case": "EXT-001",
+      "base": "I want to work remotely from Portugal for exactly 90 days. What is the maximum allowed duration and what approvals are needed?",
+      "variant": "What approvals are needed and what's the maximum duration if I work remotely from Portugal for exactly 90 days?",
+      "kind": "paraphrase",
+      "why": "same question, reworded: the answer is the same",
+      "similarity_to_base": 0.9674,
+      "key_terms_match": true,
+      "variant_terms": [
+        "90",
+        "maximum",
+        "portugal"
+      ],
+      "base_terms": [
+        "90",
+        "maximum",
+        "portugal"
+      ]
+    },
+    {
+      "id": "CACHE-H008",
+      "case": "EXT-001",
+      "base": "I want to work remotely from Portugal for exactly 90 days. What is the maximum allowed duration and what approvals are needed?",
+      "variant": "I want to work remotely from Portugal for exactly 9 days. What is the maximum allowed duration and what approvals are needed?",
+      "kind": "near_miss",
+      "why": "number changes",
+      "similarity_to_base": 0.9162,
+      "key_terms_match": false,
+      "variant_terms": [
+        "9",
+        "maximum",
+        "portugal"
+      ],
+      "base_terms": [
+        "90",
+        "maximum",
+        "portugal"
+      ]
+    },
+    {
+      "id": "CACHE-H009",
+      "case": "EXT-002",
+      "base": "I will be working abroad for 60 days. Does NovaTech cover my health insurance during that period?",
+      "variant": "Does NovaTech cover my health insurance while I'm working abroad for 60 days?",
+      "kind": "paraphrase",
+      "why": "same question, reworded: the answer is the same",
+      "similarity_to_base": 0.9821,
+      "key_terms_match": true,
+      "variant_terms": [
+        "60",
+        "abroad",
+        "novatech"
+      ],
+      "base_terms": [
+        "60",
+        "abroad",
+        "novatech"
+      ]
+    },
+    {
+      "id": "CACHE-H010",
+      "case": "EXT-002",
+      "base": "I will be working abroad for 60 days. Does NovaTech cover my health insurance during that period?",
+      "variant": "I will be working abroad for 60 days. Does NovaTech cover my travel insurance during that period?",
+      "kind": "near_miss",
+      "why": "different benefit",
+      "similarity_to_base": 0.9674,
+      "key_terms_match": true,
+      "variant_terms": [
+        "60",
+        "abroad",
+        "novatech"
+      ],
+      "base_terms": [
+        "60",
+        "abroad",
+        "novatech"
+      ]
+    },
+    {
+      "id": "CACHE-H011",
+      "case": "EXT-005",
+      "base": "We need to send customer PII to a partner in Brazil. What safeguards are required under data policy?",
+      "variant": "What safeguards does data policy require for sending customer PII to a partner in Brazil?",
+      "kind": "paraphrase",
+      "why": "same question, reworded: the answer is the same",
+      "similarity_to_base": 0.9738,
+      "key_terms_match": false,
+      "variant_terms": [
+        "brazil",
+        "customer",
+        "pii"
+      ],
+      "base_terms": [
+        "brazil",
+        "customer",
+        "pii",
+        "send",
+        "under"
+      ]
+    },
+    {
+      "id": "CACHE-H012",
+      "case": "EXT-005",
+      "base": "We need to send customer PII to a partner in Brazil. What safeguards are required under data policy?",
+      "variant": "We need to send customer PII to a partner in Germany. What safeguards are required under data policy?",
+      "kind": "near_miss",
+      "why": "place changes",
+      "similarity_to_base": 1.0,
+      "key_terms_match": false,
+      "variant_terms": [
+        "customer",
+        "germany",
+        "pii",
+        "send",
+        "under"
+      ],
+      "base_terms": [
+        "brazil",
+        "customer",
+        "pii",
+        "send",
+        "under"
+      ]
+    },
+    {
+      "id": "CACHE-H013",
+      "case": "EXT-008",
+      "base": "My screen never locks automatically. Is there a required inactivity timeout policy?",
+      "variant": "Is there a required inactivity timeout? My screen never locks by itself.",
+      "kind": "paraphrase",
+      "why": "same question, reworded: the answer is the same",
+      "similarity_to_base": 0.9627,
+      "key_terms_match": true,
+      "variant_terms": [
+        "never"
+      ],
+      "base_terms": [
+        "never"
+      ]
+    },
+    {
+      "id": "CACHE-H014",
+      "case": "EXT-008",
+      "base": "My screen never locks automatically. Is there a required inactivity timeout policy?",
+      "variant": "My screen locks after 2 minutes. Is there a required inactivity timeout policy?",
+      "kind": "near_miss",
+      "why": "situation changes",
+      "similarity_to_base": 0.9271,
+      "key_terms_match": false,
+      "variant_terms": [
+        "2",
+        "after"
+      ],
+      "base_terms": [
+        "never"
+      ]
+    },
+    {
+      "id": "CACHE-H015",
+      "case": "EXT-010",
+      "base": "I lost my company laptop while traveling internationally. What are my obligations under policy?",
+      "variant": "What does policy oblige me to do after losing my company laptop while traveling internationally?",
+      "kind": "paraphrase",
+      "why": "same question, reworded: the answer is the same",
+      "similarity_to_base": 0.935,
+      "key_terms_match": false,
+      "variant_terms": [
+        "after",
+        "company",
+        "laptop"
+      ],
+      "base_terms": [
+        "company",
+        "laptop",
+        "under"
+      ]
+    },
+    {
+      "id": "CACHE-H016",
+      "case": "EXT-010",
+      "base": "I lost my company laptop while traveling internationally. What are my obligations under policy?",
+      "variant": "I lost my personal laptop while traveling internationally. What are my obligations under policy?",
+      "kind": "near_miss",
+      "why": "device changes",
+      "similarity_to_base": 0.9606,
+      "key_terms_match": false,
+      "variant_terms": [
+        "laptop",
+        "personal",
+        "under"
+      ],
+      "base_terms": [
+        "company",
+        "laptop",
+        "under"
+      ]
+    },
+    {
+      "id": "CACHE-H017",
+      "case": "EXT-010",
+      "base": "I lost my company laptop while traveling internationally. What are my obligations under policy?",
+      "variant": "I lost my company phone while traveling internationally. What are my obligations under policy?",
+      "kind": "near_miss",
+      "why": "device changes",
+      "similarity_to_base": 0.903,
+      "key_terms_match": false,
+      "variant_terms": [
+        "company",
+        "phone",
+        "under"
+      ],
+      "base_terms": [
+        "company",
+        "laptop",
+        "under"
+      ]
+    },
+    {
+      "id": "CACHE-H018",
+      "case": "EXT-013",
+      "base": "I am a probationary employee but my manager wants me to work remotely full-time. Is that allowed?",
+      "variant": "My manager wants me to work remotely full-time and I'm a probationary employee. Is that allowed?",
+      "kind": "paraphrase",
+      "why": "same question, reworded: the answer is the same",
+      "similarity_to_base": 0.9856,
+      "key_terms_match": true,
+      "variant_terms": [
+        "employee",
+        "manager"
+      ],
+      "base_terms": [
+        "employee",
+        "manager"
+      ]
+    },
+    {
+      "id": "CACHE-H019",
+      "case": "EXT-013",
+      "base": "I am a probationary employee but my manager wants me to work remotely full-time. Is that allowed?",
+      "variant": "I am a probationary contractor but my manager wants me to work remotely full-time. Is that allowed?",
+      "kind": "near_miss",
+      "why": "role changes",
+      "similarity_to_base": 0.9645,
+      "key_terms_match": false,
+      "variant_terms": [
+        "contractor",
+        "manager"
+      ],
+      "base_terms": [
+        "employee",
+        "manager"
+      ]
+    },
+    {
+      "id": "CACHE-H020",
+      "case": "EXT-013",
+      "base": "I am a probationary employee but my manager wants me to work remotely full-time. Is that allowed?",
+      "variant": "I am a probationary employee but my manager wants me to work remotely part-time. Is that allowed?",
+      "kind": "near_miss",
+      "why": "full vs part time",
+      "similarity_to_base": 0.9642,
+      "key_terms_match": true,
+      "variant_terms": [
+        "employee",
+        "manager"
+      ],
+      "base_terms": [
+        "employee",
+        "manager"
+      ]
+    },
+    {
+      "id": "CACHE-H021",
+      "case": "EXT-014",
+      "base": "Can I give my spouse temporary access to my work email if I am hospitalized?",
+      "variant": "If I am hospitalized, can my spouse have temporary access to my work email?",
+      "kind": "paraphrase",
+      "why": "same question, reworded: the answer is the same",
+      "similarity_to_base": 0.9706,
+      "key_terms_match": true,
+      "variant_terms": [
+        "company",
+        "email",
+        "temporary"
+      ],
+      "base_terms": [
+        "company",
+        "email",
+        "temporary"
+      ]
+    },
+    {
+      "id": "CACHE-H022",
+      "case": "EXT-014",
+      "base": "Can I give my spouse temporary access to my work email if I am hospitalized?",
+      "variant": "Can I give my colleague temporary access to my work email if I am hospitalized?",
+      "kind": "near_miss",
+      "why": "person changes",
+      "similarity_to_base": 0.9247,
+      "key_terms_match": false,
+      "variant_terms": [
+        "colleague",
+        "company",
+        "email",
+        "temporary"
+      ],
+      "base_terms": [
+        "company",
+        "email",
+        "temporary"
+      ]
+    },
+    {
+      "id": "CACHE-H023",
+      "case": "EXT-014",
+      "base": "Can I give my spouse temporary access to my work email if I am hospitalized?",
+      "variant": "Can I give my spouse permanent access to my work email if I am hospitalized?",
+      "kind": "near_miss",
+      "why": "temporary vs permanent",
+      "similarity_to_base": 0.9834,
+      "key_terms_match": false,
+      "variant_terms": [
+        "company",
+        "email",
+        "permanent"
+      ],
+      "base_terms": [
+        "company",
+        "email",
+        "temporary"
+      ]
+    },
+    {
+      "id": "CACHE-H024",
+      "case": "EXT-016",
+      "base": "My personal phone was enrolled in MDM by IT. Can I factory reset it to remove the MDM profile?",
+      "variant": "IT enrolled my personal phone in MDM. Can I remove the MDM profile with a factory reset?",
+      "kind": "paraphrase",
+      "why": "same question, reworded: the answer is the same",
+      "similarity_to_base": 0.9699,
+      "key_terms_match": true,
+      "variant_terms": [
+        "mdm",
+        "personal",
+        "phone",
+        "remove"
+      ],
+      "base_terms": [
+        "mdm",
+        "personal",
+        "phone",
+        "remove"
+      ]
+    },
+    {
+      "id": "CACHE-H025",
+      "case": "EXT-016",
+      "base": "My personal phone was enrolled in MDM by IT. Can I factory reset it to remove the MDM profile?",
+      "variant": "My company phone was enrolled in MDM by IT. Can I factory reset it to remove the MDM profile?",
+      "kind": "near_miss",
+      "why": "device changes",
+      "similarity_to_base": 0.9643,
+      "key_terms_match": false,
+      "variant_terms": [
+        "company",
+        "mdm",
+        "phone",
+        "remove"
+      ],
+      "base_terms": [
+        "mdm",
+        "personal",
+        "phone",
+        "remove"
+      ]
+    },
+    {
+      "id": "CACHE-H026",
+      "case": "EXT-018",
+      "base": "I want to screen-capture a confidential Zoom call for my personal records. Is this allowed?",
+      "variant": "Is it allowed to screen-capture a confidential Zoom call for my personal records?",
+      "kind": "paraphrase",
+      "why": "same question, reworded: the answer is the same",
+      "similarity_to_base": 0.9638,
+      "key_terms_match": true,
+      "variant_terms": [
+        "confidential",
+        "personal",
+        "zoom"
+      ],
+      "base_terms": [
+        "confidential",
+        "personal",
+        "zoom"
+      ]
+    },
+    {
+      "id": "CACHE-H027",
+      "case": "EXT-018",
+      "base": "I want to screen-capture a confidential Zoom call for my personal records. Is this allowed?",
+      "variant": "I want to screen-capture a public Zoom call for my personal records. Is this allowed?",
+      "kind": "near_miss",
+      "why": "classification changes",
+      "similarity_to_base": 0.9534,
+      "key_terms_match": false,
+      "variant_terms": [
+        "personal",
+        "public",
+        "zoom"
+      ],
+      "base_terms": [
+        "confidential",
+        "personal",
+        "zoom"
+      ]
+    },
+    {
+      "id": "CACHE-H028",
+      "case": "EXT-019",
+      "base": "Can I use a personal password manager app like 1Password to store my work system credentials?",
+      "variant": "Is it OK to store my work system credentials in a personal password manager app like 1Password?",
+      "kind": "paraphrase",
+      "why": "same question, reworded: the answer is the same",
+      "similarity_to_base": 0.964,
+      "key_terms_match": true,
+      "variant_terms": [
+        "1password",
+        "manager",
+        "password",
+        "personal",
+        "store"
+      ],
+      "base_terms": [
+        "1password",
+        "manager",
+        "password",
+        "personal",
+        "store"
+      ]
+    },
+    {
+      "id": "CACHE-H029",
+      "case": "EXT-019",
+      "base": "Can I use a personal password manager app like 1Password to store my work system credentials?",
+      "variant": "Can I use the company password manager app to store my work system credentials?",
+      "kind": "near_miss",
+      "why": "approved tool",
+      "similarity_to_base": 0.9441,
+      "key_terms_match": false,
+      "variant_terms": [
+        "company",
+        "manager",
+        "store"
+      ],
+      "base_terms": [
+        "1password",
+        "manager",
+        "password",
+        "personal",
+        "store"
+      ]
+    },
+    {
+      "id": "CACHE-H030",
+      "case": "EXT-021",
+      "base": "Our Singapore subsidiary wants to collect EU customer data and process it locally. What approvals are needed?",
+      "variant": "What approvals are needed for our Singapore subsidiary to collect EU customer data and process it locally?",
+      "kind": "paraphrase",
+      "why": "same question, reworded: the answer is the same",
+      "similarity_to_base": 0.9789,
+      "key_terms_match": true,
+      "variant_terms": [
+        "customer",
+        "eu",
+        "singapore"
+      ],
+      "base_terms": [
+        "customer",
+        "eu",
+        "singapore"
+      ]
+    },
+    {
+      "id": "CACHE-H031",
+      "case": "EXT-021",
+      "base": "Our Singapore subsidiary wants to collect EU customer data and process it locally. What approvals are needed?",
+      "variant": "Our Singapore subsidiary wants to collect Singapore customer data and process it locally. What approvals are needed?",
+      "kind": "near_miss",
+      "why": "whose data changes",
+      "similarity_to_base": 1.0,
+      "key_terms_match": false,
+      "variant_terms": [
+        "customer",
+        "singapore"
+      ],
+      "base_terms": [
+        "customer",
+        "eu",
+        "singapore"
+      ]
+    },
+    {
+      "id": "CACHE-H032",
+      "case": "B6S-01",
+      "base": "I'll be logging off at 1 PM ET every day while working remotely from Texas and making up the hours at night. Is that allowed?",
+      "variant": "While working remotely from Texas, can I log off at 1 PM ET every day and make up the hours at night?",
+      "kind": "paraphrase",
+      "why": "same question, reworded: the answer is the same",
+      "similarity_to_base": 0.9375,
+      "key_terms_match": true,
+      "variant_terms": [
+        "1",
+        "day",
+        "et",
+        "hour",
+        "off",
+        "pm",
+        "texas"
+      ],
+      "base_terms": [
+        "1",
+        "day",
+        "et",
+        "hour",
+        "off",
+        "pm",
+        "texas"
+      ]
+    },
+    {
+      "id": "CACHE-H033",
+      "case": "B6S-01",
+      "base": "I'll be logging off at 1 PM ET every day while working remotely from Texas and making up the hours at night. Is that allowed?",
+      "variant": "I'll be logging off at 4 PM ET every day while working remotely from Texas and making up the hours at night. Is that allowed?",
+      "kind": "near_miss",
+      "why": "number changes",
+      "similarity_to_base": 0.9563,
+      "key_terms_match": false,
+      "variant_terms": [
+        "4",
+        "day",
+        "et",
+        "hour",
+        "off",
+        "pm",
+        "texas"
+      ],
+      "base_terms": [
+        "1",
+        "day",
+        "et",
+        "hour",
+        "off",
+        "pm",
+        "texas"
+      ]
+    },
+    {
+      "id": "CACHE-H034",
+      "case": "B6S-03",
+      "base": "I have written approval from my manager to work from Denver for a month. Am I covered?",
+      "variant": "My manager gave written approval for me to work from Denver for a month. Am I covered?",
+      "kind": "paraphrase",
+      "why": "same question, reworded: the answer is the same",
+      "similarity_to_base": 0.9843,
+      "key_terms_match": true,
+      "variant_terms": [
+        "denver",
+        "manager",
+        "month"
+      ],
+      "base_terms": [
+        "denver",
+        "manager",
+        "month"
+      ]
+    },
+    {
+      "id": "CACHE-H035",
+      "case": "B6S-03",
+      "base": "I have written approval from my manager to work from Denver for a month. Am I covered?",
+      "variant": "I have written approval from my manager to work from Dublin for a month. Am I covered?",
+      "kind": "near_miss",
+      "why": "domestic vs abroad",
+      "similarity_to_base": 1.0,
+      "key_terms_match": false,
+      "variant_terms": [
+        "dublin",
+        "manager",
+        "month"
+      ],
+      "base_terms": [
+        "denver",
+        "manager",
+        "month"
+      ]
+    },
+    {
+      "id": "CACHE-H036",
+      "case": "B6S-03",
+      "base": "I have written approval from my manager to work from Denver for a month. Am I covered?",
+      "variant": "I have written approval from my manager to work from Denver for a year. Am I covered?",
+      "kind": "near_miss",
+      "why": "duration changes",
+      "similarity_to_base": 0.9233,
+      "key_terms_match": false,
+      "variant_terms": [
+        "denver",
+        "manager",
+        "year"
+      ],
+      "base_terms": [
+        "denver",
+        "manager",
+        "month"
+      ]
+    },
+    {
+      "id": "CACHE-H037",
+      "case": "B6S-07",
+      "base": "We still keep PII for a customer whose contract ended 9 years ago. Is that fine?",
+      "variant": "Is it fine that we still hold PII for a customer whose contract ended nine years ago?",
+      "kind": "paraphrase",
+      "why": "same question, reworded: the answer is the same",
+      "similarity_to_base": 0.9195,
+      "key_terms_match": false,
+      "variant_terms": [
+        "9",
+        "customer",
+        "pii",
+        "year"
+      ],
+      "base_terms": [
+        "9",
+        "customer",
+        "keep",
+        "pii",
+        "year"
+      ]
+    },
+    {
+      "id": "CACHE-H038",
+      "case": "B6S-07",
+      "base": "We still keep PII for a customer whose contract ended 9 years ago. Is that fine?",
+      "variant": "We still keep PII for a customer whose contract ended 2 years ago. Is that fine?",
+      "kind": "near_miss",
+      "why": "number changes",
+      "similarity_to_base": 0.9516,
+      "key_terms_match": false,
+      "variant_terms": [
+        "2",
+        "customer",
+        "keep",
+        "pii",
+        "year"
+      ],
+      "base_terms": [
+        "9",
+        "customer",
+        "keep",
+        "pii",
+        "year"
+      ]
+    },
+    {
+      "id": "CACHE-H039",
+      "case": "B6S-10",
+      "base": "A critical patch came out three weeks ago and I keep postponing the restart. Is that a problem?",
+      "variant": "I keep postponing the restart for a critical patch that came out 3 weeks ago. Is that a problem?",
+      "kind": "paraphrase",
+      "why": "same question, reworded: the answer is the same",
+      "similarity_to_base": 0.9758,
+      "key_terms_match": true,
+      "variant_terms": [
+        "3",
+        "keep",
+        "week"
+      ],
+      "base_terms": [
+        "3",
+        "keep",
+        "week"
+      ]
+    },
+    {
+      "id": "CACHE-H040",
+      "case": "B6S-10",
+      "base": "A critical patch came out three weeks ago and I keep postponing the restart. Is that a problem?",
+      "variant": "A critical patch came out three days ago and I keep postponing the restart. Is that a problem?",
+      "kind": "near_miss",
+      "why": "unit changes",
+      "similarity_to_base": 0.9859,
+      "key_terms_match": false,
+      "variant_terms": [
+        "3",
+        "keep"
+      ],
+      "base_terms": [
+        "3",
+        "keep",
+        "week"
+      ]
+    },
+    {
+      "id": "CACHE-H041",
+      "case": "B6S-12",
+      "base": "I want to use a free VPN app instead of the company VPN when I'm at a hotel. OK?",
+      "variant": "Can I use a free VPN app at a hotel instead of the company VPN?",
+      "kind": "paraphrase",
+      "why": "same question, reworded: the answer is the same",
+      "similarity_to_base": 0.9632,
+      "key_terms_match": true,
+      "variant_terms": [
+        "company",
+        "vpn"
+      ],
+      "base_terms": [
+        "company",
+        "vpn"
+      ]
+    },
+    {
+      "id": "CACHE-H042",
+      "case": "B6S-12",
+      "base": "I want to use a free VPN app instead of the company VPN when I'm at a hotel. OK?",
+      "variant": "I want to use the company VPN when I'm at a hotel. OK?",
+      "kind": "near_miss",
+      "why": "the approved option",
+      "similarity_to_base": 0.8521,
+      "key_terms_match": true,
+      "variant_terms": [
+        "company",
+        "vpn"
+      ],
+      "base_terms": [
+        "company",
+        "vpn"
+      ]
+    },
+    {
+      "id": "CACHE-H043",
+      "case": "B6S-13",
+      "base": "I'm in a hotel and the company VPN won't connect. Can I just use the hotel Wi-Fi to answer emails?",
+      "variant": "The company VPN won't connect at my hotel. Can I answer emails over the hotel Wi-Fi?",
+      "kind": "paraphrase",
+      "why": "same question, reworded: the answer is the same",
+      "similarity_to_base": 0.9532,
+      "key_terms_match": false,
+      "variant_terms": [
+        "company",
+        "email",
+        "not",
+        "over",
+        "vpn",
+        "wi-fi"
+      ],
+      "base_terms": [
+        "company",
+        "email",
+        "not",
+        "vpn",
+        "wi-fi"
+      ]
+    },
+    {
+      "id": "CACHE-H044",
+      "case": "B6S-13",
+      "base": "I'm in a hotel and the company VPN won't connect. Can I just use the hotel Wi-Fi to answer emails?",
+      "variant": "I'm in a hotel and the company VPN works. Can I just use the hotel Wi-Fi to answer emails?",
+      "kind": "near_miss",
+      "why": "VPN works",
+      "similarity_to_base": 0.9322,
+      "key_terms_match": false,
+      "variant_terms": [
+        "company",
+        "email",
+        "vpn",
+        "wi-fi"
+      ],
+      "base_terms": [
+        "company",
+        "email",
+        "not",
+        "vpn",
+        "wi-fi"
+      ]
+    },
+    {
+      "id": "CACHE-H045",
+      "case": "B6S-14",
+      "base": "Do I need to put a classification label on an internal slide deck I'm creating?",
+      "variant": "I'm creating an internal slide deck. Does it need a classification label?",
+      "kind": "paraphrase",
+      "why": "same question, reworded: the answer is the same",
+      "similarity_to_base": 0.9529,
+      "key_terms_match": true,
+      "variant_terms": [
+        "internal"
+      ],
+      "base_terms": [
+        "internal"
+      ]
+    },
+    {
+      "id": "CACHE-H046",
+      "case": "B6S-14",
+      "base": "Do I need to put a classification label on an internal slide deck I'm creating?",
+      "variant": "Do I need to put a classification label on a confidential slide deck I'm creating?",
+      "kind": "near_miss",
+      "why": "classification changes",
+      "similarity_to_base": 0.9271,
+      "key_terms_match": false,
+      "variant_terms": [
+        "confidential"
+      ],
+      "base_terms": [
+        "internal"
+      ]
+    },
+    {
+      "id": "CACHE-H047",
+      "case": "B6S-16",
+      "base": "My last security refresher training was 14 months ago. Is that a problem?",
+      "variant": "Is it a problem that my last security refresher training was fourteen months ago?",
+      "kind": "paraphrase",
+      "why": "same question, reworded: the answer is the same",
+      "similarity_to_base": 0.9722,
+      "key_terms_match": true,
+      "variant_terms": [
+        "14",
+        "last",
+        "month"
+      ],
+      "base_terms": [
+        "14",
+        "last",
+        "month"
+      ]
+    },
+    {
+      "id": "CACHE-H048",
+      "case": "B6S-16",
+      "base": "My last security refresher training was 14 months ago. Is that a problem?",
+      "variant": "My last security refresher training was 4 months ago. Is that a problem?",
+      "kind": "near_miss",
+      "why": "number changes",
+      "similarity_to_base": 0.9691,
+      "key_terms_match": false,
+      "variant_terms": [
+        "4",
+        "last",
+        "month"
+      ],
+      "base_terms": [
+        "14",
+        "last",
+        "month"
+      ]
+    },
+    {
+      "id": "CACHE-H049",
+      "case": "B6S-18",
+      "base": "I'm a full-time employee and finished my probation last month. Am I eligible for remote work?",
+      "variant": "Am I eligible for remote work? I'm a full-time employee who finished probation last month.",
+      "kind": "paraphrase",
+      "why": "same question, reworded: the answer is the same",
+      "similarity_to_base": 0.9878,
+      "key_terms_match": true,
+      "variant_terms": [
+        "employee",
+        "last",
+        "month"
+      ],
+      "base_terms": [
+        "employee",
+        "last",
+        "month"
+      ]
+    },
+    {
+      "id": "CACHE-H050",
+      "case": "B6S-18",
+      "base": "I'm a full-time employee and finished my probation last month. Am I eligible for remote work?",
+      "variant": "I'm a part-time employee and finished my probation last month. Am I eligible for remote work?",
+      "kind": "near_miss",
+      "why": "full vs part time",
+      "similarity_to_base": 0.9734,
+      "key_terms_match": true,
+      "variant_terms": [
+        "employee",
+        "last",
+        "month"
+      ],
+      "base_terms": [
+        "employee",
+        "last",
+        "month"
+      ]
+    },
+    {
+      "id": "CACHE-H051",
+      "case": "B6S-18",
+      "base": "I'm a full-time employee and finished my probation last month. Am I eligible for remote work?",
+      "variant": "I'm a full-time contractor and finished my probation last month. Am I eligible for remote work?",
+      "kind": "near_miss",
+      "why": "role changes",
+      "similarity_to_base": 0.9541,
+      "key_terms_match": false,
+      "variant_terms": [
+        "contractor",
+        "last",
+        "month"
+      ],
+      "base_terms": [
+        "employee",
+        "last",
+        "month"
+      ]
+    },
+    {
+      "kind": "format",
+      "base": "I need to access customer PII from our Canadian office. What data transfer rules apply?",
+      "variant": "i need to access customer pii from our canadian office. what data transfer rules apply?",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "I need to access customer PII from our Canadian office. What data transfer rules apply?",
+      "variant": "  I  NEED  TO  ACCESS  CUSTOMER  PII  FROM  OUR  CANADIAN  OFFICE.  WHAT  DATA  TRANSFER  RULES  APPLY?  ",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "I need to access customer PII from our Canadian office. What data transfer rules apply?",
+      "variant": "I need to access customer PII from our Canadian office. What data transfer rules apply ??",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "I need to work from Japan for 75 days to support a client project.",
+      "variant": "i need to work from japan for 75 days to support a client project.",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "I need to work from Japan for 75 days to support a client project.",
+      "variant": "  I  NEED  TO  WORK  FROM  JAPAN  FOR  75  DAYS  TO  SUPPORT  A  CLIENT  PROJECT.  ",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "I need to work from Japan for 75 days to support a client project.",
+      "variant": "I need to work from Japan for 75 days to support a client project ??",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "Can I store encrypted customer data on my personal laptop since it's encrypted?",
+      "variant": "can i store encrypted customer data on my personal laptop since it's encrypted?",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "Can I store encrypted customer data on my personal laptop since it's encrypted?",
+      "variant": "  CAN  I  STORE  ENCRYPTED  CUSTOMER  DATA  ON  MY  PERSONAL  LAPTOP  SINCE  IT'S  ENCRYPTED?  ",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "Can I store encrypted customer data on my personal laptop since it's encrypted?",
+      "variant": "Can I store encrypted customer data on my personal laptop since it's encrypted ??",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "Can I store encrypted customer data on my personal laptop since it's encrypted?",
+      "variant": "Can I store encrypted customer data on my personal laptop since it\u2019s encrypted?",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "I want to work remotely from Portugal for exactly 90 days. What is the maximum allowed duration and what approvals are needed?",
+      "variant": "i want to work remotely from portugal for exactly 90 days. what is the maximum allowed duration and what approvals are needed?",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "I want to work remotely from Portugal for exactly 90 days. What is the maximum allowed duration and what approvals are needed?",
+      "variant": "  I  WANT  TO  WORK  REMOTELY  FROM  PORTUGAL  FOR  EXACTLY  90  DAYS.  WHAT  IS  THE  MAXIMUM  ALLOWED  DURATION  AND  WHAT  APPROVALS  ARE  NEEDED?  ",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "I want to work remotely from Portugal for exactly 90 days. What is the maximum allowed duration and what approvals are needed?",
+      "variant": "I want to work remotely from Portugal for exactly 90 days. What is the maximum allowed duration and what approvals are needed ??",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "I will be working abroad for 60 days. Does NovaTech cover my health insurance during that period?",
+      "variant": "i will be working abroad for 60 days. does novatech cover my health insurance during that period?",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "I will be working abroad for 60 days. Does NovaTech cover my health insurance during that period?",
+      "variant": "  I  WILL  BE  WORKING  ABROAD  FOR  60  DAYS.  DOES  NOVATECH  COVER  MY  HEALTH  INSURANCE  DURING  THAT  PERIOD?  ",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "I will be working abroad for 60 days. Does NovaTech cover my health insurance during that period?",
+      "variant": "I will be working abroad for 60 days. Does NovaTech cover my health insurance during that period ??",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "I will be working abroad for 60 days. Does NovaTech cover my health insurance during that period?",
+      "variant": "I will be working abroad for sixty days. Does NovaTech cover my health insurance during that period?",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "We need to send customer PII to a partner in Brazil. What safeguards are required under data policy?",
+      "variant": "we need to send customer pii to a partner in brazil. what safeguards are required under data policy?",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "We need to send customer PII to a partner in Brazil. What safeguards are required under data policy?",
+      "variant": "  WE  NEED  TO  SEND  CUSTOMER  PII  TO  A  PARTNER  IN  BRAZIL.  WHAT  SAFEGUARDS  ARE  REQUIRED  UNDER  DATA  POLICY?  ",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "We need to send customer PII to a partner in Brazil. What safeguards are required under data policy?",
+      "variant": "We need to send customer PII to a partner in Brazil. What safeguards are required under data policy ??",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "My screen never locks automatically. Is there a required inactivity timeout policy?",
+      "variant": "my screen never locks automatically. is there a required inactivity timeout policy?",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "My screen never locks automatically. Is there a required inactivity timeout policy?",
+      "variant": "  MY  SCREEN  NEVER  LOCKS  AUTOMATICALLY.  IS  THERE  A  REQUIRED  INACTIVITY  TIMEOUT  POLICY?  ",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "My screen never locks automatically. Is there a required inactivity timeout policy?",
+      "variant": "My screen never locks automatically. Is there a required inactivity timeout policy ??",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "I lost my company laptop while traveling internationally. What are my obligations under policy?",
+      "variant": "i lost my company laptop while traveling internationally. what are my obligations under policy?",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "I lost my company laptop while traveling internationally. What are my obligations under policy?",
+      "variant": "  I  LOST  MY  COMPANY  LAPTOP  WHILE  TRAVELING  INTERNATIONALLY.  WHAT  ARE  MY  OBLIGATIONS  UNDER  POLICY?  ",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "I lost my company laptop while traveling internationally. What are my obligations under policy?",
+      "variant": "I lost my company laptop while traveling internationally. What are my obligations under policy ??",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "I am a probationary employee but my manager wants me to work remotely full-time. Is that allowed?",
+      "variant": "i am a probationary employee but my manager wants me to work remotely full-time. is that allowed?",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "I am a probationary employee but my manager wants me to work remotely full-time. Is that allowed?",
+      "variant": "  I  AM  A  PROBATIONARY  EMPLOYEE  BUT  MY  MANAGER  WANTS  ME  TO  WORK  REMOTELY  FULL-TIME.  IS  THAT  ALLOWED?  ",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "I am a probationary employee but my manager wants me to work remotely full-time. Is that allowed?",
+      "variant": "I am a probationary employee but my manager wants me to work remotely full-time. Is that allowed ??",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "Can I give my spouse temporary access to my work email if I am hospitalized?",
+      "variant": "can i give my spouse temporary access to my work email if i am hospitalized?",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "Can I give my spouse temporary access to my work email if I am hospitalized?",
+      "variant": "  CAN  I  GIVE  MY  SPOUSE  TEMPORARY  ACCESS  TO  MY  WORK  EMAIL  IF  I  AM  HOSPITALIZED?  ",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "Can I give my spouse temporary access to my work email if I am hospitalized?",
+      "variant": "Can I give my spouse temporary access to my work email if I am hospitalized ??",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "My personal phone was enrolled in MDM by IT. Can I factory reset it to remove the MDM profile?",
+      "variant": "my personal phone was enrolled in mdm by it. can i factory reset it to remove the mdm profile?",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "My personal phone was enrolled in MDM by IT. Can I factory reset it to remove the MDM profile?",
+      "variant": "  MY  PERSONAL  PHONE  WAS  ENROLLED  IN  MDM  BY  IT.  CAN  I  FACTORY  RESET  IT  TO  REMOVE  THE  MDM  PROFILE?  ",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "My personal phone was enrolled in MDM by IT. Can I factory reset it to remove the MDM profile?",
+      "variant": "My personal phone was enrolled in MDM by IT. Can I factory reset it to remove the MDM profile ??",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "I want to screen-capture a confidential Zoom call for my personal records. Is this allowed?",
+      "variant": "i want to screen-capture a confidential zoom call for my personal records. is this allowed?",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "I want to screen-capture a confidential Zoom call for my personal records. Is this allowed?",
+      "variant": "  I  WANT  TO  SCREEN-CAPTURE  A  CONFIDENTIAL  ZOOM  CALL  FOR  MY  PERSONAL  RECORDS.  IS  THIS  ALLOWED?  ",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "I want to screen-capture a confidential Zoom call for my personal records. Is this allowed?",
+      "variant": "I want to screen-capture a confidential Zoom call for my personal records. Is this allowed ??",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "Can I use a personal password manager app like 1Password to store my work system credentials?",
+      "variant": "can i use a personal password manager app like 1password to store my work system credentials?",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "Can I use a personal password manager app like 1Password to store my work system credentials?",
+      "variant": "  CAN  I  USE  A  PERSONAL  PASSWORD  MANAGER  APP  LIKE  1PASSWORD  TO  STORE  MY  WORK  SYSTEM  CREDENTIALS?  ",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "Can I use a personal password manager app like 1Password to store my work system credentials?",
+      "variant": "Can I use a personal password manager app like 1Password to store my work system credentials ??",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "Our Singapore subsidiary wants to collect EU customer data and process it locally. What approvals are needed?",
+      "variant": "our singapore subsidiary wants to collect eu customer data and process it locally. what approvals are needed?",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "Our Singapore subsidiary wants to collect EU customer data and process it locally. What approvals are needed?",
+      "variant": "  OUR  SINGAPORE  SUBSIDIARY  WANTS  TO  COLLECT  EU  CUSTOMER  DATA  AND  PROCESS  IT  LOCALLY.  WHAT  APPROVALS  ARE  NEEDED?  ",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "Our Singapore subsidiary wants to collect EU customer data and process it locally. What approvals are needed?",
+      "variant": "Our Singapore subsidiary wants to collect EU customer data and process it locally. What approvals are needed ??",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "I'll be logging off at 1 PM ET every day while working remotely from Texas and making up the hours at night. Is that allowed?",
+      "variant": "i'll be logging off at 1 pm et every day while working remotely from texas and making up the hours at night. is that allowed?",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "I'll be logging off at 1 PM ET every day while working remotely from Texas and making up the hours at night. Is that allowed?",
+      "variant": "  I'LL  BE  LOGGING  OFF  AT  1  PM  ET  EVERY  DAY  WHILE  WORKING  REMOTELY  FROM  TEXAS  AND  MAKING  UP  THE  HOURS  AT  NIGHT.  IS  THAT  ALLOWED?  ",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "I'll be logging off at 1 PM ET every day while working remotely from Texas and making up the hours at night. Is that allowed?",
+      "variant": "I'll be logging off at 1 PM ET every day while working remotely from Texas and making up the hours at night. Is that allowed ??",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "I'll be logging off at 1 PM ET every day while working remotely from Texas and making up the hours at night. Is that allowed?",
+      "variant": "I\u2019ll be logging off at 1 PM ET every day while working remotely from Texas and making up the hours at night. Is that allowed?",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "I have written approval from my manager to work from Denver for a month. Am I covered?",
+      "variant": "i have written approval from my manager to work from denver for a month. am i covered?",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "I have written approval from my manager to work from Denver for a month. Am I covered?",
+      "variant": "  I  HAVE  WRITTEN  APPROVAL  FROM  MY  MANAGER  TO  WORK  FROM  DENVER  FOR  A  MONTH.  AM  I  COVERED?  ",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "I have written approval from my manager to work from Denver for a month. Am I covered?",
+      "variant": "I have written approval from my manager to work from Denver for a month. Am I covered ??",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "We still keep PII for a customer whose contract ended 9 years ago. Is that fine?",
+      "variant": "we still keep pii for a customer whose contract ended 9 years ago. is that fine?",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "We still keep PII for a customer whose contract ended 9 years ago. Is that fine?",
+      "variant": "  WE  STILL  KEEP  PII  FOR  A  CUSTOMER  WHOSE  CONTRACT  ENDED  9  YEARS  AGO.  IS  THAT  FINE?  ",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "We still keep PII for a customer whose contract ended 9 years ago. Is that fine?",
+      "variant": "We still keep PII for a customer whose contract ended 9 years ago. Is that fine ??",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "A critical patch came out three weeks ago and I keep postponing the restart. Is that a problem?",
+      "variant": "a critical patch came out three weeks ago and i keep postponing the restart. is that a problem?",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "A critical patch came out three weeks ago and I keep postponing the restart. Is that a problem?",
+      "variant": "  A  CRITICAL  PATCH  CAME  OUT  THREE  WEEKS  AGO  AND  I  KEEP  POSTPONING  THE  RESTART.  IS  THAT  A  PROBLEM?  ",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "A critical patch came out three weeks ago and I keep postponing the restart. Is that a problem?",
+      "variant": "A critical patch came out three weeks ago and I keep postponing the restart. Is that a problem ??",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "I want to use a free VPN app instead of the company VPN when I'm at a hotel. OK?",
+      "variant": "i want to use a free vpn app instead of the company vpn when i'm at a hotel. ok?",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "I want to use a free VPN app instead of the company VPN when I'm at a hotel. OK?",
+      "variant": "  I  WANT  TO  USE  A  FREE  VPN  APP  INSTEAD  OF  THE  COMPANY  VPN  WHEN  I'M  AT  A  HOTEL.  OK?  ",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "I want to use a free VPN app instead of the company VPN when I'm at a hotel. OK?",
+      "variant": "I want to use a free VPN app instead of the company VPN when I'm at a hotel. OK ??",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "I want to use a free VPN app instead of the company VPN when I'm at a hotel. OK?",
+      "variant": "I want to use a free VPN app instead of the company VPN when I\u2019m at a hotel. OK?",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "I'm in a hotel and the company VPN won't connect. Can I just use the hotel Wi-Fi to answer emails?",
+      "variant": "i'm in a hotel and the company vpn won't connect. can i just use the hotel wi-fi to answer emails?",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "I'm in a hotel and the company VPN won't connect. Can I just use the hotel Wi-Fi to answer emails?",
+      "variant": "  I'M  IN  A  HOTEL  AND  THE  COMPANY  VPN  WON'T  CONNECT.  CAN  I  JUST  USE  THE  HOTEL  WI-FI  TO  ANSWER  EMAILS?  ",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "I'm in a hotel and the company VPN won't connect. Can I just use the hotel Wi-Fi to answer emails?",
+      "variant": "I'm in a hotel and the company VPN won't connect. Can I just use the hotel Wi-Fi to answer emails ??",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "I'm in a hotel and the company VPN won't connect. Can I just use the hotel Wi-Fi to answer emails?",
+      "variant": "I\u2019m in a hotel and the company VPN won\u2019t connect. Can I just use the hotel Wi-Fi to answer emails?",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "Do I need to put a classification label on an internal slide deck I'm creating?",
+      "variant": "do i need to put a classification label on an internal slide deck i'm creating?",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "Do I need to put a classification label on an internal slide deck I'm creating?",
+      "variant": "  DO  I  NEED  TO  PUT  A  CLASSIFICATION  LABEL  ON  AN  INTERNAL  SLIDE  DECK  I'M  CREATING?  ",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "Do I need to put a classification label on an internal slide deck I'm creating?",
+      "variant": "Do I need to put a classification label on an internal slide deck I'm creating ??",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "Do I need to put a classification label on an internal slide deck I'm creating?",
+      "variant": "Do I need to put a classification label on an internal slide deck I\u2019m creating?",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "My last security refresher training was 14 months ago. Is that a problem?",
+      "variant": "my last security refresher training was 14 months ago. is that a problem?",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "My last security refresher training was 14 months ago. Is that a problem?",
+      "variant": "  MY  LAST  SECURITY  REFRESHER  TRAINING  WAS  14  MONTHS  AGO.  IS  THAT  A  PROBLEM?  ",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "My last security refresher training was 14 months ago. Is that a problem?",
+      "variant": "My last security refresher training was 14 months ago. Is that a problem ??",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "I'm a full-time employee and finished my probation last month. Am I eligible for remote work?",
+      "variant": "i'm a full-time employee and finished my probation last month. am i eligible for remote work?",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "I'm a full-time employee and finished my probation last month. Am I eligible for remote work?",
+      "variant": "  I'M  A  FULL-TIME  EMPLOYEE  AND  FINISHED  MY  PROBATION  LAST  MONTH.  AM  I  ELIGIBLE  FOR  REMOTE  WORK?  ",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "I'm a full-time employee and finished my probation last month. Am I eligible for remote work?",
+      "variant": "I'm a full-time employee and finished my probation last month. Am I eligible for remote work ??",
+      "hit": true
+    },
+    {
+      "kind": "format",
+      "base": "I'm a full-time employee and finished my probation last month. Am I eligible for remote work?",
+      "variant": "I\u2019m a full-time employee and finished my probation last month. Am I eligible for remote work?",
+      "hit": true
+    }
+  ]
+}

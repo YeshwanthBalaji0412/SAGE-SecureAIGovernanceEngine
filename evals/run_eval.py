@@ -1412,6 +1412,239 @@ def cmd_cache(args) -> None:
     print(f"→ {path.relative_to(ROOT)}")
 
 
+# ── B8: cost and latency, estimated from a local run ─────────────────────────
+
+# USD per 1M tokens, OpenAI list prices when written (verify current pricing): input, cached input, output
+PRICES = {"gpt-4o": (2.50, 1.25, 10.00), "gpt-4o-mini": (0.15, 0.075, 0.60)}
+CACHE_MIN, CACHE_STEP = 1024, 128      # OpenAI: prompts from 1,024 tokens, cached in 128-token steps
+
+
+def cached_prefix(tokens: list[int], earlier: list[list[int]]) -> int:
+    """Tokens of `tokens` OpenAI's automatic prompt cache would serve, given earlier prompts still cached:
+    the longest shared prefix, if at least 1,024 tokens, rounded down to a 128-token step."""
+    best = 0
+    for e in earlier:
+        n = min(len(e), len(tokens))
+        i = 0
+        while i < n and e[i] == tokens[i]:
+            i += 1
+        best = max(best, i)
+    if best < CACHE_MIN:
+        return 0
+    return min(best, len(tokens) - 1) // CACHE_STEP * CACHE_STEP
+
+
+def prompt_tokens(enc, messages: list[dict], tools: list | None) -> list[int]:
+    """The prompt as OpenAI sees it, approximately: tool definitions, then each message's role and content.
+    Exact token counts differ by a few per message; the shared prefixes, which set the cache, do not."""
+    parts = [json.dumps(tools, sort_keys=True)] if tools else []
+    for m in messages:
+        content = m.get("content")
+        if isinstance(content, list):
+            content = " ".join(p.get("text", "") for p in content if isinstance(p, dict))
+        parts.append(f"<|{m.get('role')}|>{content or ''}")
+        if m.get("tool_calls"):
+            parts.append(json.dumps(m["tool_calls"], sort_keys=True, default=str))
+    return enc.encode("".join(parts), disallowed_special=())
+
+
+class CallRecorder:
+    """Wraps litellm.completion (the agent's ChatLiteLLM and llm.complete both call it) to keep each
+    prompt, the output text and the call's wall time. The local model still answers."""
+
+    def __init__(self):
+        import litellm
+        self.litellm, self.real, self.calls, self.question = litellm, litellm.completion, [], None
+
+    def __enter__(self):
+        def wrapped(*a, **kw):
+            t0 = time.perf_counter()
+            rec = {"question": self.question, "messages": [dict(m) if isinstance(m, dict) else m
+                                                           for m in kw.get("messages", [])],
+                   "tools": kw.get("tools"), "output": ""}
+            self.calls.append(rec)
+            resp = self.real(*a, **kw)
+            if kw.get("stream"):
+                def gen():
+                    for chunk in resp:
+                        try:
+                            rec["output"] += chunk.choices[0].delta.content or ""
+                        except (AttributeError, IndexError):
+                            pass
+                        yield chunk
+                    rec["seconds"] = time.perf_counter() - t0
+                return gen()
+            msg = resp.choices[0].message
+            rec["output"] = (msg.content or "") + "".join(
+                (c.function.name or "") + (c.function.arguments or "") for c in (msg.tool_calls or []))
+            rec["seconds"] = time.perf_counter() - t0
+            return resp
+        self.litellm.completion = wrapped
+        return self
+
+    def __exit__(self, *exc):
+        self.litellm.completion = self.real
+
+
+def price_calls(calls: list[dict], enc, model: str, warm: bool) -> list[dict]:
+    """Per call: input, cached and output tokens, and the cost at `model`'s prices. warm: the cache holds
+    every earlier prompt (steady traffic); cold: only the same question's earlier calls (sporadic)."""
+    p_in, p_cached, p_out = PRICES[model]
+    out, seen = [], []
+    for c in calls:
+        toks = prompt_tokens(enc, c["messages"], c["tools"])
+        pool = [s for q, s in seen if warm or q == c["question"]]
+        cached = cached_prefix(toks, pool)
+        n_out = len(enc.encode(c["output"], disallowed_special=()))
+        out.append({"input": len(toks), "cached": cached, "output": n_out,
+                    "cost": ((len(toks) - cached) * p_in + cached * p_cached + n_out * p_out) / 1e6,
+                    "cost_uncached": (len(toks) * p_in + n_out * p_out) / 1e6})
+        seen.append((c["question"], toks))
+    return out
+
+
+def cmd_cost_latency(args) -> None:
+    """
+    B8: what a question costs and how long it takes, per answer path, from a local run ($0).
+    The local model answers every question; each prompt it is sent is counted with the gpt-4o tokenizer
+    and priced at gpt-4o rates, with OpenAI's automatic prompt cache simulated (warm: steady traffic;
+    cold: nothing cached across questions). Stage timings come from the pipeline (guards, retrieval,
+    the rest); model time is the local model's and says nothing about gpt-4o's. Then the same questions
+    again with the answer cache on, which skips retrieval and the model. Every number here is an
+    estimate: the measured gpt-4o baseline is B6's (docs/results.md).
+    """
+    import tempfile
+
+    import tiktoken
+
+    from sage import answer_cache, workflow
+
+    model = args.local if "/" in args.local else f"ollama_chat/{args.local}"
+    for role in ("AGENT", "DIRECT"):
+        os.environ[f"SAGE_MODEL_{role}"] = model
+    os.environ.setdefault("SAGE_RETRIEVAL", "bm25")
+    os.environ.pop("OPENAI_API_KEY", None)
+    enc = tiktoken.get_encoding("o200k_base")          # gpt-4o's tokenizer
+    pipeline, _, _ = build_pipeline(None, with_embeddings=False)
+    tmp = tempfile.mkdtemp()
+    os.environ["SAGE_STATE_DB"] = f"{tmp}/state.db"
+    cases = load_jsonl(Path(args.cases))
+    step = max(1, len(cases) // args.n)
+    cases = cases[::step][: args.n]                     # spread over every category
+    paths = [p for p in args.paths.split(",") if p]
+
+    rows, calls_by_path = [], {}
+    for path in paths:
+        wf = workflow.Workflow(pipeline, state_db=f"sqlite:///{tmp}/wf_{path}.db") if path == "workflow" else None
+        with CallRecorder() as rec:
+            for i, c in enumerate(cases, 1):
+                rec.question = c["id"]
+                n0 = len(rec.calls)
+                t0 = time.perf_counter()
+                if wf is not None:
+                    res = wf.run(c["query"], f"cl-{c['id']}", reviewer_mode=False, source="eval")
+                else:
+                    res = pipeline.query(c["query"], core.SAGEConversationSession(),
+                                         use_agent=path == "agent", source="eval")
+                wall = time.perf_counter() - t0
+                if res.get("refused_reason") == "error":
+                    raise SystemExit(f"{path} {c['id']}: model call failed: {res['response'][:200]}")
+                own = rec.calls[n0:]
+                rows.append({"path": path, "id": c["id"], "category": c["category"], "route": res.get("route"),
+                             "latency_s": round(wall, 2), "timings_ms": res.get("timings_ms") or {},
+                             "model_calls": len(own),
+                             "model_s": round(sum(x.get("seconds", 0) for x in own), 2)})
+                print(f"{path:8s} [{i:2d}/{len(cases)}] {c['id']:8s} {len(own)} calls {wall:5.1f}s", file=sys.stderr)
+        calls_by_path[path] = rec.calls
+
+    # Prices per path: every call at gpt-4o (production's agent and direct model)
+    est = {}
+    for path, calls in calls_by_path.items():
+        for warm in (True, False):
+            priced = price_calls(calls, enc, "gpt-4o", warm)
+            per_q: dict[str, dict] = {}
+            for c, p in zip(calls, priced):
+                q = per_q.setdefault(c["question"], {"input": 0, "cached": 0, "output": 0, "cost": 0.0,
+                                                     "cost_uncached": 0.0})
+                for k in q:
+                    q[k] += p[k]
+            qs = list(per_q.values())
+            n = len(qs) or 1
+            est.setdefault(path, {})["warm" if warm else "cold"] = {
+                "input_tokens_mean": round(sum(q["input"] for q in qs) / n),
+                "cached_tokens_mean": round(sum(q["cached"] for q in qs) / n),
+                "cached_share_pct": pct(sum(q["cached"] for q in qs), sum(q["input"] for q in qs)),
+                "output_tokens_mean": round(sum(q["output"] for q in qs) / n),
+                "cost_per_question_usd": round(sum(q["cost"] for q in qs) / n, 5),
+                "cost_without_prompt_cache_usd": round(sum(q["cost_uncached"] for q in qs) / n, 5),
+                "input_tokens_per_call": round(sum(q["input"] for q in qs) / max(1, len(calls))),
+            }
+        rs = [r for r in rows if r["path"] == path]
+        lat = [r["latency_s"] for r in rs]
+        est[path]["latency_s"] = {"p50": percentile(lat, 50), "p95": percentile(lat, 95)}
+        est[path]["stage_ms_mean"] = {k: round(statistics.mean(r["timings_ms"].get(k, 0) for r in rs), 1)
+                                      for k in ("guards", "retrieval", "answer", "total")}
+        est[path]["model_share_of_latency_pct"] = pct(sum(r["model_s"] for r in rs), sum(lat))
+        est[path]["model_calls_mean"] = round(statistics.mean(r["model_calls"] for r in rs), 2)
+        est[path]["searches_mean"] = round(statistics.mean(r["timings_ms"].get("searches", 0) for r in rs), 2)
+        est[path]["searches_reused_total"] = sum(r["timings_ms"].get("searches_reused", 0) for r in rs)
+        if path == "workflow":
+            est[path]["fast_route_pct"] = pct(sum(r["route"] == "fast" for r in rs), len(rs))
+
+    # The answer cache: the same questions again, on the default (agent) path
+    cache = {}
+    if args.cache_pass:
+        os.environ["SAGE_ANSWER_CACHE"] = "exact"
+        answer_cache.reset(answer_cache.AnswerCache(f"sqlite:///{tmp}/cache.db"))
+        with CallRecorder() as rec:
+            first, again = [], []
+            for out in (first, again):
+                for c in cases:
+                    rec.question = c["id"]
+                    t0 = time.perf_counter()
+                    res = pipeline.query(c["query"], core.SAGEConversationSession(), use_agent=True, source="eval")
+                    out.append({"s": time.perf_counter() - t0, "hit": res.get("cache"), "calls": len(rec.calls),
+                                "searches": (res.get("timings_ms") or {}).get("searches", 0),
+                                "not_cacheable": None if answer_cache.cacheable(res, False) else
+                                (res.get("refused_reason") or ("abstained" if res.get("abstained") else "other"))})
+        os.environ["SAGE_ANSWER_CACHE"] = "off"
+        answer_cache.reset(None)
+        hit_ms = [round(r["s"] * 1000, 1) for r in again if r["hit"]]
+        cache = {"questions": len(cases), "hits_on_first_pass": sum(bool(r["hit"]) for r in first),
+                 "hits_on_repeat": len(hit_ms),
+                 "hit_latency_ms": {"p50": percentile(hit_ms, 50), "p95": percentile(hit_ms, 95)},
+                 "first_pass_latency_s": {"p50": percentile([r["s"] for r in first], 50),
+                                          "p95": percentile([r["s"] for r in first], 95)},
+                 "model_calls_on_repeat": len(rec.calls) - first[-1]["calls"],
+                 "searches_on_repeat": sum(r["searches"] for r in again),
+                 "first_answers_not_cacheable": {k: sum(r["not_cacheable"] == k for r in first)
+                                                 for k in sorted({r["not_cacheable"] for r in first} - {None})}}
+
+    # The local model makes its own number of calls; apply the simulated cached share to B6's measured
+    # gpt-4o tokens instead (5,365 input and 324 output per question, $0.0153), the agent path
+    b6_in, b6_out = 5365, 324
+    p_in, p_cached, p_out = PRICES["gpt-4o"]
+    applied = {}
+    for k in ("warm", "cold"):
+        share = est.get("agent", {}).get(k, {}).get("cached_share_pct", 0) / 100
+        applied[k] = round((b6_in * (1 - share) * p_in + b6_in * share * p_cached + b6_out * p_out) / 1e6, 5)
+    summary_b6 = {"b6_measured_usd": round((b6_in * p_in + b6_out * p_out) / 1e6, 5),
+                  "with_prompt_cache_warm_usd": applied["warm"], "with_prompt_cache_cold_usd": applied["cold"]}
+
+    summary = {
+        "estimate": True, "local_model": model, "b6_agent_cost_with_prompt_cache": summary_b6, "priced_as": "gpt-4o", "prices_per_1m_usd": PRICES["gpt-4o"],
+        "tokenizer": "o200k_base (gpt-4o)", "retrieval": os.environ.get("SAGE_RETRIEVAL"),
+        "questions": len(cases), "cases": [c["id"] for c in cases], "paths": est, "answer_cache": cache,
+        "note": ("Token counts and costs are gpt-4o estimates from the prompts the pipeline built; output "
+                 "length is the local model's. Latency is the local model's. Prompt cache simulated: "
+                 "warm = every earlier prompt still cached; cold = only the same question's calls."),
+        "measured_baseline": "B6 gpt-4o agent: $0.0153 per question, p50 5.03 s, p95 7.96 s (docs/results.md)",
+    }
+    path = save("cost-latency", summary, rows)
+    print(json.dumps(summary, indent=2))
+    print(f"→ {path.relative_to(ROOT)}")
+
+
 def cmd_hf_export(args) -> None:
     """Write the Hugging Face dataset files next to the card (evals/hf_dataset/README.md).
     Two configs: the questions, and the TechNova corpus they are written against.
@@ -1454,6 +1687,14 @@ def main() -> None:
     ce.add_argument("--embed-model", default="nomic-embed-text", help="Ollama model name, or a full LiteLLM id")
     ce.add_argument("--pairs", default=str(CACHE_PAIRS), help="pairs JSONL (held-out: data/cache_pairs_heldout.jsonl)")
     ce.set_defaults(fn=cmd_cache)
+    cl = sub.add_parser("cost-latency", help="B8: cost (gpt-4o estimate) and latency per answer path, local run ($0)")
+    cl.add_argument("--local", default="qwen2.5:7b", help="Ollama model name, or a full LiteLLM model id")
+    cl.add_argument("--n", type=int, default=20, help="questions, spread over the eval set")
+    cl.add_argument("--paths", default="agent,workflow,direct")
+    cl.add_argument("--no-cache-pass", dest="cache_pass", action="store_false",
+                    help="skip asking the questions again with the answer cache on")
+    cl.add_argument("--cases", default=str(DEFAULT_CASES))
+    cl.set_defaults(fn=cmd_cost_latency)
     sub.add_parser("hf-export", help="B6: write the Hugging Face dataset files (evals/hf_dataset/data/)").set_defaults(fn=cmd_hf_export)
     lg = sub.add_parser("live-gate", help="B6: gpt-4o run + judge vs the baseline runs (needs key; ~$2)")
     lg.add_argument("--limit", type=int, default=0)
