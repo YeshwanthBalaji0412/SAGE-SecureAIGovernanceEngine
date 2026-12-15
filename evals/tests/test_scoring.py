@@ -1,5 +1,6 @@
 """Tests for the eval scoring rules (no network)."""
 import json
+import pytest
 import sys
 from pathlib import Path
 
@@ -170,3 +171,13 @@ def test_price_calls_warm_and_cold():
     assert warm[0]["cached"] == cold[0]["cached"] == cold[1]["cached"] == 0
     assert warm[1]["cached"] >= 1024 and warm[1]["cost"] < warm[1]["cost_uncached"]
     assert warm[1]["output"] == 1
+
+
+def test_billed_cost_charges_cached_input_at_the_cached_rate():
+    # 10,000 input of which 8,000 cached, 500 output, at gpt-4o prices
+    assert R.billed_cost(10_000, 8_000, 500, 2.50, 1.25, 10.00) == pytest.approx((2_000 * 2.5 + 8_000 * 1.25 + 500 * 10) / 1e6)
+    rows = [{"input_tokens": 10_000, "cached_input_tokens": 8_000, "cost_usd": 0.02, "cost_usd_without_prompt_cache": 0.03},
+            {"input_tokens": 0, "cost_usd": 0.0}]           # refused before any model call: left out
+    s = R.prompt_cache_summary(rows)
+    assert s == {"questions_with_model_calls": 1, "cached_share_pct": 80.0,
+                 "cost_per_question_usd": 0.02, "cost_per_question_without_prompt_cache_usd": 0.03}

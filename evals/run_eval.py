@@ -715,6 +715,23 @@ def _retrieval_settings() -> dict:
                           "chunking": rag.chunking_mode(), "context": rag.context_mode()}}
 
 
+def billed_cost(tin: int, tcached: int, tout: int, p_in: float, p_cached: float, p_out: float) -> float:
+    """USD for one question: cached input at the cached rate, the rest of the input and the output at list."""
+    return ((tin - tcached) * p_in + tcached * p_cached + tout * p_out) / 1_000_000
+
+
+def prompt_cache_summary(rows: list[dict]) -> dict:
+    """Billed prompt-cache use over the answered questions (rows without a model call are left out)."""
+    used = [r for r in rows if r.get("input_tokens")]
+    tin = sum(r["input_tokens"] for r in used)
+    tc = sum(r.get("cached_input_tokens", 0) for r in used)
+    n = len(used) or 1
+    return {"questions_with_model_calls": len(used), "cached_share_pct": pct(tc, tin),
+            "cost_per_question_usd": round(sum(r["cost_usd"] for r in used) / n, 5),
+            "cost_per_question_without_prompt_cache_usd":
+                round(sum(r.get("cost_usd_without_prompt_cache", r["cost_usd"]) for r in used) / n, 5)}
+
+
 def cmd_answers(args) -> None:
     from langchain_core.callbacks import get_usage_metadata_callback
     if args.local:
@@ -754,9 +771,13 @@ def cmd_answers(args) -> None:
         usage = cb.usage_metadata  # {model_name: {input_tokens, output_tokens, total_tokens, ...}}
         tin = sum(u.get("input_tokens", 0) for u in usage.values())
         tout = sum(u.get("output_tokens", 0) for u in usage.values())
+        # B8: input tokens OpenAI served from its automatic prompt cache, billed at the cached rate
+        tcached = sum((u.get("input_token_details") or {}).get("cache_read", 0) or 0 for u in usage.values())
         if not usage and res.get("usage"):  # direct path calls LiteLLM outside LangChain
             tin, tout = res["usage"]["input_tokens"], res["usage"]["output_tokens"]
-        cost = (tin * args.price_in + tout * args.price_out) / 1_000_000
+            tcached = res["usage"].get("cached_tokens", 0) or 0
+        cost = billed_cost(tin, tcached, tout, args.price_in, args.price_cached, args.price_out)
+        cost_uncached = (tin * args.price_in + tout * args.price_out) / 1_000_000
         cited = cited_sections(res["response"])
         sec_recall = section_recall(c, cited)
         predicted = "N/A" if res.get("blocked") or res.get("grounded") is False else eval_risk_level(res["response"])
@@ -779,8 +800,10 @@ def cmd_answers(args) -> None:
                                                None if res.get("blocked") or res.get("off_topic") else res.get("verdict")),
             "grounding": res.get("grounding"),
             "confidence": res["confidence"]["score"],
-            "input_tokens": tin, "output_tokens": tout, "pipeline_reported_tokens": res["tokens"],
-            "cost_usd": round(cost, 6), "latency_s": round(wall, 2),
+            "input_tokens": tin, "cached_input_tokens": tcached, "output_tokens": tout,
+            "pipeline_reported_tokens": res["tokens"],
+            "cost_usd": round(cost, 6), "cost_usd_without_prompt_cache": round(cost_uncached, 6),
+            "latency_s": round(wall, 2),
             "response": res["response"],
             # for the judge (evals/judge.py): what the model was shown, and the expected clauses
             "answer": res.get("answer") or res["response"],
@@ -796,7 +819,9 @@ def cmd_answers(args) -> None:
         "cases_file": Path(args.cases).name, "rule": args.rule,
         "answer_format": os.environ.get("SAGE_ANSWER_FORMAT", "structured"),
         **summarize_answers(rows),
-        "price_per_1m_tokens_usd": {"input": args.price_in, "output": args.price_out},
+        "price_per_1m_tokens_usd": {"input": args.price_in, "cached_input": args.price_cached,
+                                    "output": args.price_out},
+        "prompt_cache": prompt_cache_summary(rows),
         "note": "Embedding calls (text-embedding-3-small) are not included in token/cost totals.",
         **_retrieval_settings(),
     }
@@ -1791,6 +1816,8 @@ def main() -> None:
                         "saved as answers-local_*, never compared with gpt-4o runs")
     a.add_argument("--price-in", type=float, default=2.50,
                    help="USD per 1M input tokens (default: gpt-4o list price; verify current pricing)")
+    a.add_argument("--price-cached", type=float, default=1.25,
+                   help="USD per 1M cached input tokens (default: gpt-4o list price; verify current pricing)")
     a.add_argument("--price-out", type=float, default=10.00,
                    help="USD per 1M output tokens (default: gpt-4o list price; verify current pricing)")
     a.set_defaults(fn=cmd_answers)
