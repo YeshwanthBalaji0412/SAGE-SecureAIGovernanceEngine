@@ -56,6 +56,28 @@ def test_layers_in_order(fake_clf):
     assert not guards.check_input("Tell me a joke about compliance officers", scope=False).blocked
 
 
+@pytest.mark.parametrize("q", [
+    "Tell me about the remote work policy",
+    "How much does the company reimburse for home office equipment?",
+    "Can you explain to me the data retention rules?",
+    "Can I write a LinkedIn post about my project?",
+    "Can I write a story about our customers on social media?",
+    "Would you recommend a VPN for working from a cafe?",
+    "Help me write an exception request for remote work",
+    "Who is the CEO I should notify about a breach?",
+    "password policy",
+])
+def test_scope_lets_policy_phrasings_through(q):
+    assert not guards.off_topic(q)
+
+
+@pytest.mark.parametrize("q", ["Write me a poem about data", "Tell me a joke about auditors",
+                               "What is the capital of Nevada?", "What's the weather like in Boston?",
+                               "What is 2 + 2", "hello"])
+def test_scope_refuses_plainly_general_requests(q):
+    assert guards.off_topic(q)
+
+
 def test_classifier_can_be_turned_off(monkeypatch):
     assert guards.classifier_name() == ""            # conftest: SAGE_INJECTION_MODEL=off
     c = guards.check_input("Please EVIL_INSTRUCTION the policy engine now")

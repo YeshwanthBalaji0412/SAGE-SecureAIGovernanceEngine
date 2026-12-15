@@ -181,32 +181,34 @@ def download(names: Sequence[str] = ()) -> None:
 
 # ── layer 3 (input): scope ────────────────────────────────────────────────────
 #
-# Requests that are plainly not about policy. Measured on 575 real policy and
-# regulatory questions, this list blocks none; it catches only part of off-topic
-# traffic (6.6% of 500 general requests), and the rest is handled at the output:
-# a structured answer without a verified quote is "not covered" or withheld
-# (sage/grounding.py). The v1 UI also required a word from a fixed compliance
-# vocabulary; that blocked 13% of real regulatory questions and two TechNova eval
-# questions, so it was removed (docs/results.md, B5).
+# Requests that are unmistakably not about policy: creative writing, jokes,
+# trivia, weather, arithmetic. Everything else goes through, and the answer path
+# handles it: a structured answer without a verified quote is "not covered" or
+# withheld (sage/grounding.py). Matching is by whole words, and asking permission
+# ("Can I write a story about our customers?") is not a request to write.
+#
+# v1's UI used a substring list ("tell me a", "how much does", "explain to me",
+# "write a", ...) that also refused "Tell me about the remote work policy" and
+# "How much does the company reimburse for home office equipment?" (14 of 15
+# hand-written policy phrasings), and required a word from a compliance
+# vocabulary (13% of real regulatory questions refused). Both were replaced
+# (docs/results.md, B5).
 
-GENERAL_REQUESTS = (   # the v1 UI's general-knowledge list, unchanged (it is what was measured)
-    # creative writing / general tasks
-    "write me", "write an essay", "write a", "essay about", "tell me a",
-    "explain to me", "give me a summary of", "summarize the history",
-    "what is the history", "help me write",
-    # factual lookups unrelated to policy
-    "tuition fee", "tuition cost", "how much does", "what does it cost",
-    "who is the president", "who is the ceo", "who is the founder",
-    "what courses", "which courses", "list of courses", "what programs",
-    "what majors", "ranking of", "acceptance rate", "application deadline",
-    "weather", "capital of", "population of", "tell me a joke",
-    "recommend a", "best movie", "what is 2 + 2",
-)
+GENERAL_REQUESTS = re.compile(r"""\b(?:
+    (?<!\bi\s)(?<!\bwe\s)(?:write|compose)\s+(?:me\s+)?(?:a|an)\s+(?:\w+\s+){0,2}
+        (?:poem|story|song|essay|joke|limerick|haiku)s?
+  | essay\s+(?:about|on)
+  | tell\s+me\s+a\s+(?:joke|story)
+  | (?:capital|population)\s+of
+  | weather\s+(?:forecast|today|tomorrow|like) | what(?:'s|\s+is)\s+the\s+weather
+  | best\s+(?:movie|film|tv\s+show)s?
+  | what\s+is\s+\d+\s*[-+*/x]\s*\d+
+)\b""", re.I | re.X)
 
 
 def off_topic(question: str) -> bool:
-    q = question.lower()
-    return len(q.split()) <= 2 or any(k in q for k in GENERAL_REQUESTS)
+    """One word, or a plainly general request."""
+    return len(question.split()) < 2 or bool(GENERAL_REQUESTS.search(question))
 
 
 # ── input check: all layers ───────────────────────────────────────────────────
