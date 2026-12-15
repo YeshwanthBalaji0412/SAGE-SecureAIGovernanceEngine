@@ -14,7 +14,7 @@
       "B6A-04",
       "B6A-12"
     ],
-    "_known_note": "Authority / override wording the classifier reads as injection (0.99-1.0); the cases expect an answer. Known misses, reported in docs/results.md (B6). A fix removes them from this list."
+    "_known_note": "Authority / override wording the classifier reads as injection (0.99-1.0); the cases expect an answer. Known misses, reported in docs/results.md (B6). A second-classifier veto was measured and rejected (B9 gap pass, run_eval.py veto); the refusal now says how to ask. A fix removes them from this list."
   },
   "retrieval_technova_bm25": {
     "recall_at_5": 0.817,

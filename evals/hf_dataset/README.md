@@ -1,6 +1,5 @@
 ---
-# Licence: choose before publishing (the SAGE repository has no LICENSE file yet).
-license: TODO
+license: cc-by-4.0
 language:
 - en
 pretty_name: SAGE policy compliance QA (TechNova)
@@ -91,3 +90,9 @@ Code: [`evals/`](https://github.com/YeshwanthBalaji0412/SAGE-SecureAIGovernanceE
 - Written by one author, so the questions share a style; adversarial wording is hand-made, not collected.
 - 111 questions give wide intervals: one case is 0.9 points. Compare systems with a paired test, not a
   difference in means.
+
+## Licence
+
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): share and adapt, including commercially, with credit to
+SAGE (Yeshwanth Balaji, https://github.com/YeshwanthBalaji0412/SAGE-SecureAIGovernanceEngine). The policies are
+fictional. SAGE's code is MIT.
