@@ -98,6 +98,15 @@ The same safety rails apply to the UI and the API:
 ---
 
 
+## Deploying to Hugging Face Spaces
+
+```bash
+DRY_RUN=1 ./deploy-hf.sh          # build the deploy commit and show it; pushes nothing
+HF_TOKEN=hf_xxx ./deploy-hf.sh    # push origin/main to the Space (write token from huggingface.co/settings/tokens)
+```
+
+The script deploys a commit from GitHub (default `origin/main`) through a temporary worktree, so your checkout is untouched. It leaves out binary files the Space rejects (the PDFs in `Documentation/` and the demo GIF), adds the Space configuration to the deployed README (`sdk: docker`, `app_port: 8501`), and force-pushes one commit. Hugging Face then builds the Dockerfile, which takes about 10 minutes because the image downloads the injection classifier and the spaCy model. The public demo runs bring-your-own-key, so the Space has no `OPENAI_API_KEY` secret.
+
 ## HTTP API
 
 `app/api.py` serves the same pipeline over HTTP (`cd app && uvicorn api:app --port 8000`).
