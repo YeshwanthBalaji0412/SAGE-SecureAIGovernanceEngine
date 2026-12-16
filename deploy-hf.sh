@@ -5,6 +5,9 @@
 #   HF_TOKEN=hf_xxx ./deploy-hf.sh <commit>   # deploy another commit
 #   DRY_RUN=1 ./deploy-hf.sh                  # build the deploy commit and list it, push nothing
 #
+# GitHub Actions runs this after CI passes on main (.github/workflows/deploy-hf.yml), so a push
+# to main is all it takes; run it by hand only to deploy without GitHub.
+#
 # Create a write token at https://huggingface.co/settings/tokens.
 #
 # What it does, without touching your checkout or branches:
@@ -83,6 +86,8 @@ fi
 
 # The token goes in a request header for this one command, not in a remote URL or git config.
 AUTH="$(printf '%s:%s' "$HF_USER" "$HF_TOKEN" | base64 | tr -d '\n')"
+# In GitHub Actions, keep the encoded token out of the log too (the raw secret is masked already)
+[ -n "${GITHUB_ACTIONS:-}" ] && echo "::add-mask::${AUTH}"
 git -c "http.https://huggingface.co/.extraheader=Authorization: Basic ${AUTH}" \
   push --force "https://huggingface.co/spaces/${HF_USER}/${HF_SPACE}" "${COMMIT}:refs/heads/main"
 

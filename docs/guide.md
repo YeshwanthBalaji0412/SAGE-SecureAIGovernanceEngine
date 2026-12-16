@@ -100,9 +100,15 @@ The same safety rails apply to the UI and the API:
 
 ## Deploying to Hugging Face Spaces
 
+**Automatic.** A push to `main` deploys itself: when the `ci` workflow passes on that push, `.github/workflows/deploy-hf.yml` deploys the same commit to the Space and waits until the Space is running it. The run is under GitHub's Actions tab as "deploy to Hugging Face"; it fails if the Space's build fails. A red CI never deploys, and pull requests and forks never deploy. "Run workflow" on that page deploys the current `main` by hand.
+
+It needs one repository secret, `HF_TOKEN`: a Hugging Face token with write access to the Space (GitHub: Settings → Secrets and variables → Actions). Without it, the deploy step is skipped with a notice.
+
+**By hand** (the same script the workflow runs):
+
 ```bash
 DRY_RUN=1 ./deploy-hf.sh          # build the deploy commit and show it; pushes nothing
-HF_TOKEN=hf_xxx ./deploy-hf.sh    # push origin/main to the Space (write token from huggingface.co/settings/tokens)
+HF_TOKEN=hf_xxx ./deploy-hf.sh    # push origin/main to the Space
 ```
 
 The script deploys a commit from GitHub (default `origin/main`) through a temporary worktree, so your checkout is untouched. It leaves out binary files the Space rejects (the PDFs in `Documentation/` and the demo GIF), adds the Space configuration to the deployed README (`sdk: docker`, `app_port: 8501`), and force-pushes one commit. Hugging Face then builds the Dockerfile, which takes about 10 minutes because the image downloads the injection classifier and the spaCy model. The public demo runs bring-your-own-key, so the Space has no `OPENAI_API_KEY` secret.

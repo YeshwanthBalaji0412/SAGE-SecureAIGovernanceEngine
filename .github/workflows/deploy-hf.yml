@@ -1,0 +1,85 @@
+# Deploy to the Hugging Face Space after CI passes on main.
+#
+# Every push to main runs `ci`. When it succeeds, this workflow deploys that exact commit
+# with deploy-hf.sh, then waits until the Space is running it. A red CI never deploys.
+# "Run workflow" (workflow_dispatch) deploys the current main by hand.
+#
+# Needs one repository secret, HF_TOKEN: a Hugging Face token with write access to the Space
+# (Settings → Secrets and variables → Actions). Without it the deploy is skipped, not failed.
+# The Space runs bring-your-own-key: no OpenAI key is involved here.
+name: deploy to Hugging Face
+
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time; a newer commit replaces a deploy still waiting to start
+concurrency:
+  group: deploy-hf
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # Only a successful CI run on a push to main in this repository (never a PR or a fork)
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+      SPACE: yeshwanthbalaji/sage-compliance-assistant
+      # the commit CI tested, or the current main for a manual run
+      DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - name: Skip without HF_TOKEN
+        if: env.HF_TOKEN == ''
+        run: echo "::notice::HF_TOKEN is not set, so nothing was deployed. Add it under Settings → Secrets and variables → Actions."
+
+      - uses: actions/checkout@v4
+        if: env.HF_TOKEN != ''
+        with:
+          fetch-depth: 0
+
+      - name: Push the commit to the Space
+        if: env.HF_TOKEN != ''
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          ./deploy-hf.sh "$DEPLOY_SHA"
+
+      - name: Wait until the Space runs it
+        if: env.HF_TOKEN != ''
+        run: |
+          python3 - <<'EOF'
+          import json, os, sys, time, urllib.request
+          space, want = os.environ["SPACE"], os.environ["DEPLOY_SHA"][:7]
+          hdr = {"Authorization": f"Bearer {os.environ['HF_TOKEN']}"}
+          def get(path):
+              req = urllib.request.Request(f"https://huggingface.co/api/spaces/{space}{path}", headers=hdr)
+              return json.load(urllib.request.urlopen(req, timeout=30))
+          title = get("/commits/main")[0]["title"]
+          if want not in title:
+              sys.exit(f"The Space's latest commit is not {want}: {title!r}")
+          repo_sha = get("")["sha"]
+          deadline = time.time() + 30 * 60
+          while time.time() < deadline:
+              rt = get("").get("runtime") or {}
+              stage, running = rt.get("stage"), rt.get("sha")
+              print(f"{time.strftime('%H:%M:%S')}  {stage}  running {str(running)[:7]}", flush=True)
+              if stage == "RUNNING" and running == repo_sha:
+                  print(f"Live: https://{space.replace('/', '-')}.hf.space runs {want}")
+                  sys.exit(0)
+              if stage in ("BUILD_ERROR", "RUNTIME_ERROR", "CONFIG_ERROR", "NO_APP_FILE"):
+                  sys.exit(f"The Space failed: {stage}. See the Logs tab at https://huggingface.co/spaces/{space}")
+              time.sleep(30)
+          sys.exit("The Space was not running the new commit after 30 minutes")
+          EOF
